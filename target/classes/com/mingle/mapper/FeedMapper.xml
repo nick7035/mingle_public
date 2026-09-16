@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.FeedMapper">
+
+    <!-- ================================================================
+         피드 (FeedResponse)
+         ================================================================ -->
+    <resultMap id="feedResponseMap" type="com.mingle.dto.FeedResponse">
+        <id     column="id"         property="id"/>
+        <result column="user_id"    property="userId"/>
+        <result column="nickname"   property="nickname"/>
+        <result column="category"   property="category"/>
+        <result column="content"    property="content"/>
+        <result column="image_url"  property="imageUrl"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="liked"      property="liked"/>
+    </resultMap>
+
+
+    <!-- ================================================================
+         피드 공통 SELECT + FROM
+         #{userId} = 조회하는 회원 (liked 계산 기준)
+         f = 피드, p = 작성자 프로필
+         ================================================================ -->
+    <sql id="feedSelectFrom">
+        SELECT
+            f.id,
+            f.user_id,
+            p.nickname,
+            f.category,
+            f.content,
+            f.image_url,
+            f.created_at,
+            f.updated_at,
+            (
+                SELECT COUNT(*)
+                FROM mingle_feed_likes l
+                WHERE l.feed_id = f.id
+            ) AS like_count,
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM mingle_feed_likes l
+                    WHERE l.feed_id = f.id
+                      AND l.user_id = #{userId}
+                )
+                THEN 1 ELSE 0
+            END AS liked
+
+        FROM mingle_feeds f
+        JOIN mingle_user_profiles p
+          ON p.user_id = f.user_id
+    </sql>
+
+
+    <!-- 피드 작성 - 사용 안 함 (피드 서비스 아직 없음) -->
+    <insert id="insertFeed" parameterType="com.mingle.vo.FeedVO">
+        INSERT INTO mingle_feeds (id, user_id, category, content)
+        VALUES (mingle_feeds_seq.NEXTVAL, #{userId}, #{category}, #{content})
+    </insert>
+
+
+    <!-- 피드 목록 (최신순) - 사용 안 함 (피드 서비스 아직 없음) -->
+    <select id="selectFeeds" resultMap="feedResponseMap">
+        <include refid="feedSelectFrom"/>
+
+        ORDER BY f.id DESC
+    </select>
+
+
+    <!-- 피드 한 건 - 사용 안 함 (피드 서비스 아직 없음) -->
+    <select id="selectFeed" resultMap="feedResponseMap">
+        <include refid="feedSelectFrom"/>
+
+        WHERE f.id = #{feedId}
+    </select>
+
+</mapper>
