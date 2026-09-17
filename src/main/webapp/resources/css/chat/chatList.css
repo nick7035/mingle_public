@@ -64,7 +64,8 @@ body {
    섹션
    ========================= */
 
-.like-section {
+.like-section,
+.new-match-section {
     padding-bottom: 12px;
 
     border-bottom: 8px solid #f5f6f8;
@@ -90,6 +91,51 @@ body {
     font-weight: 700;
 
     color: #444;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+}
+
+/* 보낸 좋아요 (플래티넘) */
+.section-link {
+    margin-left: auto;
+
+    color: #999;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.section-link:hover {
+    color: #ff4f81;
+}
+
+/* 매칭 전 메시지 (플래티넘의 슈퍼 좋아요) */
+.like-message {
+    width: 100%;
+
+    margin-bottom: 5px;
+    padding: 3px 6px;
+
+    border-radius: 8px;
+
+    background: #eef5ff;
+    color: #3b82f6;
+
+    font-size: 10px;
+    text-align: center;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 받은 좋아요 개수 */
+.section-count {
+    margin-left: 4px;
+
+    color: #ff4f81;
 }
 
 
@@ -230,6 +276,46 @@ body {
 
 .like-back-btn:active {
     transform: scale(0.9);
+}
+
+
+/* =========================
+   가려진 좋아요 (무료 회원)
+   ========================= */
+
+/* 서버가 아주 작게 줄인 사진을 주므로 여기서는 살짝만 더 흐리게 한다 */
+.like-item.locked {
+    cursor: pointer;
+}
+
+.like-item.locked .like-image {
+    filter: blur(3px);
+}
+
+.like-item.locked .like-name {
+    color: #bbb;
+}
+
+/* 사진 위에 자물쇠 */
+.like-item.locked .like-profile {
+    position: relative;
+}
+
+.like-item.locked .like-profile::after {
+    content: "🔒";
+
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 66px;
+    height: 66px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 20px;
 }
 
 
@@ -441,42 +527,142 @@ body {
 }
 
 
-/* 안 읽은 메시지가 있으면 강조 */
+/* =========================
+   대화 상태 (Tinder 기준: 숫자 없이 점 + 굵은 글씨)
+   ========================= */
 
-.chat-item:has(.unread-badge) .last-message {
-    color: #444;
+.chat-item.unread .last-message {
+    color: #222;
 
-    font-weight: 600;
+    font-weight: 700;
+}
+
+.unread-dot {
+    width: 9px;
+    height: 9px;
+
+    flex-shrink: 0;
+
+    margin-left: 10px;
+
+    border-radius: 50%;
+
+    background: #ff4f81;
+}
+
+/* 상대가 마지막으로 보낸 대화 */
+.your-turn-badge {
+    flex-shrink: 0;
+
+    margin-left: 6px;
+    padding: 1px 6px;
+
+    border-radius: 6px;
+
+    background: #fff0f3;
+    color: #ff4f81;
+
+    font-size: 11px;
+    font-weight: 700;
 }
 
 
 /* =========================
-   안 읽은 개수
+   새로운 매칭 가로 리스트
    ========================= */
 
-.unread-badge {
-    min-width: 20px;
-    height: 20px;
-
-    margin-left: 10px;
-
-    padding: 0 6px;
-
+.new-match-list {
     display: flex;
 
+    gap: 15px;
+
+    padding: 8px 20px 14px;
+
+    overflow-x: auto;
+
+    scrollbar-width: none;
+}
+
+.new-match-list::-webkit-scrollbar {
+    display: none;
+}
+
+.new-match-item {
+    width: 78px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    flex-direction: column;
     align-items: center;
 
+    cursor: pointer;
+}
+
+.new-match-profile {
+    position: relative;
+
+    width: 66px;
+    height: 66px;
+
+    margin-bottom: 7px;
+}
+
+.new-match-image {
+    width: 66px;
+    height: 66px;
+
+    display: block;
+
+    border-radius: 50%;
+
+    object-fit: cover;
+
+    border: 2px solid #ff4f81;
+}
+
+.new-match-placeholder {
+    display: flex;
+    align-items: center;
     justify-content: center;
 
-    border-radius: 10px;
+    background: #f0f1f3;
 
-    background: #ff5c7a;
+    color: #aaa;
 
-    color: #fff;
+    font-size: 18px;
+}
 
-    font-size: 11px;
+/* 아직 열어 보지 않은 매칭 */
+.new-match-dot {
+    position: absolute;
+    top: 2px;
+    right: 2px;
 
-    font-weight: 700;
+    width: 14px;
+    height: 14px;
+
+    border: 2px solid #fff;
+    border-radius: 50%;
+
+    background: #ff4f81;
+}
+
+.new-match-dot[hidden] {
+    display: none;
+}
+
+.new-match-name {
+    width: 100%;
+
+    text-align: center;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 
@@ -484,7 +670,8 @@ body {
    빈 상태
    ========================= */
 
-.like-list-empty {
+.like-list-empty,
+.new-match-empty {
     width: 100%;
 
     padding: 25px 20px;
@@ -524,7 +711,8 @@ body {
         padding-right: 17px;
     }
 
-    .like-list {
+    .like-list,
+    .new-match-list {
         padding-left: 17px;
         padding-right: 17px;
     }

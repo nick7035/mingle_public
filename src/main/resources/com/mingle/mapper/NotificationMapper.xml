@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.NotificationMapper">
+
+    <insert id="insertNotification">
+        INSERT INTO mingle_notifications (
+            id, user_id, noti_type, content, target_id, actor_id, is_read, created_at
+        )
+        VALUES (
+            seq_mingle_notifications.NEXTVAL,
+            #{userId},
+            #{type},
+            #{content},
+            #{targetId, jdbcType=NUMERIC},
+            #{actorId, jdbcType=NUMERIC},
+            0,
+            SYSDATE
+        )
+    </insert>
+
+
+    <!-- ================================================================
+         알림함 목록
+         ================================================================ -->
+
+    <resultMap id="notificationResponseMap" type="com.mingle.dto.NotificationResponse">
+        <id     column="id"         property="id"/>
+        <result column="noti_type"  property="type"/>
+        <result column="content"    property="content"/>
+        <result column="target_id"  property="targetId"/>
+        <result column="is_read"    property="read"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+
+    <!--
+        안 읽은 알림만 (읽은 알림은 알림함에 보이지 않는다)
+        화면이 보여 준 알림을 바로 읽음 처리하므로 offset 대신 "마지막으로 받은 id보다 작은 것"으로 이어 받는다
+        (offset이면 앞 페이지가 읽음이 되면서 뒤 페이지 알림을 건너뛰게 된다)
+    -->
+    <select id="selectUnreadNotifications" resultMap="notificationResponseMap">
+        SELECT *
+        FROM (
+            SELECT
+                n.id,
+                n.noti_type,
+                n.content,
+                n.target_id,
+                n.is_read,
+                n.created_at
+            FROM mingle_notifications n
+            WHERE n.user_id = #{userId}
+              AND n.is_read = 0
+            <if test="lastId > 0">
+              AND n.id &lt; #{lastId}
+            </if>
+            ORDER BY n.id DESC
+        )
+        WHERE ROWNUM &lt;= #{size}
+    </select>
+
+
+    <select id="existsNotificationFromActor" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+        FROM mingle_notifications
+        WHERE user_id   = #{userId}
+          AND noti_type = #{type}
+          AND target_id = #{targetId}
+          AND actor_id  = #{actorId}
+    </select>
+
+
+
+
+
+    <!-- ================================================================
+         화면 표시용 요약 (Tinder 기준)
+
+         unreadChats   : 채팅 목록(메시지)과 같은 조건의 대화 중 상대 메시지를 안 읽은 대화 수
+                         (안 읽은 메시지 자체를 기준으로 본다)
+         unseenMatches : 메시지가 아직 없는 ACTIVE 매칭 중 채팅방을 한 번도 안 연 것
+         newLikes      : 채팅 목록(받은 좋아요)을 연 뒤로 받은 좋아요
+         unreadNotifications : 알림함 배지 (운영 알림 SYSTEM + 피드 댓글 FEED + 피드 좋아요 FEED_LIKE)
+         ================================================================ -->
+    <select id="selectSummary" resultType="com.mingle.dto.NotificationSummary">
+        SELECT
+            (
+                SELECT COUNT(DISTINCT c.match_id)
+                FROM mingle_chat_messages c
+                JOIN mingle_matches m
+                  ON m.id = c.match_id
+                WHERE (m.user1_id = #{userId} OR m.user2_id = #{userId})
+                  AND (
+                          m.status = 'ACTIVE'
+                       OR (m.status = 'CANCELLED' AND m.cancelled_by != #{userId})
+                      )
+                  AND c.sender_id != #{userId}
+                  AND c.is_read    = 0
+            ) AS unreadChats,
+            (
+                SELECT COUNT(*)
+                FROM mingle_notifications n
+                JOIN mingle_matches m
+                  ON m.id = n.target_id
+                WHERE n.user_id   = #{userId}
+                  AND n.noti_type = 'MATCH'
+                  AND n.is_read   = 0
+                  AND m.status    = 'ACTIVE'
+                  AND m.last_message_at IS NULL
+            ) AS unseenMatches,
+            (
+                SELECT COUNT(*)
+                FROM mingle_notifications n
+                WHERE n.user_id   = #{userId}
+                  AND n.noti_type = 'LIKE'
+                  AND n.is_read   = 0
+            ) AS newLikes,
+            (
+                SELECT COUNT(*)
+                FROM mingle_notifications n
+                WHERE n.user_id   = #{userId}
+                  AND n.noti_type IN ('SYSTEM', 'FEED', 'FEED_LIKE')
+                  AND n.is_read   = 0
+            ) AS unreadNotifications
+        FROM dual
+    </select>
+
+
+    <!-- ================================================================
+         읽음 처리 (어디서 봤는지에 따라 따로)
+         ================================================================ -->
+
+    <!--
+        알림함에서 보여 준 알림 읽음
+        좋아요 / 매칭 / 채팅은 각자 보는 곳(채팅 목록, 채팅방)에서 읽음 처리하므로 여기서는 바꾸지 않는다
+    -->
+    <update id="updateNotificationsRead">
+        UPDATE mingle_notifications
+        SET is_read = 1
+        WHERE user_id   = #{userId}
+          AND noti_type IN ('SYSTEM', 'FEED', 'FEED_LIKE')
+          AND is_read   = 0
+          AND id IN
+          <foreach collection="ids" item="id" open="(" separator="," close=")">
+              #{id}
+          </foreach>
+    </update>
+
+
+    <update id="updateLikeNotificationsRead">
+        UPDATE mingle_notifications
+        SET is_read = 1
+        WHERE user_id   = #{userId}
+          AND noti_type = 'LIKE'
+          AND is_read   = 0
+    </update>
+
+
+    <update id="updateMatchNotificationsRead">
+        UPDATE mingle_notifications
+        SET is_read = 1
+        WHERE user_id   = #{userId}
+          AND noti_type IN ('MATCH', 'CHAT')
+          AND target_id = #{matchId}
+          AND is_read   = 0
+    </update>
+
+
+    <!-- 피드 댓글 / 좋아요 알림은 target_id = feedId -->
+    <update id="updateFeedNotificationsRead">
+        UPDATE mingle_notifications
+        SET is_read = 1
+        WHERE user_id   = #{userId}
+          AND noti_type IN ('FEED', 'FEED_LIKE')
+          AND target_id = #{feedId}
+          AND is_read   = 0
+    </update>
+
+
+    <!-- 같은 대상의 안 읽은 알림을 읽음으로 (FEED_LIKE: 새 "OO님 외 N명" 줄로 대신할 때) -->
+    <update id="updateUnreadNotificationsRead">
+        UPDATE mingle_notifications
+        SET is_read = 1
+        WHERE user_id   = #{userId}
+          AND noti_type = #{type}
+          AND target_id = #{targetId}
+          AND is_read   = 0
+    </update>
+
+
+    <!-- 같은 대상의 안 읽은 알림 삭제 (CHAT: target_id = matchId) -->
+    <delete id="deleteUnreadNotifications">
+        DELETE FROM mingle_notifications
+        WHERE user_id   = #{userId}
+          AND noti_type = #{type}
+          AND target_id = #{targetId}
+          AND is_read   = 0
+    </delete>
+
+</mapper>

@@ -2,24 +2,17 @@ package com.mingle.service;
 
 import java.util.List;
 
-import org.springframework.web.multipart.MultipartFile;
-
-import com.mingle.dto.TempUploadResponse;
-
 /**
  * 프로필 사진
  *
- * 올리는 즉시 저장하지 않고 temp 폴더에 먼저 둔다.
+ * 올리는 즉시 저장하지 않고 temp 폴더에 먼저 둔다 (FileStorageService.saveTemp).
  * 가입 / 수정이 끝난 뒤에야 profile 폴더로 옮기고 DB에 등록한다.
- * (가입하다 그만두면 파일이 temp에만 남고, TempFileCleanupTask가 지운다)
+ * 임시 업로드 자체는 restcontroller.UploadRestController가 받는다.
  */
 public interface ProfilePhotoService {
 
     /** 회원당 등록할 수 있는 사진 수 */
     int MAX_PHOTOS = 5;
-
-    /** 임시 저장 (화면 미리보기용 주소와 임시 파일명을 돌려준다) */
-    TempUploadResponse saveTemp(MultipartFile file);
 
     /**
      * 임시 파일을 profile 폴더로 옮기고 DB에 등록

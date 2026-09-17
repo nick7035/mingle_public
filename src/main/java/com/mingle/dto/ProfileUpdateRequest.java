@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 /**
  * 프로필 수정 요청 (POST /profile 폼)
  *
- * 사진은 먼저 /api/profile-photos/temp로 올려 두고,
+ * 사진은 먼저 /api/uploads/temp로 올려 두고,
  * 여기에는 그때 받은 임시 파일명만 담아 보낸다.
  */
 @Data
@@ -22,6 +22,12 @@ public class ProfileUpdateRequest {
     private String region;
     private String job;
     private Integer height;
+    private String education;
+    private String mbti;
+    private String smokeStatus;   // NON_SMOKER / SOMETIMES / SMOKER
+    private String drinkStatus;   // NEVER / SOMETIMES / OFTEN
+    private String religion;
+    private String idealType;     // 자기소개 및 이상형
 
     private List<Integer> interestIds;
 

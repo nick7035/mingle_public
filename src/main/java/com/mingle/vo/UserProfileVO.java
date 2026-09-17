@@ -22,4 +22,12 @@ public class UserProfileVO {
     private String region;
     private String job;
     private Integer height;   // 입력하지 않으면 null
+
+    /* 선택 항목, 입력하지 않으면 null */
+    private String education;
+    private String mbti;
+    private String smokeStatus;   // NON_SMOKER / SOMETIMES / SMOKER
+    private String drinkStatus;   // NEVER / SOMETIMES / OFTEN
+    private String religion;
+    private String idealType;
 }

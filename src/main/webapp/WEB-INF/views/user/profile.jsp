@@ -9,6 +9,8 @@
     <title>내 프로필</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/auth.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/profile.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/interest.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
 </head>
 
 <body>
@@ -115,7 +117,7 @@
                id="region"
                name="region"
                value="${profile.region}"
-               required>
+               placeholder="거주 지역">
 
         <label for="job">직업</label>
         <input type="text"
@@ -131,6 +133,53 @@
                value="${profile.height}"
                min="100"
                max="250">
+
+        <label for="education">학력 / 전공</label>
+        <input type="text"
+               id="education"
+               name="education"
+               value="${profile.education}"
+               placeholder="학력 / 전공">
+
+        <label for="mbti">MBTI</label>
+        <input type="text"
+               id="mbti"
+               name="mbti"
+               value="${profile.mbti}"
+               maxlength="4"
+               style="text-transform:uppercase"
+               placeholder="예: ENFP">
+
+        <label for="smokeStatus">흡연 여부</label>
+        <select id="smokeStatus" name="smokeStatus">
+            <option value="">선택 안 함</option>
+            <option value="NON_SMOKER" ${profile.smokeStatus == 'NON_SMOKER' ? 'selected' : ''}>비흡연</option>
+            <option value="SOMETIMES"  ${profile.smokeStatus == 'SOMETIMES'  ? 'selected' : ''}>가끔 흡연</option>
+            <option value="SMOKER"     ${profile.smokeStatus == 'SMOKER'     ? 'selected' : ''}>흡연</option>
+        </select>
+
+        <label for="drinkStatus">음주 빈도</label>
+        <select id="drinkStatus" name="drinkStatus">
+            <option value="">선택 안 함</option>
+            <option value="NEVER"     ${profile.drinkStatus == 'NEVER'     ? 'selected' : ''}>전혀 안 마심</option>
+            <option value="SOMETIMES" ${profile.drinkStatus == 'SOMETIMES' ? 'selected' : ''}>가끔 마심</option>
+            <option value="OFTEN"     ${profile.drinkStatus == 'OFTEN'     ? 'selected' : ''}>자주 마심</option>
+        </select>
+
+        <label for="religion">종교</label>
+        <input type="text"
+               id="religion"
+               name="religion"
+               value="${profile.religion}"
+               maxlength="20"
+               placeholder="예: 무교">
+
+        <label for="idealType">자기소개 및 이상형</label>
+        <textarea id="idealType"
+                  name="idealType"
+                  rows="3"
+                  maxlength="255"
+                  placeholder="자기소개 및 이상형을 입력하세요">${profile.idealType}</textarea>
 
 
         <!-- ================= 관심사 ================= -->
@@ -172,7 +221,7 @@
     const photoLimit = ${5 - (empty profile.photos ? 0 : profile.photos.size())};
 </script>
 
-<script src="${pageContext.request.contextPath}/resources/js/profile/photoUpload.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/photoUpload.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/profile/profile.js"></script>
 
 </body>

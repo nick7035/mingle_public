@@ -14,4 +14,10 @@ public class UserController {
     public String userListPage() {
         return "user/userList";
     }
+
+    // 보낸 좋아요 JSP (목록은 화면에서 /api/users/likes/sent로, 플래티넘이 아니면 구독 안내)
+    @GetMapping("/likes/sent")
+    public String sentLikesPage() {
+        return "user/sentLikes";
+    }
 }

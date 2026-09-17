@@ -11,12 +11,15 @@ const TIER_NAMES = {
     PLATINUM: "플래티넘"
 };
 
-// 등급별 혜택 (서버의 type.SubscriptionTier와 같은 값)
-const TIER_SUPER_LIKES = {
-    BASIC: "슈퍼 좋아요 하루 1개",
-    GOLD: "슈퍼 좋아요 하루 3개",
-    PLATINUM: "슈퍼 좋아요 무제한"
+// 등급별 혜택 (서버의 type.SubscriptionTier와 같은 값, Tinder 기준)
+const TIER_BENEFITS = {
+    BASIC: "채팅 · 좋아요 12시간마다 20개 · 슈퍼 좋아요 주 1개",
+    GOLD: "좋아요 무제한 · 슈퍼 좋아요 주 5개 · 받은 좋아요 확인 · 되돌리기 · 부스트 월 1회",
+    PLATINUM: "골드 혜택 + 우선 좋아요 · 매칭 전 메시지 · 보낸 좋아요 7일 보기"
 };
+
+// 살 수 있는지, 얼마를 낼지는 서버가 상품마다 계산해서 내려 준다
+// (buyable / payAmount / note — SubscriptionService.getProducts)
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -49,7 +52,7 @@ function loadMySubscription() {
             document.getElementById("tierBox")
                 .classList.add("tier-" + subscription.tier.toLowerCase());
 
-            const benefit = TIER_SUPER_LIKES[subscription.tier] || "";
+            const benefit = TIER_BENEFITS[subscription.tier] || "";
 
             if (subscription.endDate) {
 
@@ -57,7 +60,7 @@ function loadMySubscription() {
                     benefit + " · " + formatDate(subscription.endDate) + "까지 (" + subscription.productName + ")";
 
             } else {
-                tierPeriod.textContent = benefit + " · 구독하면 슈퍼 좋아요를 더 보낼 수 있어요.";
+                tierPeriod.textContent = benefit + " · 구독하면 더 많은 기능을 쓸 수 있어요.";
             }
         })
         .catch(function (error) {
@@ -105,28 +108,60 @@ function createProductCard(product) {
 
     const description = document.createElement("div");
     description.classList.add("product-description");
-    description.textContent = TIER_SUPER_LIKES[product.tier] || product.description || "";
+    description.textContent = TIER_BENEFITS[product.tier] || product.description || "";
 
     const price = document.createElement("div");
     price.classList.add("product-price");
-    price.textContent = formatPrice(product.price) + "원 / " + product.durationDays + "일";
+
+    // 업그레이드는 남은 기간의 차액만 내므로 정가와 다르다
+    if (product.buyable && product.payAmount !== product.price) {
+
+        price.textContent =
+            formatPrice(product.payAmount) + "원 (정가 " + formatPrice(product.price) + "원)";
+
+    } else {
+        price.textContent = formatPrice(product.price) + "원 / " + product.durationDays + "일";
+    }
 
     const button = document.createElement("button");
     button.type = "button";
     button.classList.add("product-buy-btn");
-    button.textContent = "결제하기";
 
-    button.addEventListener("click", function () {
-        pay(product, button);
-    });
+    if (product.buyable) {
+
+        button.textContent = "결제하기";
+
+        button.addEventListener("click", function () {
+            pay(product, button);
+        });
+
+    } else {
+
+        // 못 사는 이유를 버튼에 그대로 보여 준다 (서버도 같은 규칙으로 막는다)
+        button.disabled = true;
+        button.textContent = product.note;
+    }
 
     card.appendChild(name);
     card.appendChild(description);
     card.appendChild(price);
+
+    // "남은 20일을 플래티넘으로 바꿉니다" 같은 안내
+    if (product.buyable && product.note) {
+
+        const note = document.createElement("div");
+        note.classList.add("product-note");
+        note.textContent = product.note;
+
+        card.appendChild(note);
+    }
+
     card.appendChild(button);
 
     return card;
 }
+
+
 
 
 /* =========================================================
@@ -135,7 +170,8 @@ function createProductCard(product) {
 
 function pay(product, button) {
 
-    if (!confirm(product.name + "을(를) " + formatPrice(product.price) + "원에 결제할까요?")) {
+    // 업그레이드면 정가가 아니라 차액을 확인시킨다
+    if (!confirm(product.name + "을(를) " + formatPrice(product.payAmount) + "원에 결제할까요?")) {
         return;
     }
 

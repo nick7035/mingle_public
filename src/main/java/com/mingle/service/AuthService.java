@@ -1,5 +1,7 @@
 package com.mingle.service;
 
+import com.mingle.dto.KakaoLoginResult;
+import com.mingle.dto.KakaoSignupRequest;
 import com.mingle.dto.PasswordFindRequest;
 import com.mingle.dto.SignupRequest;
 
@@ -27,4 +29,21 @@ public interface AuthService {
      * @return 발급된 임시 비밀번호 (화면에 한 번만 보여 준다)
      */
     String findPassword(PasswordFindRequest request);
+
+    /**
+     * 카카오 로그인 (액세스 토큰을 카카오 API로 검증)
+     * 이미 연동된 회원이면 결과에 userId가 담긴다.
+     * 처음이면 userId 없이 kakaoId / kakaoEmail만 담겨 온다 (프로필을 완성해야 가입이 끝난다).
+     * 토큰이 유효하지 않거나 계정이 정지/탈퇴 상태면 IllegalArgumentException
+     */
+    KakaoLoginResult kakaoLogin(String accessToken);
+
+    /**
+     * 카카오 회원가입 - 프로필 완성 (회원 → 권한 → 프로필 → 관심사 → 사진을 한 트랜잭션)
+     * 이메일은 카카오가 준 것을 쓰고 없으면 만들어 낸다. 비밀번호는 임의로 만든다 (카카오로만 로그인).
+     * 잘못된 입력이나 중복, 이미 연동된 카카오 계정이면 IllegalArgumentException
+     *
+     * @return 새로 만들어진 회원 ID
+     */
+    int completeKakaoSignup(String kakaoId, String kakaoEmail, KakaoSignupRequest request);
 }

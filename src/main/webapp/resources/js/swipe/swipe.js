@@ -1,5 +1,8 @@
 /* =========================================================
-   스와이프 (추천 회원 카드의 패스 / 슈퍼 좋아요 / 좋아요 버튼)
+   스와이프 (추천 회원 카드의 되돌리기 / 패스 / 슈퍼 좋아요 / 좋아요 버튼)
+
+   등급별 혜택과 남은 개수는 userList.js가 가지고 있다
+   (swipeLimits, remainingLikes, remainingSuperLikes, lastSwipe)
    ========================================================= */
 
 const SWIPE_ACTIONS = {
@@ -29,6 +32,11 @@ document.addEventListener("click", function (event) {
         return;
     }
 
+    if (button.classList.contains("swipe-rewind-btn")) {
+        rewindLastSwipe();
+        return;
+    }
+
     let action = null;
 
     Object.keys(SWIPE_ACTIONS).forEach(function (className) {
@@ -42,10 +50,35 @@ document.addEventListener("click", function (event) {
         return;
     }
 
-    // 오늘 슈퍼 좋아요를 다 썼으면 요청하지 않음 (remainingSuperLikes: userList.js)
-    if (action === "SUPER_LIKE" && remainingSuperLikes === 0) {
-        alert("오늘 보낼 수 있는 슈퍼 좋아요를 모두 사용했어요. 내일 다시 보낼 수 있어요.");
+    // 다 쓴 개수는 요청하지 않는다 (서버가 다시 확인하고 429를 준다)
+    if (action === "LIKE" && remainingLikes === 0) {
+        alert("좋아요를 모두 사용했어요. 12시간 안에 다시 충전돼요. 골드 이상은 무제한이에요.");
         return;
+    }
+
+    if (action === "SUPER_LIKE" && remainingSuperLikes === 0) {
+        alert("이번 주 슈퍼 좋아요를 모두 사용했어요.");
+        return;
+    }
+
+    // 플래티넘은 슈퍼 좋아요에 메시지를 붙일 수 있다 (매칭 전 메시지)
+    let message = null;
+
+    if (action === "SUPER_LIKE" && swipeLimits && swipeLimits.canMessageBeforeMatch) {
+
+        const maxLength = swipeLimits.likeMessageMaxLength;
+
+        message = prompt("슈퍼 좋아요와 함께 보낼 메시지 (선택, " + maxLength + "자까지)", "");
+
+        // 취소를 누르면 보내지 않는다 (빈 값으로 확인하면 메시지 없이 보낸다)
+        if (message === null) {
+            return;
+        }
+
+        if (message.trim().length > maxLength) {
+            alert("메시지는 " + maxLength + "자까지 보낼 수 있어요.");
+            return;
+        }
     }
 
     swiping = true;
@@ -53,11 +86,25 @@ document.addEventListener("click", function (event) {
     const card =
         button.closest(".user-card");
 
-    sendSwipe(button.dataset.userId, action)
+    const targetId =
+        button.dataset.userId;
+
+    sendSwipe(targetId, action, message)
         .then(function (result) {
+
+            if (action === "LIKE") {
+                decreaseRemainingLikes();
+            }
 
             if (action === "SUPER_LIKE") {
                 decreaseRemainingSuperLikes();
+            }
+
+            // 매칭되면 채팅방이 생기므로 되돌릴 수 없다
+            if (result === "MATCHED") {
+                forgetLastSwipe();
+            } else {
+                rememberLastSwipe(card, targetId, action);
             }
 
             playSwipeAnimation(card, action, function () {
@@ -65,13 +112,7 @@ document.addEventListener("click", function (event) {
                 // 다음 카드 (userList.js)
                 showNextCard();
 
-                if (result === "MATCHED") {
-
-                    showNotification({
-                        type: "MATCH",
-                        message: "매칭되었습니다! 채팅 목록에서 대화를 시작해 보세요."
-                    });
-                }
+                // 매칭 알림은 서버가 양쪽에 보낸다 (알림함 저장 + 토스트, 누르면 채팅방)
 
                 swiping = false;
             });
@@ -82,14 +123,74 @@ document.addEventListener("click", function (event) {
 
             swiping = false;
 
-            // 다른 탭에서 이미 다 쓴 경우 등
+            if (error.status === 403) {
+                confirmSubscription(error.message);
+                return;
+            }
+
+            // 다른 탭에서 이미 다 쓴 경우 등 → 개수와 충전 시각을 다시 받는다
             if (error.status === 429) {
-                setRemainingSuperLikes(0);
+                loadSwipeLimits();
             }
 
             alert(error.message || "처리 중 오류가 발생했습니다.");
         });
 });
+
+
+/* =========================================================
+   되돌리기 POST /api/swipes/rewind { targetId }
+   ========================================================= */
+
+function rewindLastSwipe() {
+
+    if (swipeLimits && !swipeLimits.canRewind) {
+        confirmSubscription("되돌리기는 골드 이상 회원만 이용할 수 있어요.");
+        return;
+    }
+
+    if (!lastSwipe) {
+        alert("되돌릴 카드가 없어요. 방금 넘긴 카드만 되돌릴 수 있어요.");
+        return;
+    }
+
+    const rewound = lastSwipe;
+
+    swiping = true;
+
+    sendJson("POST", "/api/swipes/rewind", { targetId: rewound.targetId })
+        .then(function () {
+
+            // 지운 스와이프만큼 개수가 돌아온다
+            if (rewound.action === "LIKE") {
+                increaseRemainingLikes();
+            }
+
+            if (rewound.action === "SUPER_LIKE") {
+                increaseRemainingSuperLikes();
+            }
+
+            forgetLastSwipe();
+            showSwipedCardAgain(rewound.card);
+        })
+        .catch(function (error) {
+
+            console.error("되돌리기 오류:", error);
+
+            if (error.status === 403) {
+                confirmSubscription(error.message);
+                return;
+            }
+
+            // 되돌릴 수 없는 카드면 다시 시도하지 않게 잊는다
+            forgetLastSwipe();
+            alert(error.message);
+        })
+        .finally(function () {
+
+            swiping = false;
+        });
+}
 
 
 function playSwipeAnimation(card, action, done) {

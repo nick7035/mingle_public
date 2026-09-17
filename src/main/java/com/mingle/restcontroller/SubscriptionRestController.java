@@ -4,8 +4,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,6 +17,7 @@ import com.mingle.dto.PaymentHistoryResponse;
 import com.mingle.dto.PaymentRequest;
 import com.mingle.dto.ProductResponse;
 import com.mingle.dto.SubscriptionResponse;
+import com.mingle.security.LoginUserId;
 import com.mingle.service.SubscriptionService;
 
 @RestController
@@ -31,17 +30,16 @@ public class SubscriptionRestController {
 
     // 판매 중인 상품 목록
     @GetMapping("/products")
-    public ResponseEntity<List<ProductResponse>> getProducts() {
+    public ResponseEntity<List<ProductResponse>> getProducts(@LoginUserId int userId) {
 
-        return ResponseEntity.ok(subscriptionService.getProducts());
+        // 지금 구독 상태에 따라 살 수 있는지와 낼 금액이 달라진다
+        return ResponseEntity.ok(subscriptionService.getProducts(userId));
     }
 
 
     // 지금 내 구독 (없으면 tier = BASIC)
     @GetMapping("/me")
-    public ResponseEntity<SubscriptionResponse> getMySubscription(HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+    public ResponseEntity<SubscriptionResponse> getMySubscription(@LoginUserId int userId) {
 
         return ResponseEntity.ok(subscriptionService.getMySubscription(userId));
     }
@@ -51,9 +49,7 @@ public class SubscriptionRestController {
     @PostMapping("/pay")
     public ResponseEntity<SubscriptionResponse> pay(
             @RequestBody PaymentRequest request,
-            HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+            @LoginUserId int userId) {
 
         return ResponseEntity.ok(subscriptionService.pay(userId, request));
     }
@@ -61,9 +57,7 @@ public class SubscriptionRestController {
 
     // 내 결제 / 구독 내역
     @GetMapping("/history")
-    public ResponseEntity<List<PaymentHistoryResponse>> getPaymentHistory(HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+    public ResponseEntity<List<PaymentHistoryResponse>> getPaymentHistory(@LoginUserId int userId) {
 
         return ResponseEntity.ok(subscriptionService.getPaymentHistory(userId));
     }

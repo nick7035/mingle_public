@@ -1,7 +1,5 @@
 package com.mingle.controller;
 
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.mingle.dto.ProfileResponse;
 import com.mingle.dto.ProfileUpdateRequest;
+import com.mingle.security.LoginUserId;
 import com.mingle.service.InterestService;
 import com.mingle.service.ProfileService;
 
@@ -33,9 +32,7 @@ public class ProfileController {
 
 
     @GetMapping
-    public String profilePage(HttpSession session, Model model) {
-
-        int userId = (int) session.getAttribute("userId");
+    public String profilePage(@LoginUserId int userId, Model model) {
 
         model.addAttribute("profile", profileService.getMyProfile(userId));
         model.addAttribute("interests", interestService.getInterests());
@@ -47,10 +44,8 @@ public class ProfileController {
     @PostMapping
     public String updateProfile(
             @ModelAttribute ProfileUpdateRequest profileUpdateRequest,
-            HttpSession session,
+            @LoginUserId int userId,
             Model model) {
-
-        int userId = (int) session.getAttribute("userId");
 
         try {
             profileService.updateProfile(userId, profileUpdateRequest);
@@ -65,6 +60,12 @@ public class ProfileController {
             profile.setRegion(profileUpdateRequest.getRegion());
             profile.setJob(profileUpdateRequest.getJob());
             profile.setHeight(profileUpdateRequest.getHeight());
+            profile.setEducation(profileUpdateRequest.getEducation());
+            profile.setMbti(profileUpdateRequest.getMbti());
+            profile.setSmokeStatus(profileUpdateRequest.getSmokeStatus());
+            profile.setDrinkStatus(profileUpdateRequest.getDrinkStatus());
+            profile.setReligion(profileUpdateRequest.getReligion());
+            profile.setIdealType(profileUpdateRequest.getIdealType());
             profile.setInterestIds(profileUpdateRequest.getInterestIds());
 
             model.addAttribute("error", e.getMessage());

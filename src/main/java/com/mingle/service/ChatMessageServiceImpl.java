@@ -13,8 +13,10 @@ import com.mingle.dto.ChatMessageResponse;
 import com.mingle.dto.ChatMessageSendRequest;
 import com.mingle.dto.ChatReadEvent;
 import com.mingle.dto.MatchChatResponse;
+import com.mingle.dto.NotificationMessage;
 import com.mingle.mapper.ChatMessageMapper;
 import com.mingle.mapper.MatchMapper;
+import com.mingle.type.NotificationType;
 import com.mingle.util.TransactionUtils;
 import com.mingle.vo.ChatMessageVO;
 import com.mingle.websocket.StompDestinations;
@@ -40,6 +42,9 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 
 	@Autowired
 	private SimpMessagingTemplate messagingTemplate;
+
+	@Autowired
+	private NotificationService notificationService;
 
 	@Override
     @Transactional(readOnly = true)
@@ -86,12 +91,30 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 		MatchChatResponse senderChat = matchMapper.selectMatchChat(matchId, senderId);
 		MatchChatResponse receiverChat = matchMapper.selectMatchChat(matchId, receiverId);
 
+		// 받는 사람에게 보여 줄 알림 (receiverChat의 nickname이 보낸 사람 = 상대)
+		// 메시지 내용은 넣지 않고 새 메시지가 있다는 것만 알린다 (내용은 채팅방에서)
+		NotificationMessage notification = (receiverChat == null) ? null
+				: new NotificationMessage(
+						NotificationType.CHAT,
+						senderId,
+						receiverChat.getNickname(),
+						receiverChat.getNickname() + "님이 새 메시지를 보냈어요.",
+						matchId);
+
+		// 받는 사람 알림함에 저장 (메시지와 같은 트랜잭션, 채팅방당 안 읽은 알림 한 줄)
+		if (notification != null) {
+			notificationService.saveChatNotification(receiverId, notification);
+		}
+
 		TransactionUtils.afterCommit(() -> {
 			// 채팅 메시지는 두 참여자에게 각각 보낸다 (화면에서 matchId로 현재 채팅방인지 확인)
 			sendToUser(senderId, StompDestinations.CHAT, response);
 			sendToUser(receiverId, StompDestinations.CHAT, response);
 			sendToUser(senderId, StompDestinations.CHAT_LIST, senderChat);
 			sendToUser(receiverId, StompDestinations.CHAT_LIST, receiverChat);
+
+			// 받는 사람이 그 채팅방을 보고 있으면 화면에서 알아서 무시한다
+			sendToUser(receiverId, StompDestinations.NOTIFICATION, notification);
 		});
 
 		return response;
@@ -105,6 +128,9 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 		matchService.checkParticipant(matchId, userId);
 
 		int updated = chatMessageMapper.updateMessagesRead(matchId, userId);
+
+		// 채팅방을 열었으면 그 방의 매칭 / 채팅 알림도 읽음 (새로운 매칭의 빨간 점이 사라진다)
+		notificationService.readMatchNotifications(userId, matchId);
 
 		if (updated > 0) {
 			// 읽힌 메시지를 보낸 상대에게만 알림 ("1" 표시 제거용)

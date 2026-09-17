@@ -52,12 +52,14 @@ function sendPhotoRequest(path, method) {
                 return;
             }
 
+            // 로그인이 풀리면 로그인 화면(HTML)이 오므로 JSON 파싱이 실패한다
             return response.json()
                 .catch(function () {
                     return {};
                 })
                 .then(function (data) {
-                    throw new Error(data.message || "처리하지 못했습니다.");
+                    throw new Error(
+                        (data.message || "처리하지 못했습니다.") + " (" + response.status + ")");
                 });
         })
         .catch(function (error) {

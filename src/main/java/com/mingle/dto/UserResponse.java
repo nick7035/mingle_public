@@ -1,5 +1,7 @@
 package com.mingle.dto;
 
+import java.util.Date;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -26,4 +28,16 @@ public class UserResponse {
 
     // 이 회원이 나에게 슈퍼 좋아요를 보냈는지 (추천 카드 / 받은 좋아요 목록에서 맨 앞 + 파란 표시)
     private boolean superLike;
+
+    /**
+     * 가려진 카드인지 (무료 회원이 보는 받은 좋아요 목록)
+     * true면 닉네임이 가려져 있고, 화면은 사진을 흐리게 보여 준다.
+     */
+    private boolean locked;
+
+    /** 매칭 전 메시지 (플래티넘이 슈퍼 좋아요와 함께 보낸 메모, 받은 좋아요 / 추천 카드 / 보낸 좋아요) */
+    private String likeMessage;
+
+    /** 좋아요를 보낸 시각 (보낸 좋아요 목록) */
+    private Date likedAt;
 }

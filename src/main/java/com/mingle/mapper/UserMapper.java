@@ -16,6 +16,9 @@ public interface UserMapper {
 	// 이메일로 회원 조회 (로그인, 없으면 null / 상태 확인은 security.CustomUserDetailService)
 	UserVO selectUserByEmail(String email);
 
+	// 카카오 회원번호로 회원 조회 (카카오 로그인, 없으면 null)
+	UserVO selectUserByKakaoId(String kakaoId);
+
 	// 회원 계정 조회 (프로필 수정 화면의 이메일 / 휴대폰)
 	UserVO selectUserById(int userId);
 
@@ -31,8 +34,23 @@ public interface UserMapper {
 	// 회원 한 명 (ACTIVE 회원만, 없으면 null)
 	UserResponse selectUser(int userId);
 
-	// 받은 좋아요 목록 (슈퍼 좋아요 먼저)
-	List<UserResponse> selectReceivedLikes(int userId);
+	// 받은 좋아요 목록 (슈퍼 좋아요 먼저, offset부터 size개)
+	List<UserResponse> selectReceivedLikes(
+			@Param("userId") int userId,
+			@Param("offset") int offset,
+			@Param("size") int size);
+
+	// 받은 좋아요 수 (더 불러올 게 있는지 확인용)
+	int countReceivedLikes(int userId);
+
+	// 최근 7일 동안 보낸 좋아요 중 아직 매칭되지 않은 회원 (최신순, offset부터 size개)
+	List<UserResponse> selectSentLikes(
+			@Param("userId") int userId,
+			@Param("offset") int offset,
+			@Param("size") int size);
+
+	// 보낸 좋아요 수
+	int countSentLikes(int userId);
 
 
 	/* ================= 회원가입 ================= */
@@ -54,7 +72,7 @@ public interface UserMapper {
 	// 권한 INSERT (가입 시 USER)
 	int insertAuth(@Param("userId") int userId, @Param("role") String role);
 
-	// 프로필 INSERT (닉네임 / 생년월일 / 성별 / 지역은 필수, job과 height는 선택)
+	// 프로필 INSERT (닉네임 / 생년월일 / 성별 / 지역은 필수, 나머지는 선택)
 	int insertProfile(
 			@Param("userId") int userId,
 			@Param("nickname") String nickname,
@@ -62,7 +80,13 @@ public interface UserMapper {
 			@Param("gender") String gender,
 			@Param("region") String region,
 			@Param("job") String job,
-			@Param("height") Integer height);
+			@Param("height") Integer height,
+			@Param("education") String education,
+			@Param("smokeStatus") String smokeStatus,
+			@Param("drinkStatus") String drinkStatus,
+			@Param("religion") String religion,
+			@Param("mbti") String mbti,
+			@Param("idealType") String idealType);
 
 
 	/* ================= 내 프로필 ================= */
@@ -76,7 +100,13 @@ public interface UserMapper {
 			@Param("nickname") String nickname,
 			@Param("region") String region,
 			@Param("job") String job,
-			@Param("height") Integer height);
+			@Param("height") Integer height,
+			@Param("education") String education,
+			@Param("smokeStatus") String smokeStatus,
+			@Param("drinkStatus") String drinkStatus,
+			@Param("religion") String religion,
+			@Param("mbti") String mbti,
+			@Param("idealType") String idealType);
 
 	// 휴대폰 번호 수정 (비밀번호 찾기에 쓰이므로 계정 쪽에 있다)
 	int updatePhone(@Param("userId") int userId, @Param("phone") String phone);
@@ -86,6 +116,12 @@ public interface UserMapper {
 
 	// 관심사 선택지 (가입 / 수정 화면 체크박스)
 	List<InterestVO> selectInterests();
+
+	// 이름으로 관심사 조회 (직접입력한 관심사가 이미 있는 후보인지 확인, 없으면 null)
+	Integer selectInterestIdByName(String name);
+
+	// 새 관심사 INSERT (직접입력, selectKey로 id가 채워짐)
+	int insertInterest(InterestVO interest);
 
 	// 내가 고른 관심사 ID
 	List<Integer> selectUserInterestIds(int userId);

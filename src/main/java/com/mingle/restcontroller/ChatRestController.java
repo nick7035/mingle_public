@@ -2,8 +2,6 @@ package com.mingle.restcontroller;
 
 import java.util.List;
 
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mingle.dto.ChatMessageResponse;
 import com.mingle.dto.ChatRoomResponse;
 import com.mingle.dto.MatchChatResponse;
+import com.mingle.dto.PageResponse;
+import com.mingle.security.LoginUserId;
 import com.mingle.service.ChatMessageService;
 import com.mingle.service.MatchService;
 
@@ -34,17 +34,16 @@ public class ChatRestController {
     private ChatMessageService chatMessageService;
 
 
-    // 채팅 목록
+    // 매칭 목록 (MatchService.CHAT_PAGE_SIZE개씩, 끝까지 스크롤하면 다음 page)
+    // section=NEW      : 새로운 매칭 (메시지가 없는 매칭)
+    // section=MESSAGES : 메시지 (대화가 있는 매칭, 기본값)
     @GetMapping
-    public ResponseEntity<List<MatchChatResponse>> getChats(
-            HttpSession session) {
+    public ResponseEntity<PageResponse<MatchChatResponse>> getChats(
+            @RequestParam(defaultValue = MatchService.SECTION_MESSAGES) String section,
+            @RequestParam(defaultValue = "1") int page,
+            @LoginUserId int userId) {
 
-        int userId = (int) session.getAttribute("userId");
-
-        List<MatchChatResponse> matches =
-                matchService.getMatches(userId);
-        log.info(matches);
-        return ResponseEntity.ok(matches);
+        return ResponseEntity.ok(matchService.getMatches(userId, section, page));
     }
 
 
@@ -52,9 +51,7 @@ public class ChatRestController {
     @GetMapping("/{matchId}")
     public ResponseEntity<ChatRoomResponse> getChatRoom(
             @PathVariable int matchId,
-            HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+            @LoginUserId int userId) {
 
         return ResponseEntity.ok(matchService.getChatRoom(matchId, userId));
     }
@@ -65,9 +62,7 @@ public class ChatRestController {
     public ResponseEntity<List<ChatMessageResponse>> getMessages(
             @PathVariable int matchId,
             @RequestParam(defaultValue = "0") int lastMessageId,
-            HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+            @LoginUserId int userId) {
 
         return ResponseEntity.ok(
                 chatMessageService.getMessages(userId, matchId, lastMessageId)

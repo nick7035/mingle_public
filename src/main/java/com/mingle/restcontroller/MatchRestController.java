@@ -1,17 +1,13 @@
 package com.mingle.restcontroller;
 
-import java.util.Collections;
-
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mingle.security.LoginUserId;
 import com.mingle.service.MatchService;
 
 @RestController
@@ -26,19 +22,12 @@ public class MatchRestController {
     // 204 성공 / 401 로그인 필요 / 404 없는 매칭·참여자 아님 / 409 이미 나간 매칭
     // (404 / 409는 controller.advice.MatchExceptionHandler가 응답)
     @DeleteMapping("/{matchId}")
-    public ResponseEntity<?> leaveMatch(
+    public ResponseEntity<Void> leaveMatch(
             @PathVariable int matchId,
-            HttpSession session) {
+            @LoginUserId int userId) {
 
-        Object userId = session.getAttribute("userId");
-
-        if (!(userId instanceof Integer)) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(Collections.singletonMap("message", "로그인이 필요합니다."));
-        }
-
-        matchService.leaveMatch(matchId, (Integer) userId);
+        // 로그인 확인은 Spring Security가 한다 (여기까지 오면 로그인된 상태)
+        matchService.leaveMatch(matchId, userId);
 
         return ResponseEntity.noContent().build();
     }

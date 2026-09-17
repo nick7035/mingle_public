@@ -28,6 +28,9 @@ public interface ChatMessageMapper {
             @Param("matchId") int matchId,
             @Param("userId") int userId);
 
+    // 이 첨부 파일을 쓰는 메시지가 있는지 (schedule.UploadCleanupTask가 고아 파일을 지울 때)
+    boolean existsFileUrl(String fileUrl);
+
     // 사용 안 함 (매칭 나가기는 상태만 바꾸고 메시지는 남겨 둠)
     int deleteMessages(@Param("matchId") int matchId);
 }

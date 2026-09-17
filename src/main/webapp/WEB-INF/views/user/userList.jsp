@@ -14,11 +14,15 @@
 <body>
 <div class="user-list-header">
 
+    <!-- 빨간 점: 안 읽은 대화 / 안 열어 본 새 매칭 / 새 좋아요 (common.js) -->
     <button type="button"
+            class="chat-link"
             onclick="location.href='${pageContext.request.contextPath}/chat/list'">
-        💬 채팅리스트
+        💬 채팅리스트<span class="chat-dot" hidden></span>
     </button>
 
+    <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+    <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
     <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
     <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
     <a class="logout-link" href="${pageContext.request.contextPath}/logout">로그아웃</a>
@@ -30,6 +34,12 @@
         <h1>Mingle</h1>
         <p>새로운 인연을 찾아보세요.</p>
     </header>
+
+    <!-- 부스트 (골드 이상, userList.js가 /api/boosts로 처리) -->
+    <div class="boost-bar">
+        <button type="button" id="boostBtn" class="boost-btn">⚡ 부스트</button>
+        <span id="boostStatus" class="boost-status"></span>
+    </div>
 
     <!-- 추천 카드 (userList.js가 /api/users로 채움) -->
     <main class="user-card-list" id="userCardList">

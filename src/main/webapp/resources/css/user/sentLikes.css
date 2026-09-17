@@ -1,0 +1,195 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+
+    background: #f5f6f8;
+
+    font-family: Arial, sans-serif;
+    color: #222;
+}
+
+
+/* =========================
+   전체
+   ========================= */
+
+.sent-likes-container {
+    width: 100%;
+    max-width: 560px;
+    min-height: 100vh;
+
+    margin: 0 auto;
+    padding-bottom: 40px;
+
+    background: #fff;
+}
+
+.sent-likes-header {
+    height: 64px;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 0 20px;
+
+    border-bottom: 1px solid #eee;
+}
+
+.sent-likes-header h2 {
+    margin: 0;
+
+    font-size: 21px;
+}
+
+.sent-likes-header button {
+    width: 32px;
+    height: 32px;
+
+    border: none;
+    background: transparent;
+
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.sent-likes-guide {
+    margin: 0;
+    padding: 12px 20px;
+
+    color: #888;
+    font-size: 12px;
+}
+
+
+/* =========================
+   플래티넘이 아닐 때
+   ========================= */
+
+.sent-likes-locked {
+    margin: 30px 20px;
+    padding: 30px 20px;
+
+    border-radius: 14px;
+
+    background: #f5f3ff;
+
+    text-align: center;
+}
+
+.sent-likes-locked[hidden] {
+    display: none;
+}
+
+.sent-likes-locked-icon {
+    font-size: 36px;
+}
+
+.sent-likes-locked p {
+    color: #555;
+    font-size: 14px;
+}
+
+.sent-likes-locked a {
+    display: inline-block;
+
+    padding: 10px 18px;
+
+    border-radius: 999px;
+
+    background: #6d28d9;
+    color: #fff;
+
+    font-size: 13px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+
+/* =========================
+   목록 (2열)
+   ========================= */
+
+.sent-likes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+
+    padding: 0 20px;
+}
+
+.sent-likes-grid.empty {
+    display: block;
+
+    padding: 40px 20px;
+
+    color: #aaa;
+    font-size: 13px;
+    text-align: center;
+}
+
+.sent-like-item {
+    overflow: hidden;
+
+    border: 1px solid #eee;
+    border-radius: 12px;
+
+    background: #fff;
+}
+
+.sent-like-item.super-like {
+    border: 2px solid #3b82f6;
+}
+
+.sent-like-item img {
+    display: block;
+
+    width: 100%;
+    aspect-ratio: 3 / 4;
+
+    object-fit: cover;
+
+    background: #eee;
+}
+
+.sent-like-info {
+    padding: 8px 10px 10px;
+}
+
+.sent-like-name {
+    font-size: 14px;
+    font-weight: bold;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sent-like-item.super-like .sent-like-name {
+    color: #3b82f6;
+}
+
+.sent-like-date {
+    margin-top: 2px;
+
+    color: #aaa;
+    font-size: 11px;
+}
+
+.sent-like-message {
+    margin-top: 6px;
+    padding: 6px 8px;
+
+    border-radius: 8px;
+
+    background: #eef5ff;
+    color: #1e3a8a;
+
+    font-size: 12px;
+    line-height: 1.4;
+
+    word-break: break-word;
+}

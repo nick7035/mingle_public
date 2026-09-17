@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.ChatRoomResponse;
 import com.mingle.dto.MatchChatResponse;
+import com.mingle.dto.PageResponse;
 import com.mingle.exception.MatchAlreadyCancelledException;
 import com.mingle.exception.MatchNotFoundException;
 import com.mingle.mapper.MatchMapper;
@@ -79,8 +80,18 @@ public class MatchServiceImpl implements MatchService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<MatchChatResponse> getMatches(int userId) {
-	    return matchMapper.selectMatches(userId);
+	public PageResponse<MatchChatResponse> getMatches(int userId, String section, int page) {
+
+		String validSection = SECTION_NEW.equals(section) ? SECTION_NEW : SECTION_MESSAGES;
+
+		int size = CHAT_PAGE_SIZE;
+		int offset = PageResponse.toOffset(page, size);
+
+		return PageResponse.of(
+				matchMapper.selectMatches(userId, validSection, offset, size),
+				page,
+				size,
+				matchMapper.countMatches(userId, validSection));
 	}
 
 	@Override

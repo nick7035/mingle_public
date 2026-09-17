@@ -29,6 +29,12 @@ public class ProfileResponse {
     private String region;
     private String job;
     private Integer height;
+    private String education;
+    private String mbti;
+    private String smokeStatus;   // NON_SMOKER / SOMETIMES / SMOKER
+    private String drinkStatus;   // NEVER / SOMETIMES / OFTEN
+    private String religion;
+    private String idealType;     // 자기소개 및 이상형
 
     /** 고른 관심사 ID (체크박스 표시용) */
     private List<Integer> interestIds;

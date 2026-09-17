@@ -11,7 +11,8 @@ public interface ChatMessageService {
     int MESSAGE_PAGE_SIZE = 20;
 
     /**
-     * 메시지 MESSAGE_PAGE_SIZE개씩 최신순 조회 (lastMessageId보다 이전 것, 0이면 가장 최근부터)
+     * 메시지 MESSAGE_PAGE_SIZE개씩 조회 (lastMessageId보다 이전 것, 0이면 가장 최근부터)
+     * 고른 뒤에는 화면에 붙이는 순서대로 오래된 것부터 돌려준다
      * 대화 내용을 볼 수 있는 채팅방만 (ACTIVE 또는 상대가 먼저 나간 매칭, 아니면 404 / 409)
      */
     List<ChatMessageResponse> getMessages(int userId, int matchId, int lastMessageId);

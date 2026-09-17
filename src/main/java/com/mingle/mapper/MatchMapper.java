@@ -18,8 +18,17 @@ public interface MatchMapper {
             @Param("user1Id") int user1Id,
             @Param("user2Id") int user2Id);
 
-    // 내 매칭(채팅) 목록
-    List<MatchChatResponse> selectMatches(int userId);
+    // 내 매칭 목록 (section: NEW = 새로운 매칭 / MESSAGES = 대화가 있는 매칭, offset부터 size개)
+    List<MatchChatResponse> selectMatches(
+            @Param("userId") int userId,
+            @Param("section") String section,
+            @Param("offset") int offset,
+            @Param("size") int size);
+
+    // 목록 전체 수 (더 불러올 게 있는지 확인용)
+    int countMatches(
+            @Param("userId") int userId,
+            @Param("section") String section);
 
     // 채팅 목록 항목 한 건 (userId 기준, 실시간 목록 갱신용)
     MatchChatResponse selectMatchChat(

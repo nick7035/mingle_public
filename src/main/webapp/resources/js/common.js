@@ -126,7 +126,16 @@ function subscribeNotifications() {
 
             console.log("알림 수신:", notification);
 
+            // 지금 그 채팅방을 보고 있으면 메시지가 화면에 바로 뜨므로 토스트는 생략
+            // (채팅방 화면이 읽음 처리하므로 표시도 다시 조회하지 않는다)
+            if (notification.type === "CHAT" && isViewingChatRoom(notification.targetId)) {
+                return;
+            }
+
             showNotification(notification);
+
+            // 채팅 아이콘 점 / 알림함 배지 다시 조회 (서버가 저장을 커밋한 뒤에 보낸 알림이다)
+            loadNotificationSummary();
         }
     );
 }
@@ -159,6 +168,15 @@ function subscribeErrors() {
 }
 
 
+/* 채팅방 화면(chatRoom.jsp)만 matchId를 선언한다 */
+function isViewingChatRoom(targetId) {
+
+    return typeof matchId !== "undefined"
+        && matchId !== null
+        && Number(matchId) === Number(targetId);
+}
+
+
 /* =========================================================
    알림 표시
    ========================================================= */
@@ -188,6 +206,7 @@ function showNotification(notification) {
 
     title.classList.add("notification-title");
 
+    // 표시 문구는 서버가 Tinder 기준으로 만든다 (좋아요는 보낸 사람을 밝히지 않는다)
     if (notification.type === "LIKE") {
 
         icon.textContent = "♥";
@@ -195,8 +214,28 @@ function showNotification(notification) {
 
     } else if (notification.type === "MATCH") {
 
-        icon.textContent = "💬";
+        icon.textContent = "💘";
         title.textContent = "새로운 매칭";
+
+    } else if (notification.type === "CHAT") {
+
+        icon.textContent = "✉";
+        title.textContent = "새 메시지";
+
+    } else if (notification.type === "FEED") {
+
+        icon.textContent = "📝";
+        title.textContent = "새 댓글";
+
+    } else if (notification.type === "FEED_LIKE") {
+
+        icon.textContent = "❤";
+        title.textContent = "내 글 좋아요";
+
+    } else if (notification.type === "SYSTEM") {
+
+        icon.textContent = "🎁";
+        title.textContent = "Mingle 알림";
 
     } else if (notification.type === "ERROR") {
 
@@ -259,15 +298,28 @@ function showNotification(notification) {
 
 
     /* -------------------------------------------------
-       알림 클릭 → 채팅 목록 (오류 알림은 이동하지 않음)
+       알림 클릭 → SYSTEM은 알림함, 나머지는 해당 채팅방 (없으면 채팅 목록)
+       오류 알림은 이동하지 않는다
        ------------------------------------------------- */
 
     if (notification.type !== "ERROR") {
 
         element.addEventListener("click", function () {
 
-            location.href =
-                contextPath + "/chat/list";
+            if (notification.type === "SYSTEM") {
+                location.href = contextPath + "/notifications";
+                return;
+            }
+
+            // 피드 댓글 / 좋아요 알림 → 피드 화면에서 그 글을 열어 준다 (feed.js)
+            if (notification.type === "FEED" || notification.type === "FEED_LIKE") {
+                location.href = contextPath + "/feeds?feedId=" + notification.targetId;
+                return;
+            }
+
+            location.href = notification.targetId
+                ? contextPath + "/chat/room?matchId=" + notification.targetId
+                : contextPath + "/chat/list";
         });
     }
 
@@ -362,7 +414,7 @@ function resolveUrl(url) {
    결과 문자열 반환: "MATCHED"(매칭 성사) / "OK"
    ========================================================= */
 
-function sendSwipe(targetId, action) {
+function sendSwipe(targetId, action, message) {
 
     return fetch(
         contextPath + "/api/swipes",
@@ -373,7 +425,8 @@ function sendSwipe(targetId, action) {
             },
             body: JSON.stringify({
                 targetId: targetId,
-                action: action
+                action: action,
+                message: message || null   // 매칭 전 메시지 (플래티넘 슈퍼 좋아요만)
             })
         }
     )
@@ -404,6 +457,57 @@ function sendSwipe(targetId, action) {
 
         return result;
     });
+}
+
+
+/* =========================================================
+   JSON 요청 공통 (POST / PUT)
+   성공: 본문이 있으면 JSON, 없으면 null
+   실패: Error { status, message } (서버가 준 { message }를 그대로 쓴다)
+   ========================================================= */
+
+function sendJson(method, path, body) {
+
+    return fetch(contextPath + path, {
+        method: method,
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: body ? JSON.stringify(body) : null
+    })
+    .then(function (response) {
+
+        return response.text().then(function (text) {
+
+            let data = null;
+
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (e) {
+                data = null;
+            }
+
+            if (!response.ok) {
+
+                const error =
+                    new Error((data && data.message) || "요청 실패: " + response.status);
+
+                error.status = response.status;
+                throw error;
+            }
+
+            return data;
+        });
+    });
+}
+
+
+/* 유료 기능 안내 (403) → 구독 화면 */
+function confirmSubscription(message) {
+
+    if (confirm(message + "\n구독 화면으로 갈까요?")) {
+        location.href = contextPath + "/subscription";
+    }
 }
 
 
@@ -478,6 +582,64 @@ function formatDate(value) {
 
 
 /* =========================================================
+   헤더 표시 (Tinder 기준)
+   GET /api/notifications/summary
+     → { unreadChats, unseenMatches, newLikes, unreadNotifications, chatDot }
+
+   - .chat-dot            : 채팅 아이콘 빨간 점 (숫자 없음)
+                            안 읽은 대화 / 안 열어 본 새 매칭 / 새 좋아요 중 하나라도 있으면
+   - .notification-badge  : 알림함 숫자 (운영 알림만)
+
+   둘 다 없는 화면(채팅방 등)에서는 조회하지 않는다
+   ========================================================= */
+
+let summaryTimer = null;
+
+
+/* 알림이 연달아 와도 한 번만 조회 */
+function loadNotificationSummary() {
+
+    if (!document.querySelector(".chat-dot, .notification-badge")) {
+        return;
+    }
+
+    clearTimeout(summaryTimer);
+
+    summaryTimer = setTimeout(function () {
+
+        fetchJson("/api/notifications/summary")
+            .then(applyNotificationSummary)
+            .catch(function (error) {
+
+                console.error("알림 표시 조회 오류:", error);
+            });
+
+    }, 200);
+}
+
+
+function applyNotificationSummary(summary) {
+
+    document
+        .querySelectorAll(".chat-dot")
+        .forEach(function (dot) {
+
+            dot.hidden = !summary.chatDot;
+        });
+
+    const count = summary.unreadNotifications;
+
+    document
+        .querySelectorAll(".notification-badge")
+        .forEach(function (badge) {
+
+            badge.textContent = count > 99 ? "99+" : count;
+            badge.hidden = count <= 0;
+        });
+}
+
+
+/* =========================================================
    페이지 이동
    ========================================================= */
 
@@ -510,5 +672,6 @@ document.addEventListener(
         }
 
         loadStompJs(connectWebSocket);
+        loadNotificationSummary();
     }
 );

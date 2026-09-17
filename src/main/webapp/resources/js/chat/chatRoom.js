@@ -143,7 +143,11 @@ function loadChatRoom() {
                     if (!response.ok) {
 
                         alert(data.message || "들어갈 수 없는 채팅방입니다.");
-                        location.href = contextPath + "/chat/list";
+
+                        // 403은 구독이 필요한 경우 (무료 회원)
+                        location.href = (response.status === 403)
+                            ? contextPath + "/subscription"
+                            : contextPath + "/chat/list";
                         return;
                     }
 
@@ -220,8 +224,8 @@ function loadMessages() {
     )
     .then(function (response) {
 
-        // 없는 매칭·참여자 아님(404) / 이미 취소된 매칭(409) → 본문 { message }
-        if (response.status === 404 || response.status === 409) {
+        // 없는 매칭·참여자 아님(404) / 이미 취소된 매칭(409) / 구독 필요(403) → 본문 { message }
+        if (response.status === 404 || response.status === 409 || response.status === 403) {
 
             return response.json()
                 .catch(function () {
@@ -230,7 +234,11 @@ function loadMessages() {
                 .then(function (data) {
 
                     alert(data.message || "들어갈 수 없는 채팅방입니다.");
-                    location.href = contextPath + "/chat/list";
+
+                    location.href = (response.status === 403)
+                        ? contextPath + "/subscription"
+                        : contextPath + "/chat/list";
+
                     return null;
                 });
         }
@@ -247,13 +255,18 @@ function loadMessages() {
             return;
         }
 
-        // 최신순(id DESC)으로 오므로 하나씩 맨 앞에 붙이면 오래된 메시지가 위로 감
+        // 서버가 오래된 순으로 주므로 받은 순서 그대로 묶어서 맨 앞에 붙인다
+        const page = document.createDocumentFragment();
+
         messages.forEach(function (message) {
 
+            // WebSocket으로 먼저 들어온 메시지는 건너뛴다
             if (!findMessageElement(message.id)) {
-                chatMessages.prepend(createMessageElement(message));
+                page.appendChild(createMessageElement(message));
             }
         });
+
+        chatMessages.prepend(page);
 
         // 한 번에 몇 개씩 오는지는 서버(ChatMessageService.MESSAGE_PAGE_SIZE)가 정하므로
         // 개수로 판단하지 않고, 더 이전 메시지가 없어서 빈 목록이 오면 그만 조회

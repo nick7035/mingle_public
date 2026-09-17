@@ -2,39 +2,7 @@
    프로필 수정 화면 (auth.css 위에 얹는다)
    ========================================================= */
 
-/* =========================
-   관심사 체크박스
-   ========================= */
-
-.interest-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-
-    margin-bottom: 20px;
-}
-
-.interest-item {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-
-    margin: 0;
-    padding: 7px 12px;
-
-    border: 1px solid #ddd;
-    border-radius: 999px;
-
-    color: #555;
-    font-size: 13px;
-
-    cursor: pointer;
-}
-
-.interest-item input {
-    width: auto;
-    margin: 0;
-}
+/* 관심사 선택 칩은 interest.css에 있다 (가입 화면과 공용) */
 
 
 /* =========================
@@ -112,53 +80,4 @@
 }
 
 
-/* =========================
-   임시로 올린 사진 (저장 전)
-   ========================= */
-
-.temp-photo-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-
-    margin-bottom: 20px;
-}
-
-.temp-photo {
-    position: relative;
-
-    width: 90px;
-}
-
-.temp-photo img {
-    width: 90px;
-    height: 115px;
-
-    object-fit: cover;
-
-    border: 1px dashed #ff4f81;
-    border-radius: 10px;
-}
-
-.temp-photo-remove {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-
-    width: 22px;
-    height: 22px;
-
-    margin: 0;
-    padding: 0;
-
-    border: none;
-    border-radius: 50%;
-
-    background: #333;
-    color: #fff;
-
-    font-size: 14px;
-    line-height: 22px;
-
-    cursor: pointer;
-}
+/* 임시로 올린 사진 미리보기는 photoUpload.css에 있다 (가입 / 피드와 공용) */

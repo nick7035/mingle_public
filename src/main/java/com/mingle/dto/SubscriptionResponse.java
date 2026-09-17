@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
  * 현재 구독 (GET /api/subscriptions/me)
  *
  * 유효한 구독이 없으면 tier가 BASIC이고 나머지는 비어 있다.
+ * price / durationDays는 업그레이드 차액을 계산할 때 쓴다 (하루 값 = price / durationDays).
  */
 @Data
 @NoArgsConstructor
@@ -22,8 +23,11 @@ public class SubscriptionResponse {
     private Date startDate;
     private Date endDate;
 
+    private int price;            // 이용 중인 상품의 정가
+    private int durationDays;     // 이용 중인 상품의 기간
+
     /** 구독이 없는 기본 상태 */
     public static SubscriptionResponse basic() {
-        return new SubscriptionResponse("BASIC", null, null, null, null);
+        return new SubscriptionResponse("BASIC", null, null, null, null, 0, 0);
     }
 }

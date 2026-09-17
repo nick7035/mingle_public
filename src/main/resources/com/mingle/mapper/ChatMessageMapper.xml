@@ -34,7 +34,7 @@
     <!-- 메시지 저장 (created_at은 DB 시각) -->
     <insert id="insertMessage" parameterType="com.mingle.vo.ChatMessageVO">
         <selectKey keyProperty="id" resultType="int" order="BEFORE">
-            SELECT mingle_chat_messages_seq.NEXTVAL FROM dual
+            SELECT seq_mingle_chat_messages.NEXTVAL FROM dual
         </selectKey>
 
         INSERT INTO mingle_chat_messages (
@@ -53,7 +53,14 @@
     </insert>
 
 
-    <!-- 메시지 limit개씩 최신순 조회 (lastMessageId보다 이전 것, 0이면 가장 최근부터) -->
+    <!--
+        메시지 limit개씩 조회 (lastMessageId보다 이전 것, 0이면 가장 최근부터)
+
+        안쪽 : 최신순으로 정렬한 뒤 ROWNUM으로 limit개만 자른다
+               (ROWNUM은 정렬 전에 매겨지므로 이 순서를 지켜야 "최근 N개"가 나온다)
+        바깥 : 화면에 붙이는 순서대로 오래된 순으로 다시 정렬한다
+               인라인 뷰의 정렬은 바깥까지 보장되지 않으므로 여기서 한 번 더 지정한다
+    -->
     <select id="selectMessages" resultMap="chatMessageMap">
         SELECT *
         FROM (
@@ -66,6 +73,7 @@
             ORDER BY id DESC
         )
         WHERE ROWNUM &lt;= #{limit}
+        ORDER BY id
     </select>
 
 
@@ -86,6 +94,14 @@
           AND sender_id != #{userId}
           AND is_read    = 0
     </update>
+
+
+    <!-- 이 첨부 파일을 쓰는 메시지가 있는지 (쓰이지 않는 파일 정리용) -->
+    <select id="existsFileUrl" parameterType="string" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+        FROM mingle_chat_messages
+        WHERE file_url = #{fileUrl}
+    </select>
 
 
     <!-- 채팅방 메시지 전체 삭제 - 사용 안 함 (매칭 나가기는 상태만 바꾸고 메시지는 남겨 둠) -->

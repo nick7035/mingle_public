@@ -20,6 +20,9 @@
         <result column="photo_url"    property="photoUrl"/>
         <!-- 추천 목록 / 받은 좋아요 목록에서만 조회 (나머지 쿼리는 false) -->
         <result column="super_like"   property="superLike"/>
+        <!-- 매칭 전 메시지 (받은 좋아요 / 추천 카드 / 보낸 좋아요에서만) -->
+        <result column="like_message" property="likeMessage"/>
+        <result column="liked_at"     property="likedAt"/>
     </resultMap>
 
 
@@ -45,6 +48,28 @@
             photo.photo_url
     </sql>
 
+    <!--
+        우선 좋아요 (틴더의 Priority Likes)
+        플래티넘 회원이 보낸 좋아요는 상대 목록에서 앞쪽에 보여 준다.
+        u = 상대 회원 (추천 목록에서는 추천 대상, 받은 좋아요에서는 보낸 사람)
+        받는 사람에게는 표시하지 않는다 (정렬에만 쓴다)
+    -->
+    <sql id="priorityLike">
+        CASE
+            WHEN EXISTS (
+                SELECT 1
+                FROM mingle_subscriptions ps
+                JOIN mingle_products pp
+                  ON pp.id = ps.product_id
+                WHERE ps.user_id = u.id
+                  AND pp.tier    = 'PLATINUM'
+                  AND ps.status IN ('ACTIVE', 'CANCELLED')
+                  AND SYSDATE BETWEEN ps.start_date AND ps.end_date
+            )
+            THEN 1 ELSE 0
+        END
+    </sql>
+
     <sql id="userCardJoins">
         JOIN mingle_user_profiles p
           ON p.user_id = u.id
@@ -67,6 +92,7 @@
     <select id="selectUserByEmail" parameterType="string" resultType="com.mingle.vo.UserVO">
         SELECT
             id,
+            kakao_id      AS kakaoId,
             email,
             password_hash AS passwordHash,
             phone,
@@ -76,6 +102,23 @@
             updated_at    AS updatedAt
         FROM mingle_users
         WHERE email = #{email}
+    </select>
+
+
+    <!-- 카카오 회원번호로 회원 조회 (카카오 로그인) -->
+    <select id="selectUserByKakaoId" parameterType="string" resultType="com.mingle.vo.UserVO">
+        SELECT
+            id,
+            kakao_id      AS kakaoId,
+            email,
+            password_hash AS passwordHash,
+            phone,
+            status,
+            last_login_at AS lastLoginAt,
+            created_at    AS createdAt,
+            updated_at    AS updatedAt
+        FROM mingle_users
+        WHERE kakao_id = #{kakaoId}
     </select>
 
 
@@ -123,10 +166,11 @@
         </selectKey>
 
         INSERT INTO mingle_users (
-            id, email, password_hash, phone, status
+            id, kakao_id, email, password_hash, phone, status
         )
         VALUES (
             #{id},
+            #{kakaoId, jdbcType=VARCHAR},
             #{email},
             #{passwordHash},
             #{phone, jdbcType=VARCHAR},
@@ -142,19 +186,26 @@
     </insert>
 
 
-    <!-- 프로필 INSERT (job / height는 입력하지 않으면 NULL) -->
+    <!-- 프로필 INSERT (job / height 및 아래 선택 항목은 입력하지 않으면 NULL) -->
     <insert id="insertProfile">
         INSERT INTO mingle_user_profiles (
-            user_id, nickname, birth_date, gender, region, job, height
+            user_id, nickname, birth_date, gender, region, job, height,
+            education, smoke_status, drink_status, religion, mbti, ideal_type
         )
         VALUES (
             #{userId},
             #{nickname},
             #{birthDate},
             #{gender},
-            #{region},
+            #{region, jdbcType=VARCHAR},
             #{job, jdbcType=VARCHAR},
-            #{height, jdbcType=NUMERIC}
+            #{height, jdbcType=NUMERIC},
+            #{education, jdbcType=VARCHAR},
+            #{smokeStatus, jdbcType=VARCHAR},
+            #{drinkStatus, jdbcType=VARCHAR},
+            #{religion, jdbcType=VARCHAR},
+            #{mbti, jdbcType=VARCHAR},
+            #{idealType, jdbcType=VARCHAR}
         )
     </insert>
 
@@ -165,6 +216,25 @@
         FROM mingle_interests
         ORDER BY id
     </select>
+
+
+    <!-- 직접입력한 관심사가 이미 있는 후보인지 확인 (이름으로, 대소문자/공백은 호출하는 쪽에서 정리) -->
+    <select id="selectInterestIdByName" parameterType="string" resultType="int">
+        SELECT id
+        FROM mingle_interests
+        WHERE name = #{name}
+    </select>
+
+
+    <!-- 새 관심사 INSERT (직접입력, uk_interests_name이 최종 방어) -->
+    <insert id="insertInterest" parameterType="com.mingle.vo.InterestVO">
+        <selectKey keyProperty="id" resultType="int" order="BEFORE">
+            SELECT seq_mingle_interests.NEXTVAL FROM dual
+        </selectKey>
+
+        INSERT INTO mingle_interests (id, name)
+        VALUES (#{id}, #{name})
+    </insert>
 
 
     <!--
@@ -216,13 +286,19 @@
 
     <select id="selectProfile" parameterType="int" resultType="com.mingle.vo.UserProfileVO">
         SELECT
-            user_id    AS userId,
+            user_id      AS userId,
             nickname,
-            birth_date AS birthDate,
+            birth_date   AS birthDate,
             gender,
             region,
             job,
-            height
+            height,
+            education,
+            smoke_status AS smokeStatus,
+            drink_status AS drinkStatus,
+            religion,
+            mbti,
+            ideal_type   AS idealType
         FROM mingle_user_profiles
         WHERE user_id = #{userId}
     </select>
@@ -240,11 +316,17 @@
     <!-- 프로필 수정 (생년월일 / 성별은 바꾸지 않는다) -->
     <update id="updateProfile">
         UPDATE mingle_user_profiles
-        SET nickname   = #{nickname},
-            region     = #{region},
-            job        = #{job, jdbcType=VARCHAR},
-            height     = #{height, jdbcType=NUMERIC},
-            updated_at = SYSDATE
+        SET nickname     = #{nickname},
+            region       = #{region, jdbcType=VARCHAR},
+            job          = #{job, jdbcType=VARCHAR},
+            height       = #{height, jdbcType=NUMERIC},
+            education    = #{education, jdbcType=VARCHAR},
+            smoke_status = #{smokeStatus, jdbcType=VARCHAR},
+            drink_status = #{drinkStatus, jdbcType=VARCHAR},
+            religion     = #{religion, jdbcType=VARCHAR},
+            mbti         = #{mbti, jdbcType=VARCHAR},
+            ideal_type   = #{idealType, jdbcType=VARCHAR},
+            updated_at   = SYSDATE
         WHERE user_id = #{userId}
     </update>
 
@@ -386,7 +468,25 @@
                       AND sl.action    = 'SUPER_LIKE'
                 )
                 THEN 1 ELSE 0
-            END                                               AS super_like
+            END                                               AS super_like,
+            (
+                SELECT MAX(sm.message)
+                FROM mingle_swipes sm
+                WHERE sm.swiper_id = u.id
+                  AND sm.target_id = #{userId}
+                  AND sm.action    = 'SUPER_LIKE'
+            )                                                 AS like_message,
+            <include refid="priorityLike"/>                   AS priority_like,
+            <!-- 부스트 중인 회원 (30분 동안 다른 사람 추천 앞쪽에) -->
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM mingle_boosts b
+                    WHERE b.user_id = u.id
+                      AND SYSDATE &lt; b.ends_at
+                )
+                THEN 1 ELSE 0
+            END                                               AS boosted
 
         FROM mingle_users u
         <include refid="userCardJoins"/>
@@ -409,7 +509,8 @@
                     AND s.target_id = u.id
               )
 
-        ORDER BY super_like DESC, u.id
+        <!-- 나에게 슈퍼 좋아요 → 부스트 중 → 플래티넘 회원 → 나머지 -->
+        ORDER BY super_like DESC, boosted DESC, priority_like DESC, u.id
     </select>
 
 
@@ -431,16 +532,8 @@
          - LIKE / SUPER_LIKE 모두 좋아요 (슈퍼 좋아요가 맨 위, 그 안에서 최신순)
          - 내가 이미 스와이프한 회원 / 이미 매칭된 경우 제외, ACTIVE 회원만
          ================================================================ -->
-    <select id="selectReceivedLikes" parameterType="int" resultMap="userResponseMap">
-        SELECT
-            <include refid="userCardColumns"/>,
-            CASE WHEN s.action = 'SUPER_LIKE' THEN 1 ELSE 0 END AS super_like
-
-        FROM mingle_swipes s
-        JOIN mingle_users u
-          ON u.id = s.swiper_id
-        <include refid="userCardJoins"/>
-
+    <!-- 목록에 넣을 좋아요를 고르는 조건 (개수 세는 쿼리와 같아야 함) -->
+    <sql id="receivedLikeWhere">
         WHERE s.target_id = #{userId}
           AND s.action IN ('LIKE', 'SUPER_LIKE')
           AND u.status    = 'ACTIVE'
@@ -460,10 +553,107 @@
                   WHERE m.user1_id = LEAST(s.swiper_id, s.target_id)
                     AND m.user2_id = GREATEST(s.swiper_id, s.target_id)
               )
+    </sql>
 
-        ORDER BY
-            CASE WHEN s.action = 'SUPER_LIKE' THEN 0 ELSE 1 END,
-            s.created_at DESC
+
+    <select id="selectReceivedLikes" resultMap="userResponseMap">
+        SELECT *
+        FROM (
+            SELECT paged.*, ROWNUM AS rn
+            FROM (
+                SELECT
+                    <include refid="userCardColumns"/>,
+                    CASE WHEN s.action = 'SUPER_LIKE' THEN 1 ELSE 0 END AS super_like,
+                    s.message                                           AS like_message,
+                    <include refid="priorityLike"/>                     AS priority_like
+
+                FROM mingle_swipes s
+                JOIN mingle_users u
+                  ON u.id = s.swiper_id
+                <include refid="userCardJoins"/>
+
+                <include refid="receivedLikeWhere"/>
+
+                <!-- 슈퍼 좋아요 → 플래티넘 회원의 좋아요 → 최신순 -->
+                ORDER BY
+                    CASE WHEN s.action = 'SUPER_LIKE' THEN 0 ELSE 1 END,
+                    priority_like DESC,
+                    s.created_at DESC
+            ) paged
+            WHERE ROWNUM &lt;= #{offset} + #{size}
+        )
+        WHERE rn &gt; #{offset}
+
+        <!-- 인라인 뷰의 정렬은 바깥까지 보장되지 않으므로 rn으로 순서를 확정한다 -->
+        ORDER BY rn
+    </select>
+
+
+    <select id="countReceivedLikes" parameterType="int" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_swipes s
+        JOIN mingle_users u
+          ON u.id = s.swiper_id
+
+        <include refid="receivedLikeWhere"/>
+    </select>
+
+
+    <!-- ================================================================
+         보낸 좋아요 (플래티넘, Tinder의 "보낸 좋아요")
+         - 최근 7일 동안 내가 LIKE / SUPER_LIKE를 보낸 회원
+         - 이미 매칭된 회원은 채팅 목록에 있으므로 제외, ACTIVE 회원만
+         ================================================================ -->
+    <sql id="sentLikeWhere">
+        WHERE s.swiper_id = #{userId}
+          AND s.action IN ('LIKE', 'SUPER_LIKE')
+          AND s.created_at &gt; SYSDATE - 7
+          AND u.status    = 'ACTIVE'
+
+          AND NOT EXISTS (
+                  SELECT 1
+                  FROM mingle_matches m
+                  WHERE m.user1_id = LEAST(s.swiper_id, s.target_id)
+                    AND m.user2_id = GREATEST(s.swiper_id, s.target_id)
+              )
+    </sql>
+
+
+    <select id="selectSentLikes" resultMap="userResponseMap">
+        SELECT *
+        FROM (
+            SELECT paged.*, ROWNUM AS rn
+            FROM (
+                SELECT
+                    <include refid="userCardColumns"/>,
+                    CASE WHEN s.action = 'SUPER_LIKE' THEN 1 ELSE 0 END AS super_like,
+                    s.message                                           AS like_message,
+                    s.created_at                                        AS liked_at
+
+                FROM mingle_swipes s
+                JOIN mingle_users u
+                  ON u.id = s.target_id
+                <include refid="userCardJoins"/>
+
+                <include refid="sentLikeWhere"/>
+
+                ORDER BY s.created_at DESC, s.id DESC
+            ) paged
+            WHERE ROWNUM &lt;= #{offset} + #{size}
+        )
+        WHERE rn &gt; #{offset}
+
+        ORDER BY rn
+    </select>
+
+
+    <select id="countSentLikes" parameterType="int" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_swipes s
+        JOIN mingle_users u
+          ON u.id = s.target_id
+
+        <include refid="sentLikeWhere"/>
     </select>
 
 </mapper>

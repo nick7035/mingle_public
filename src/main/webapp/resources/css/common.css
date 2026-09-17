@@ -157,3 +157,63 @@
 .logout-link:hover {
     color: #ff4f81;
 }
+
+
+/* =========================================================
+   알림함 링크 + 안 읽은 알림 배지 (common.js가 숫자를 채운다)
+   ========================================================= */
+
+.notification-link {
+    position: relative;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+
+    border-radius: 8px;
+
+    background: #ff4f81;
+    color: #fff;
+
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+.notification-badge[hidden] {
+    display: none;
+}
+
+
+/* =========================================================
+   채팅 아이콘 빨간 점 (Tinder 기준: 숫자 없이 점만)
+   안 읽은 대화 / 안 열어 본 새 매칭 / 새 좋아요가 있으면 common.js가 보여 준다
+   ========================================================= */
+
+.chat-link {
+    position: relative;
+}
+
+.chat-dot {
+    position: absolute;
+    top: 0;
+    right: -2px;
+
+    width: 9px;
+    height: 9px;
+
+    border-radius: 50%;
+
+    background: #ff4f81;
+}
+
+.chat-dot[hidden] {
+    display: none;
+}

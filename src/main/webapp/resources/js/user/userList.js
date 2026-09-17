@@ -6,11 +6,14 @@ let userCards = [];
 
 let currentCardIndex = 0;
 
-// 오늘 남은 슈퍼 좋아요 수 (null이면 아직 조회 전, -1이면 무제한)
+// 남은 좋아요 수 (최근 12시간 기준, null이면 아직 조회 전, -1이면 무제한)
+let remainingLikes = null;
+
+// 남은 슈퍼 좋아요 수 (최근 7일 기준, null이면 아직 조회 전)
 let remainingSuperLikes = null;
 
 // 서버의 SubscriptionTier.UNLIMITED와 같은 값
-const UNLIMITED_SUPER_LIKES = -1;
+const UNLIMITED_COUNT = -1;
 
 
 /* 추천 회원 조회 GET /api/users */
@@ -34,7 +37,9 @@ function loadRecommendedUsers() {
 
             currentCardIndex = 0;
             showCurrentCard();
+            updateLikeButtons();
             updateSuperLikeButtons();
+            updateRewindButtons();
         })
         .catch(function (error) {
 
@@ -88,6 +93,18 @@ function createUserCard(user) {
         imageBox.appendChild(banner);
     }
 
+    // 플래티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
+    if (user.likeMessage) {
+
+        const likeMessage =
+            document.createElement("div");
+
+        likeMessage.classList.add("like-message-bubble");
+        likeMessage.textContent = "💬 " + user.likeMessage;
+
+        imageBox.appendChild(likeMessage);
+    }
+
 
     /* 유저 정보 */
 
@@ -135,6 +152,7 @@ function createUserCard(user) {
 
     actions.classList.add("user-actions");
 
+    actions.appendChild(createActionButton("swipe-rewind-btn", "↺", user.userId));
     actions.appendChild(createActionButton("swipe-pass-btn", "✕", user.userId));
     actions.appendChild(createActionButton("swipe-super-like-btn", "★", user.userId));
     actions.appendChild(createActionButton("swipe-like-btn", "♥", user.userId));
@@ -183,20 +201,88 @@ function showNextCard() {
 
 
 /* =========================================================
-   슈퍼 좋아요 남은 개수 (★ 버튼 오른쪽 위 숫자)
-   GET /api/swipes/super-likes/remaining → { remaining, limit }
+   내 등급 혜택 + 남은 좋아요 / 슈퍼 좋아요 (버튼 오른쪽 위 숫자)
+   GET /api/swipes/limits
+     → { tier, tierName,
+         like: { unlimited, limit, remaining, refillAt },
+         superLike: { ... },
+         canRewind, canMessageBeforeMatch, likeMessageMaxLength }
+
+   좋아요는 12시간, 슈퍼 좋아요는 7일 단위로 센다 (쓴 지 기간이 지나면 1개씩 돌아온다)
    ========================================================= */
 
-function loadRemainingSuperLikes() {
+// null이면 아직 조회 전
+let swipeLimits = null;
 
-    fetchJson("/api/swipes/super-likes/remaining")
+
+function loadSwipeLimits() {
+
+    fetchJson("/api/swipes/limits")
         .then(function (data) {
 
-            setRemainingSuperLikes(data.remaining);
+            swipeLimits = data;
+
+            remainingLikes = data.like.unlimited ? UNLIMITED_COUNT : data.like.remaining;
+            remainingSuperLikes = data.superLike.remaining;
+
+            updateLikeButtons();
+            updateSuperLikeButtons();
+            updateRewindButtons();
         })
         .catch(function (error) {
 
-            console.error("슈퍼 좋아요 개수 조회 오류:", error);
+            console.error("등급 혜택 조회 오류:", error);
+        });
+}
+
+
+function setRemainingLikes(count) {
+
+    remainingLikes = count;
+    updateLikeButtons();
+}
+
+
+/* 좋아요를 보낸 뒤 1 감소 / 되돌리면 1 증가 (swipe.js에서 호출) */
+function decreaseRemainingLikes() {
+
+    // 아직 조회 전(null)이거나 무제한 등급(-1)이면 바꾸지 않는다
+    if (remainingLikes !== null && remainingLikes > 0) {
+        setRemainingLikes(remainingLikes - 1);
+    }
+}
+
+function increaseRemainingLikes() {
+
+    if (remainingLikes !== null && remainingLikes !== UNLIMITED_COUNT) {
+        setRemainingLikes(remainingLikes + 1);
+    }
+}
+
+
+function updateLikeButtons() {
+
+    if (remainingLikes === null) {
+        return;
+    }
+
+    // 골드 이상은 제한이 없어서 숫자를 붙이지 않는다
+    const unlimited = remainingLikes === UNLIMITED_COUNT;
+
+    document
+        .querySelectorAll(".swipe-like-btn")
+        .forEach(function (button) {
+
+            if (unlimited) {
+                delete button.dataset.remaining;
+                button.classList.remove("empty");
+                button.title = "좋아요";
+                return;
+            }
+
+            button.dataset.remaining = remainingLikes;
+            button.classList.toggle("empty", remainingLikes === 0);
+            button.title = "좋아요 (12시간 동안 " + remainingLikes + "개 남음)";
         });
 }
 
@@ -208,12 +294,17 @@ function setRemainingSuperLikes(count) {
 }
 
 
-/* 슈퍼 좋아요를 보낸 뒤 1 감소 (swipe.js에서 호출) */
 function decreaseRemainingSuperLikes() {
 
-    // 아직 조회 전(null)이거나 무제한 등급(-1)이면 줄이지 않는다
     if (remainingSuperLikes !== null && remainingSuperLikes > 0) {
         setRemainingSuperLikes(remainingSuperLikes - 1);
+    }
+}
+
+function increaseRemainingSuperLikes() {
+
+    if (remainingSuperLikes !== null) {
+        setRemainingSuperLikes(remainingSuperLikes + 1);
     }
 }
 
@@ -224,19 +315,176 @@ function updateSuperLikeButtons() {
         return;
     }
 
-    // 플래티넘은 제한이 없어서 서버가 -1을 준다
-    const unlimited = remainingSuperLikes === UNLIMITED_SUPER_LIKES;
-
     document
         .querySelectorAll(".swipe-super-like-btn")
         .forEach(function (button) {
 
-            button.dataset.remaining = unlimited ? "∞" : remainingSuperLikes;
+            button.dataset.remaining = remainingSuperLikes;
             button.classList.toggle("empty", remainingSuperLikes === 0);
+            button.title = "슈퍼 좋아요 (이번 주 " + remainingSuperLikes + "개 남음)";
+        });
+}
 
-            button.title = unlimited
-                ? "슈퍼 좋아요 (무제한)"
-                : "슈퍼 좋아요 (오늘 " + remainingSuperLikes + "개 남음)";
+
+/* =========================================================
+   되돌리기 (골드 이상, 방금 넘긴 카드만)
+   swipe.js가 마지막으로 넘긴 카드를 기억해 두고, 되돌리면 그 카드를 다시 보여 준다
+   ========================================================= */
+
+// { card, targetId, action } (없으면 null)
+let lastSwipe = null;
+
+
+function rememberLastSwipe(card, targetId, action) {
+
+    lastSwipe = { card: card, targetId: targetId, action: action };
+    updateRewindButtons();
+}
+
+
+function forgetLastSwipe() {
+
+    lastSwipe = null;
+    updateRewindButtons();
+}
+
+
+/* 넘긴 카드를 다시 현재 카드로 */
+function showSwipedCardAgain(card) {
+
+    card.classList.remove("swiped-pass", "swiped-like", "swiped-super-like");
+
+    const index = userCards.indexOf(card);
+
+    if (index >= 0) {
+        currentCardIndex = index;
+        showCurrentCard();
+    }
+}
+
+
+function updateRewindButtons() {
+
+    const locked = swipeLimits !== null && !swipeLimits.canRewind;
+
+    document
+        .querySelectorAll(".swipe-rewind-btn")
+        .forEach(function (button) {
+
+            button.classList.toggle("locked", locked);
+            button.classList.toggle("empty", !locked && lastSwipe === null);
+            button.title = locked ? "되돌리기 (골드 이상)" : "되돌리기";
+        });
+}
+
+
+/* =========================================================
+   부스트 (골드 이상, 30일에 1회, 30분 동안 다른 사람 추천 앞쪽에)
+   GET  /api/boosts/me → { available, active, endsAt, limit, remaining, refillAt, durationMinutes }
+   POST /api/boosts    → 시작한 뒤의 상태
+   ========================================================= */
+
+let boostStatus = null;
+
+let boostTimer = null;
+
+
+function loadBoostStatus() {
+
+    fetchJson("/api/boosts/me")
+        .then(renderBoostStatus)
+        .catch(function (error) {
+
+            console.error("부스트 조회 오류:", error);
+        });
+}
+
+
+function renderBoostStatus(status) {
+
+    boostStatus = status;
+
+    clearInterval(boostTimer);
+
+    const button = document.getElementById("boostBtn");
+    const label = document.getElementById("boostStatus");
+
+    if (!button || !label) {
+        return;
+    }
+
+    button.classList.toggle("locked", !status.available);
+    button.classList.toggle("active", status.active);
+
+    if (!status.available) {
+        label.textContent = "골드 이상 · 30분 동안 먼저 보여요";
+        return;
+    }
+
+    if (status.active) {
+
+        const tick = function () {
+
+            const left = Number(status.endsAt) - Date.now();
+
+            if (left <= 0) {
+                clearInterval(boostTimer);
+                loadBoostStatus();
+                return;
+            }
+
+            const minutes = Math.floor(left / 60000);
+            const seconds = String(Math.floor(left / 1000) % 60).padStart(2, "0");
+
+            label.textContent = "부스트 중 · " + minutes + ":" + seconds + " 남음";
+        };
+
+        tick();
+        boostTimer = setInterval(tick, 1000);
+        return;
+    }
+
+    label.textContent = status.remaining > 0
+        ? status.durationMinutes + "분 동안 먼저 보여요 (" + status.remaining + "회 남음)"
+        : formatDate(status.refillAt) + " " + formatTime(status.refillAt) + "에 다시 쓸 수 있어요";
+}
+
+
+function startBoost() {
+
+    if (!boostStatus) {
+        return;
+    }
+
+    if (!boostStatus.available) {
+        confirmSubscription("부스트는 골드 이상 회원만 이용할 수 있어요.");
+        return;
+    }
+
+    if (boostStatus.active) {
+        return;
+    }
+
+    if (boostStatus.remaining === 0) {
+        alert("이번 달 부스트를 모두 사용했어요.");
+        return;
+    }
+
+    if (!confirm(boostStatus.durationMinutes + "분 동안 다른 회원의 추천에 먼저 보여요. 부스트를 쓸까요?")) {
+        return;
+    }
+
+    sendJson("POST", "/api/boosts")
+        .then(renderBoostStatus)
+        .catch(function (error) {
+
+            if (error.status === 403) {
+                confirmSubscription(error.message);
+                return;
+            }
+
+            alert(error.message);
+            loadBoostStatus();
         });
 }
 
@@ -340,5 +588,9 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     loadRecommendedUsers();
-    loadRemainingSuperLikes();
+    loadSwipeLimits();
+    loadBoostStatus();
+
+    document.getElementById("boostBtn")
+        .addEventListener("click", startBoost);
 });

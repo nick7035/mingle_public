@@ -1,9 +1,8 @@
 package com.mingle.service;
 
-import java.util.List;
-
 import com.mingle.dto.ChatRoomResponse;
 import com.mingle.dto.MatchChatResponse;
+import com.mingle.dto.PageResponse;
 
 public interface MatchService {
 
@@ -38,8 +37,17 @@ public interface MatchService {
      */
     void leaveMatch(int matchId, int userId);
 
-    // 내 채팅 목록 (ACTIVE + 상대가 먼저 나간 매칭, 최근 대화 순)
-    List<MatchChatResponse> getMatches(int userId);
+    /** 채팅 목록을 한 번에 가져오는 개수 (아래로 스크롤하면 다음 페이지) */
+    int CHAT_PAGE_SIZE = 20;
+
+    /** 새로운 매칭 (메시지가 없는 ACTIVE 매칭, 가로 줄) */
+    String SECTION_NEW = "NEW";
+
+    /** 메시지 (대화가 있는 매칭 + 상대가 먼저 나간 대화, 최근 대화 순) */
+    String SECTION_MESSAGES = "MESSAGES";
+
+    // 내 매칭 목록 (section: SECTION_NEW / SECTION_MESSAGES, 모르는 값이면 MESSAGES, page는 1부터)
+    PageResponse<MatchChatResponse> getMatches(int userId, String section, int page);
 
     // 채팅 목록 항목 한 건 (userId 기준, 실시간 목록 갱신용)
     MatchChatResponse getMatchChat(int matchId, int userId);

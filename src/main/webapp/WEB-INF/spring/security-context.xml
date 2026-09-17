@@ -24,9 +24,15 @@
 		<security:intercept-url pattern="/signup"       access="permitAll"/>
 		<security:intercept-url pattern="/password/**"  access="permitAll"/>
 		<security:intercept-url pattern="/resources/**" access="permitAll"/>
+		<!-- 카카오 로그인 / 회원가입 프로필 완성 (세션에 담아 둔 카카오 정보로 진행, 아직 로그인 상태가 아니다) -->
+		<security:intercept-url pattern="/api/auth/kakao/**" access="permitAll"/>
+		<security:intercept-url pattern="/kakao/complete"    access="permitAll"/>
 		<!-- 가입 화면에서도 사진을 올리므로 임시 업로드와 미리보기는 열어 둔다 -->
-		<security:intercept-url pattern="/api/profile-photos/temp" access="permitAll"/>
+		<security:intercept-url pattern="/api/uploads/temp" access="permitAll"/>
 		<security:intercept-url pattern="/uploads/temp/**" access="permitAll"/>
+
+		<!-- 관리자 기능 (보상 수동 실행 등) -->
+		<security:intercept-url pattern="/api/admin/**" access="hasRole('ADMIN')"/>
 
 		<!-- 나머지는 로그인 필요 -->
 		<security:intercept-url pattern="/**" access="isAuthenticated()"/>

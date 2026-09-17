@@ -140,6 +140,14 @@ body {
     font-weight: 700;
 }
 
+/* "남은 20일을 플래티넘으로 바꿉니다" 같은 안내 */
+.product-note {
+    margin-top: 6px;
+
+    color: #888;
+    font-size: 12px;
+}
+
 .product-buy-btn {
     width: 100%;
 

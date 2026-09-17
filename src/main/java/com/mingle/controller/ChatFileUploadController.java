@@ -4,8 +4,6 @@ import java.io.UncheckedIOException;
 import java.util.Collections;
 import java.util.Map;
 
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.mingle.dto.ChatFileUploadResponse;
+import com.mingle.security.LoginUserId;
 import com.mingle.service.ChatFileService;
 
 import lombok.extern.log4j.Log4j;
@@ -38,17 +37,12 @@ public class ChatFileUploadController {
      * POST /chat/upload (multipart/form-data: file, matchId)
      */
     @PostMapping
-    public ResponseEntity<?> uploadFile(@RequestParam("matchId") int matchId,
+    public ResponseEntity<ChatFileUploadResponse> uploadFile(@RequestParam("matchId") int matchId,
                                         @RequestParam("file") MultipartFile file,
-                                        HttpSession session) {
+                                        @LoginUserId int userId) {
 
-        Object userId = session.getAttribute("userId");
-        if (!(userId instanceof Integer)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorBody("로그인이 필요합니다."));
-        }
-
-        ChatFileUploadResponse response = chatFileService.upload((Integer) userId, matchId, file);
-        return ResponseEntity.ok(response);
+        // 로그인 확인은 Spring Security가 한다 (여기까지 오면 로그인된 상태)
+        return ResponseEntity.ok(chatFileService.upload(userId, matchId, file));
     }
 
     /** 잘못된 파일 (형식, 빈 파일) */

@@ -79,6 +79,70 @@ body {
         0 5px 20px rgba(59, 130, 246, 0.35);
 }
 
+/* 매칭 전 메시지 (플래티넘의 슈퍼 좋아요) */
+.like-message-bubble {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 52px;
+
+    padding: 8px 12px;
+
+    border-radius: 12px;
+
+    background: rgba(255, 255, 255, 0.95);
+    color: #1e3a8a;
+
+    font-size: 13px;
+    line-height: 1.4;
+
+    word-break: break-word;
+}
+
+
+/* =========================
+   부스트
+   ========================= */
+
+.boost-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    margin-bottom: 14px;
+}
+
+.boost-btn {
+    padding: 7px 14px;
+
+    border: none;
+    border-radius: 999px;
+
+    background: #8b5cf6;
+    color: white;
+
+    font-size: 13px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.boost-btn.active {
+    background: #6d28d9;
+    box-shadow: 0 0 0 3px #ddd6fe;
+}
+
+.boost-btn.locked {
+    background: #c4b5fd;
+}
+
+.boost-status {
+    color: #777;
+    font-size: 12px;
+}
+
+
 .super-like-banner {
     position: absolute;
     left: 12px;
@@ -258,7 +322,7 @@ body {
     justify-content: center;
     align-items: center;
 
-    gap: 30px;
+    gap: 18px;
 
     padding: 20px;
 }
@@ -354,9 +418,42 @@ body {
 }
 
 
+/* 되돌리기 (골드 이상, 방금 넘긴 카드만) */
+
+.swipe-rewind-btn {
+    width: 46px;
+    height: 46px;
+
+    background: white;
+
+    border: 1px solid #fde68a !important;
+
+    color: #f59e0b;
+
+    font-size: 20px;
+}
+
+.swipe-rewind-btn:hover {
+    background: #fffbeb;
+}
+
+/* 되돌릴 카드가 없음 */
+.swipe-rewind-btn.empty {
+    opacity: 0.4;
+}
+
+/* 등급이 안 됨 (누르면 구독 안내) */
+.swipe-rewind-btn.locked {
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+
 /* 좋아요 */
 
 .swipe-like-btn {
+    position: relative;
+
     width: 70px;
     height: 70px;
 
@@ -371,6 +468,33 @@ body {
     background: #ff336f;
 
     transform: scale(1.05);
+}
+
+/* 오늘 남은 좋아요 (무료 회원만, 골드 이상은 숫자가 없다) */
+.swipe-like-btn[data-remaining]::after {
+    content: attr(data-remaining);
+
+    position: absolute;
+    top: -4px;
+    right: -4px;
+
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+
+    border-radius: 10px;
+
+    background: white;
+    color: #ff4f81;
+    border: 1px solid #ff4f81;
+
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+}
+
+.swipe-like-btn.empty {
+    opacity: 0.4;
 }
 
 

@@ -26,6 +26,7 @@ function subscribeChatList() {
 
             console.log("채팅리스트 이벤트:", data);
 
+            // 새로운 매칭 / 메시지 중 맞는 곳으로 (renderChatItem)
             renderChatItem(data);
 
             // 매칭되면 받은 좋아요 목록에서 제거
@@ -53,24 +54,42 @@ function subscribeReceivedLikes() {
             console.log("새로운 좋아요:", user);
 
             addReceivedLike(user, false);
+
+            // 이 화면을 보고 있으니 새 좋아요 표시를 바로 지운다
+            markLikesSeen();
         }
     );
 }
 
 
 /* =========================================================
-   처음 목록 조회
+   채팅 목록 (서버가 정한 개수씩, 아래로 스크롤하면 다음 페이지)
+   GET /api/chats?page= → { items, page, size, totalCount, hasNext }
    ========================================================= */
+
+// 지금까지 받은 페이지 (0이면 아직 못 받음)
+let chatPage = 0;
+
+let loadingChats = false;
+
+let hasMoreChats = true;
+
 
 function loadChatList() {
 
-    fetchJson("/api/chats")
-        .then(function (matches) {
+    if (loadingChats || !hasMoreChats) {
+        return;
+    }
+
+    loadingChats = true;
+
+    fetchJson("/api/chats?section=MESSAGES&page=" + (chatPage + 1))
+        .then(function (data) {
 
             const chatList =
                 document.getElementById("chatList");
 
-            matches.forEach(function (match) {
+            data.items.forEach(function (match) {
 
                 // WebSocket으로 먼저 들어온 항목은 이미 최신이므로 그대로 둠
                 if (!findChatItem(match.matchId)) {
@@ -78,29 +97,291 @@ function loadChatList() {
                 }
             });
 
-            toggleEmptyMessage("chatList", ".chat-item", "chat-list-empty", "아직 채팅이 없습니다.");
+            chatPage = data.page;
+            hasMoreChats = data.hasNext;
+
+            toggleChatListEmpty();
         })
         .catch(function (error) {
 
             console.error("채팅 목록 조회 오류:", error);
+        })
+        .finally(function () {
+
+            loadingChats = false;
         });
 }
 
 
+/* 화면 아래에 가까워지면 다음 페이지 */
+function initChatListScroll() {
+
+    window.addEventListener("scroll", function () {
+
+        const bottom =
+            window.innerHeight + window.scrollY >= document.body.offsetHeight - 100;
+
+        if (bottom) {
+            loadChatList();
+        }
+    });
+}
+
+
+/* =========================================================
+   새로운 매칭 (메시지가 없는 매칭, 옆으로 끝까지 밀면 다음 페이지)
+   GET /api/chats?section=NEW&page= → { items, page, size, totalCount, hasNext }
+   ========================================================= */
+
+let newMatchPage = 0;
+
+let loadingNewMatches = false;
+
+let hasMoreNewMatches = true;
+
+
+function loadNewMatches() {
+
+    if (loadingNewMatches || !hasMoreNewMatches) {
+        return;
+    }
+
+    loadingNewMatches = true;
+
+    fetchJson("/api/chats?section=NEW&page=" + (newMatchPage + 1))
+        .then(function (data) {
+
+            const list =
+                document.getElementById("newMatchList");
+
+            data.items.forEach(function (match) {
+
+                // WebSocket으로 먼저 들어온 항목은 그대로 둠
+                if (!findNewMatchItem(match.matchId)) {
+                    list.appendChild(createNewMatchItem(match));
+                }
+            });
+
+            newMatchPage = data.page;
+            hasMoreNewMatches = data.hasNext;
+
+            toggleNewMatchEmpty();
+        })
+        .catch(function (error) {
+
+            console.error("새로운 매칭 조회 오류:", error);
+        })
+        .finally(function () {
+
+            loadingNewMatches = false;
+        });
+}
+
+
+function initNewMatchScroll() {
+
+    const list = document.getElementById("newMatchList");
+
+    if (!list) {
+        return;
+    }
+
+    list.addEventListener("scroll", function () {
+
+        const end =
+            list.scrollLeft + list.clientWidth >= list.scrollWidth - 50;
+
+        if (end) {
+            loadNewMatches();
+        }
+    });
+}
+
+
+function findNewMatchItem(matchId) {
+
+    return document.querySelector(
+        '.new-match-item[data-match-id="' + matchId + '"]'
+    );
+}
+
+
+/* 새로운 매칭 한 명 (사진 + 닉네임, 안 열어 봤으면 빨간 점) */
+function createNewMatchItem(data) {
+
+    const item =
+        document.createElement("div");
+
+    item.classList.add("new-match-item");
+    item.dataset.matchId = data.matchId;
+    item.dataset.userId = data.userId;
+
+    const profile =
+        document.createElement("div");
+
+    profile.classList.add("new-match-profile");
+
+    if (data.photoUrl) {
+
+        const image =
+            document.createElement("img");
+
+        image.src = resolveUrl(data.photoUrl);
+        image.alt = "프로필";
+        image.classList.add("new-match-image");
+
+        profile.appendChild(image);
+
+    } else {
+
+        const placeholder =
+            document.createElement("div");
+
+        placeholder.classList.add("new-match-image", "new-match-placeholder");
+        placeholder.textContent = "?";
+
+        profile.appendChild(placeholder);
+    }
+
+    const dot =
+        document.createElement("span");
+
+    dot.classList.add("new-match-dot");
+    dot.hidden = !data.unseen;
+
+    profile.appendChild(dot);
+
+    const name =
+        document.createElement("div");
+
+    name.classList.add("new-match-name");
+    name.textContent = data.nickname || "";
+
+    item.appendChild(profile);
+    item.appendChild(name);
+
+    return item;
+}
+
+
+function removeNewMatchItem(matchId) {
+
+    const item = findNewMatchItem(matchId);
+
+    if (item) {
+        item.remove();
+        toggleNewMatchEmpty();
+    }
+}
+
+
+function toggleNewMatchEmpty() {
+    toggleEmptyMessage("newMatchList", ".new-match-item", "new-match-empty", "새로운 매칭이 없습니다.");
+}
+
+
+function toggleChatListEmpty() {
+    toggleEmptyMessage("chatList", ".chat-item", "chat-list-empty", "아직 대화가 없습니다. 새로운 매칭에게 먼저 인사해 보세요.");
+}
+
+
+/* =========================================================
+   받은 좋아요 (서버가 정한 개수씩, 옆으로 끝까지 밀면 다음 페이지)
+   GET /api/users/likes?page= → { items, page, size, totalCount, hasNext }
+   ========================================================= */
+
+let likePage = 0;
+
+let loadingLikes = false;
+
+let hasMoreLikes = true;
+
+
 function loadReceivedLikes() {
 
-    fetchJson("/api/users/likes")
-        .then(function (users) {
+    if (loadingLikes || !hasMoreLikes) {
+        return;
+    }
 
-            users.forEach(function (user) {
+    loadingLikes = true;
+
+    fetchJson("/api/users/likes?page=" + (likePage + 1))
+        .then(function (data) {
+
+            // 처음 조회는 서버 정렬 순서대로 뒤에 붙인다
+            data.items.forEach(function (user) {
                 addReceivedLike(user, true);
             });
+
+            likePage = data.page;
+            hasMoreLikes = data.hasNext;
+
+            setLikeCount(data.totalCount);
 
             toggleEmptyMessage("likeList", ".like-item", "like-list-empty", "아직 좋아요가 없습니다.");
         })
         .catch(function (error) {
 
             console.error("받은 좋아요 조회 오류:", error);
+        })
+        .finally(function () {
+
+            loadingLikes = false;
+        });
+}
+
+
+/* 가로 목록이라 오른쪽 끝에 가까워지면 다음 페이지 */
+function initLikeListScroll() {
+
+    const likeList = document.getElementById("likeList");
+
+    if (!likeList) {
+        return;
+    }
+
+    likeList.addEventListener("scroll", function () {
+
+        const end =
+            likeList.scrollLeft + likeList.clientWidth >= likeList.scrollWidth - 50;
+
+        if (end) {
+            loadReceivedLikes();
+        }
+    });
+}
+
+
+/* 받은 좋아요 개수 (Tinder의 "좋아요 N개") */
+let likeCount = 0;
+
+function setLikeCount(count) {
+
+    likeCount = Math.max(0, count);
+
+    const label = document.getElementById("likeCount");
+
+    if (label) {
+        label.textContent = likeCount > 0 ? likeCount : "";
+    }
+}
+
+
+/* 받은 좋아요를 봤음 → 채팅 아이콘의 새 좋아요 표시 제거 */
+function markLikesSeen() {
+
+    fetch(contextPath + "/api/notifications/likes/read", { method: "PUT" })
+        .then(function (response) {
+
+            if (!response.ok) {
+                throw new Error("좋아요 읽음 처리 실패: " + response.status);
+            }
+
+            loadNotificationSummary();
+        })
+        .catch(function (error) {
+
+            console.error(error);
         });
 }
 
@@ -150,14 +431,37 @@ function findChatItem(matchId) {
 }
 
 
+/*
+   실시간 목록 항목 (MatchChatResponse) 을 맞는 곳에 넣는다
+   - 메시지가 없는 매칭        : 새로운 매칭 줄 맨 앞 (상대가 취소했으면 Tinder처럼 사라짐)
+   - 메시지가 있는 매칭        : 새로운 매칭 줄에서 빼고 메시지 목록 맨 위
+*/
 function renderChatItem(data) {
 
     const chatList =
         document.getElementById("chatList");
 
-    if (!chatList) {
+    const newMatchList =
+        document.getElementById("newMatchList");
+
+    if (!chatList || !newMatchList) {
         return;
     }
+
+    if (data.newMatch) {
+
+        removeNewMatchItem(data.matchId);
+
+        if (!data.readOnly) {
+            newMatchList.prepend(createNewMatchItem(data));
+            toggleNewMatchEmpty();
+        }
+
+        return;
+    }
+
+    // 첫 메시지가 오가면 새로운 매칭 줄에서 메시지 목록으로 옮긴다
+    removeNewMatchItem(data.matchId);
 
     let chatItem =
         findChatItem(data.matchId);
@@ -171,7 +475,7 @@ function renderChatItem(data) {
     // 최근 메시지 받은 채팅방을 맨 위로 이동
     chatList.prepend(chatItem);
 
-    toggleEmptyMessage("chatList", ".chat-item", "chat-list-empty", "아직 채팅이 없습니다.");
+    toggleChatListEmpty();
 }
 
 
@@ -187,7 +491,7 @@ function updateChatItem(chatItem, data) {
         lastMessageTime.textContent = formatTime(data.lastMessageAt);
     }
 
-    updateUnreadBadge(chatItem, data.unreadCount);
+    updateChatStatus(chatItem, data);
 
     updateReadOnlyBadge(chatItem, data.readOnly);
 }
@@ -201,35 +505,50 @@ function getLastMessagePreview(data) {
 
 
 /* =========================================================
-   안 읽은 숫자 갱신
+   대화 상태 표시 (Tinder 기준, 숫자는 보여 주지 않는다)
+   - 안 읽은 메시지 : 빨간 점 + 굵은 글씨
+   - 상대가 마지막으로 보냄 : "내 차례"
    ========================================================= */
 
-function updateUnreadBadge(chatItem, unreadCount) {
+function updateChatStatus(chatItem, data) {
 
-    let unreadBadge =
-        chatItem.querySelector(".unread-badge");
+    const unread =
+        Number(data.unreadCount) > 0;
 
-    const count =
-        Number(unreadCount);
+    chatItem.classList.toggle("unread", unread);
 
-    if (count > 0) {
+    let dot =
+        chatItem.querySelector(".unread-dot");
 
-        if (!unreadBadge) {
+    if (unread && !dot) {
 
-            unreadBadge =
-                document.createElement("span");
+        dot = document.createElement("span");
+        dot.classList.add("unread-dot");
 
-            unreadBadge.classList.add("unread-badge");
+        chatItem.querySelector(".chat-bottom").appendChild(dot);
 
-            chatItem.querySelector(".chat-bottom")
-                .appendChild(unreadBadge);
-        }
+    } else if (!unread && dot) {
 
-        unreadBadge.textContent = count;
+        dot.remove();
+    }
 
-    } else if (unreadBadge) {
+    let yourTurn =
+        chatItem.querySelector(".your-turn-badge");
 
-        unreadBadge.remove();
+    const showYourTurn =
+        !!data.yourTurn && !data.readOnly;
+
+    if (showYourTurn && !yourTurn) {
+
+        yourTurn = document.createElement("span");
+        yourTurn.classList.add("your-turn-badge");
+        yourTurn.textContent = "내 차례";
+
+        chatItem.querySelector(".chat-nickname").after(yourTurn);
+
+    } else if (!showYourTurn && yourTurn) {
+
+        yourTurn.remove();
     }
 }
 
@@ -339,7 +658,7 @@ function createChatItem(data) {
     chatItem.appendChild(chatProfile);
     chatItem.appendChild(chatInfo);
 
-    updateUnreadBadge(chatItem, data.unreadCount);
+    updateChatStatus(chatItem, data);
 
     updateReadOnlyBadge(chatItem, data.readOnly);
 
@@ -397,6 +716,11 @@ function addReceivedLike(user, atEnd) {
 
     likeItem.classList.add("like-item");
     likeItem.dataset.userId = user.userId;
+
+    // 무료 회원에게는 서버가 닉네임을 가려서 보낸다 (사진은 흐리게)
+    if (user.locked) {
+        likeItem.classList.add("locked");
+    }
 
     if (user.superLike) {
         likeItem.classList.add("super-liked-me");
@@ -466,7 +790,37 @@ function addReceivedLike(user, atEnd) {
 
     likeItem.appendChild(profile);
     likeItem.appendChild(name);
-    likeItem.appendChild(likeButton);
+
+    // 플래티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
+    if (user.likeMessage) {
+
+        const likeMessage =
+            document.createElement("div");
+
+        likeMessage.classList.add("like-message");
+        likeMessage.textContent = user.likeMessage;
+        likeMessage.title = user.likeMessage;
+
+        likeItem.appendChild(likeMessage);
+    }
+
+    if (user.locked) {
+
+        // 무료 회원은 목록에서 좋아요를 보낼 수 없다 (추천 카드에서 만나면 그때 보낼 수 있음)
+        likeItem.addEventListener("click", function () {
+
+            if (confirm("누가 보냈는지 보려면 골드 이상 구독이 필요해요. 구독 화면으로 갈까요?")) {
+                location.href = contextPath + "/subscription";
+            }
+        });
+
+    } else {
+        likeItem.appendChild(likeButton);
+    }
+
+    if (!atEnd) {
+        setLikeCount(likeCount + 1);
+    }
 
     if (atEnd) {
 
@@ -508,6 +862,8 @@ function removeReceivedLike(targetUserId) {
 
         likeItem.remove();
 
+        setLikeCount(likeCount - 1);
+
         toggleEmptyMessage("likeList", ".like-item", "like-list-empty", "아직 좋아요가 없습니다.");
     }
 }
@@ -548,7 +904,9 @@ document.addEventListener(
                     console.error(error);
 
                     likeButton.disabled = false;
-                    alert("좋아요 처리 중 오류가 발생했습니다.");
+
+                    // 429면 서버가 "오늘 좋아요를 모두 사용했어요" 같은 이유를 준다
+                    alert(error.message || "좋아요 처리 중 오류가 발생했습니다.");
                 });
 
             return;
@@ -556,8 +914,22 @@ document.addEventListener(
 
 
         /* -------------------------------------------------
-           채팅 아이템 클릭
+           새로운 매칭 / 채팅 아이템 클릭 → 채팅방
+           (채팅방이 읽음 처리하면서 빨간 점이 사라진다)
            ------------------------------------------------- */
+
+        const newMatchItem =
+            event.target.closest(".new-match-item");
+
+        if (newMatchItem && newMatchItem.dataset.matchId) {
+
+            location.href =
+                contextPath +
+                "/chat/room?matchId=" +
+                newMatchItem.dataset.matchId;
+
+            return;
+        }
 
         const chatItem =
             event.target.closest(".chat-item");
@@ -580,6 +952,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    loadChatList();
     loadReceivedLikes();
+    initLikeListScroll();
+
+    loadNewMatches();
+    initNewMatchScroll();
+
+    loadChatList();
+    initChatListScroll();
+
+    // 받은 좋아요를 봤으므로 채팅 아이콘의 새 좋아요 표시를 지운다
+    markLikesSeen();
 });

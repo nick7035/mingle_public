@@ -1,14 +1,19 @@
 package com.mingle.service;
 
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mingle.dto.SwipeLimitsResponse;
+import com.mingle.dto.SwipeLimitsResponse.Quota;
 import com.mingle.dto.SwipeRequest;
 import com.mingle.dto.SwipeResult;
+import com.mingle.exception.LikeLimitExceededException;
+import com.mingle.exception.SubscriptionRequiredException;
 import com.mingle.exception.SuperLikeLimitExceededException;
 import com.mingle.mapper.MatchMapper;
 import com.mingle.mapper.SwipeMapper;
@@ -27,6 +32,10 @@ public class SwipeServiceImpl implements SwipeService {
 	private static final List<String> ACTIONS =
 			Arrays.asList("LIKE", "PASS", "SUPER_LIKE");
 
+	private static final int LIKE_WINDOW_MINUTES = SubscriptionTier.LIKE_WINDOW_HOURS * 60;
+
+	private static final int SUPER_LIKE_WINDOW_MINUTES = SubscriptionTier.SUPER_LIKE_WINDOW_DAYS * 24 * 60;
+
 	@Autowired
     private SwipeMapper swipeMapper;
 	@Autowired
@@ -34,7 +43,7 @@ public class SwipeServiceImpl implements SwipeService {
 	@Autowired
 	private NotificationService notificationService;
 
-	/** 슈퍼 좋아요 개수가 구독 등급에 따라 달라진다 */
+	/** 개수 제한과 유료 기능이 구독 등급에 따라 달라진다 */
 	@Autowired
 	private SubscriptionService subscriptionService;
 
@@ -57,15 +66,27 @@ public class SwipeServiceImpl implements SwipeService {
 	        return SwipeResult.DUPLICATE;
 	    }
 
-	    // 슈퍼 좋아요는 하루 개수 제한 (등급에 따라 다르고, 플래티넘은 제한 없음)
+	    SubscriptionTier tier = getTier(swiperId);
+
+	    String message = checkLikeMessage(tier, action, request.getMessage());
+
+	    // 좋아요는 최근 12시간 개수 제한 (골드 이상은 제한 없음)
+	    if ("LIKE".equals(action)) {
+
+	    	Quota like = likeQuota(swiperId, tier);
+
+	    	if (!like.isUnlimited() && like.getRemaining() == 0) {
+	    		throw new LikeLimitExceededException(like.getLimit(), like.getRefillAt());
+	    	}
+	    }
+
+	    // 슈퍼 좋아요는 최근 7일 개수 제한
 	    if ("SUPER_LIKE".equals(action)) {
 
-	    	SubscriptionTier tier = getTier(swiperId);
+	    	Quota superLike = superLikeQuota(swiperId, tier);
 
-	    	if (!tier.isUnlimitedSuperLike()
-	    			&& swipeMapper.countTodaySuperLikes(swiperId) >= tier.getDailySuperLikeLimit()) {
-
-	    		throw new SuperLikeLimitExceededException(tier.getDailySuperLikeLimit());
+	    	if (superLike.getRemaining() == 0) {
+	    		throw new SuperLikeLimitExceededException(superLike.getLimit(), superLike.getRefillAt());
 	    	}
 	    }
 
@@ -73,6 +94,7 @@ public class SwipeServiceImpl implements SwipeService {
 	    swipe.setSwiperId(swiperId);
 	    swipe.setTargetId(targetId);
 	    swipe.setAction(action);
+	    swipe.setMessage(message);
 
 	    swipeMapper.insertSwipe(swipe);
 
@@ -99,7 +121,7 @@ public class SwipeServiceImpl implements SwipeService {
 
 	            log.info("매칭 생성 - matchId: " + matchId + " (" + action + ")");
 
-	            // 커밋 후 양쪽 채팅목록 갱신 + 상대에게 매칭 알림
+	            // 커밋 후 양쪽 채팅목록 갱신 + 양쪽 매칭 알림
 	            TransactionUtils.afterCommit(() ->
 	            		notificationService.notifyMatch(matchId, swiperId, targetId));
 
@@ -111,35 +133,122 @@ public class SwipeServiceImpl implements SwipeService {
 	    boolean superLike = "SUPER_LIKE".equals(action);
 
 	    TransactionUtils.afterCommit(() ->
-	    		notificationService.notifyLike(swiperId, targetId, superLike));
+	    		notificationService.notifyLike(swiperId, targetId, superLike, message));
 
 	    return SwipeResult.LIKED;
 	}
 
+	/**
+	 * 매칭 전 메시지 확인 (플래티넘 + 슈퍼 좋아요만)
+	 * @return 저장할 메시지 (없으면 null)
+	 */
+	private String checkLikeMessage(SubscriptionTier tier, String action, String rawMessage) {
+
+		String message = (rawMessage == null) ? "" : rawMessage.trim();
+
+		if (message.isEmpty()) {
+			return null;
+		}
+
+		if (!"SUPER_LIKE".equals(action)) {
+			throw new IllegalArgumentException("메시지는 슈퍼 좋아요에만 함께 보낼 수 있어요.");
+		}
+
+		if (!tier.canMessageBeforeMatch()) {
+			throw new SubscriptionRequiredException("매칭 전에 메시지를 보내려면 플래티넘 구독이 필요해요.");
+		}
+
+		if (message.length() > SubscriptionTier.LIKE_MESSAGE_MAX_LENGTH) {
+			throw new IllegalArgumentException("메시지는 " + SubscriptionTier.LIKE_MESSAGE_MAX_LENGTH + "자까지 보낼 수 있어요.");
+		}
+
+		return message;
+	}
+
 	@Override
-	@Transactional(readOnly = true)
-	public int getDailySuperLikeLimit(int userId) {
-		return getTier(userId).getDailySuperLikeLimit();
+	@Transactional
+	public void rewind(int userId, int targetId) {
+
+		if (!getTier(userId).canRewind()) {
+			throw new SubscriptionRequiredException("되돌리기는 골드 이상 회원만 이용할 수 있어요.");
+		}
+
+		SwipeVO latest = swipeMapper.selectLatestSwipe(userId);
+
+		// 방금 넘긴 카드만 (연달아 여러 장 되돌리거나 예전 카드를 되돌릴 수 없다)
+		if (latest == null || latest.getTargetId() != targetId) {
+			throw new IllegalArgumentException("방금 넘긴 카드만 되돌릴 수 있어요.");
+		}
+
+		// 서로 좋아요 = 이미 매칭됨 (채팅방이 생겼으므로 되돌리지 않는다)
+		if (!"PASS".equals(latest.getAction()) && swipeMapper.existsLike(targetId, userId)) {
+			throw new IllegalArgumentException("이미 매칭된 상대는 되돌릴 수 없어요.");
+		}
+
+		swipeMapper.deleteSwipe(latest.getId(), userId);
+
+		log.info("REWIND " + latest.getAction() + " : " + userId + " -> " + targetId);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
-	public int getRemainingSuperLikes(int userId) {
+	public SwipeLimitsResponse getLimits(int userId) {
 
 		SubscriptionTier tier = getTier(userId);
 
-		if (tier.isUnlimitedSuperLike()) {
-			return SubscriptionTier.UNLIMITED;
-		}
+		SwipeLimitsResponse limits = new SwipeLimitsResponse();
+		limits.setTier(tier.name());
+		limits.setTierName(tier.getDisplayName());
+		limits.setLike(likeQuota(userId, tier));
+		limits.setSuperLike(superLikeQuota(userId, tier));
+		limits.setCanRewind(tier.canRewind());
+		limits.setCanMessageBeforeMatch(tier.canMessageBeforeMatch());
+		limits.setLikeMessageMaxLength(SubscriptionTier.LIKE_MESSAGE_MAX_LENGTH);
 
-		int usedToday = swipeMapper.countTodaySuperLikes(userId);
-
-		return Math.max(0, tier.getDailySuperLikeLimit() - usedToday);
+		return limits;
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public SubscriptionTier getTier(int userId) {
 		return SubscriptionTier.of(subscriptionService.getCurrentTier(userId));
+	}
+
+
+	/* ================================================================
+	   남은 개수 (최근 기간 동안 쓴 수로 계산)
+	   ================================================================ */
+
+	private Quota likeQuota(int userId, SubscriptionTier tier) {
+
+		if (tier.isUnlimitedLike()) {
+			return new Quota(true, SubscriptionTier.UNLIMITED, SubscriptionTier.UNLIMITED, null);
+		}
+
+		return quota(userId, "LIKE", tier.getLikeLimit(), LIKE_WINDOW_MINUTES);
+	}
+
+	private Quota superLikeQuota(int userId, SubscriptionTier tier) {
+		return quota(userId, "SUPER_LIKE", tier.getSuperLikeLimit(), SUPER_LIKE_WINDOW_MINUTES);
+	}
+
+	private Quota quota(int userId, String action, int limit, int windowMinutes) {
+
+		int used = swipeMapper.countSwipesSince(userId, action, windowMinutes);
+		int remaining = Math.max(0, limit - used);
+
+		Date refillAt = null;
+
+		// 다 썼으면 가장 오래된 것이 기간을 벗어나는 순간 1개가 생긴다
+		if (remaining == 0) {
+
+			Date oldest = swipeMapper.selectOldestSwipeSince(userId, action, windowMinutes);
+
+			if (oldest != null) {
+				refillAt = new Date(oldest.getTime() + windowMinutes * 60L * 1000);
+			}
+		}
+
+		return new Quota(false, limit, remaining, refillAt);
 	}
 }

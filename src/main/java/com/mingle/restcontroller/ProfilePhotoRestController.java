@@ -4,32 +4,26 @@ import java.io.UncheckedIOException;
 import java.util.Collections;
 import java.util.Map;
 
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
-import com.mingle.dto.TempUploadResponse;
+import com.mingle.security.LoginUserId;
 import com.mingle.service.ProfilePhotoService;
 
 import lombok.extern.log4j.Log4j;
 
 /**
- * 프로필 사진
+ * 프로필 사진 (등록된 사진 관리)
  *
- * 임시 업로드는 가입 화면에서도 쓰므로 로그인 없이 호출할 수 있다.
- * (security-context.xml에서 /api/profile-photos/temp만 permitAll)
- * temp에 올라간 파일은 가입 / 수정이 끝나야 profile 폴더로 옮겨진다.
+ * 사진을 올리는 것은 공용 임시 업로드(UploadRestController, /api/uploads/temp)를 쓰고,
+ * 가입 / 프로필 수정 폼을 제출해야 profile 폴더로 옮겨진다.
  */
 @RestController
 @RequestMapping("/api/profile-photos")
@@ -40,22 +34,13 @@ public class ProfilePhotoRestController {
     private ProfilePhotoService profilePhotoService;
 
 
-    // 임시 업로드 → { tempFileName, tempUrl }
-    @PostMapping("/temp")
-    public ResponseEntity<TempUploadResponse> uploadTemp(
-            @RequestParam("file") MultipartFile file) {
-
-        return ResponseEntity.ok(profilePhotoService.saveTemp(file));
-    }
-
-
     // 사진 삭제 (본인 것만)
     @DeleteMapping("/{photoId}")
     public ResponseEntity<Void> deletePhoto(
             @PathVariable int photoId,
-            HttpSession session) {
+            @LoginUserId int userId) {
 
-        profilePhotoService.deletePhoto((int) session.getAttribute("userId"), photoId);
+        profilePhotoService.deletePhoto(userId, photoId);
 
         return ResponseEntity.noContent().build();
     }
@@ -65,9 +50,9 @@ public class ProfilePhotoRestController {
     @PutMapping("/{photoId}/primary")
     public ResponseEntity<Void> setPrimaryPhoto(
             @PathVariable int photoId,
-            HttpSession session) {
+            @LoginUserId int userId) {
 
-        profilePhotoService.setPrimaryPhoto((int) session.getAttribute("userId"), photoId);
+        profilePhotoService.setPrimaryPhoto(userId, photoId);
 
         return ResponseEntity.noContent().build();
     }

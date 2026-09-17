@@ -2,16 +2,17 @@ package com.mingle.restcontroller;
 
 import java.util.List;
 
-import javax.servlet.http.HttpSession;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mingle.dto.PageResponse;
 import com.mingle.dto.UserResponse;
+import com.mingle.security.LoginUserId;
 import com.mingle.service.UserService;
 
 import lombok.extern.log4j.Log4j;
@@ -27,9 +28,7 @@ public class UserRestController {
     // 추천 회원 목록 (스와이프 카드, 나에게 슈퍼 좋아요 보낸 회원 먼저)
     @GetMapping
     public ResponseEntity<List<UserResponse>> getRecommendedUsers(
-            HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+            @LoginUserId int userId) {
 
         List<UserResponse> users =
                 userService.getRecommendedUsers(userId);
@@ -40,9 +39,7 @@ public class UserRestController {
     // 내 정보
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getMe(
-            HttpSession session) {
-
-        int userId = (int) session.getAttribute("userId");
+            @LoginUserId int userId) {
 
         UserResponse user =
                 userService.getUser(userId);
@@ -55,15 +52,22 @@ public class UserRestController {
     }
 
     // 나를 좋아요한 회원 목록 (채팅 목록 화면의 좋아요 영역)
+    // UserService.LIKE_PAGE_SIZE개씩, 옆으로 스크롤하면 다음 page
     @GetMapping("/likes")
-    public ResponseEntity<List<UserResponse>> getReceivedLikes(
-            HttpSession session) {
+    public ResponseEntity<PageResponse<UserResponse>> getReceivedLikes(
+            @RequestParam(defaultValue = "1") int page,
+            @LoginUserId int userId) {
 
-        int userId = (int) session.getAttribute("userId");
+        return ResponseEntity.ok(userService.getReceivedLikes(userId, page));
+    }
 
-        return ResponseEntity.ok(
-                userService.getReceivedLikes(userId)
-        );
+    // 최근 7일 동안 보낸 좋아요 (플래티넘만, 아니면 403)
+    @GetMapping("/likes/sent")
+    public ResponseEntity<PageResponse<UserResponse>> getSentLikes(
+            @RequestParam(defaultValue = "1") int page,
+            @LoginUserId int userId) {
+
+        return ResponseEntity.ok(userService.getSentLikes(userId, page));
     }
 
     // 회원 상세

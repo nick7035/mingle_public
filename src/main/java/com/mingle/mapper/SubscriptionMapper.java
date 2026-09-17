@@ -1,5 +1,6 @@
 package com.mingle.mapper;
 
+import java.util.Date;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
@@ -24,11 +25,20 @@ public interface SubscriptionMapper {
 	// 판매 중인 상품 한 개 (없거나 판매 중지면 null)
 	ProductVO selectActiveProduct(int productId);
 
+	// 이름으로 상품 한 개 (판매 중지 상품도 포함, 보상용 숨김 상품을 찾을 때 쓴다)
+	ProductVO selectProductByName(String name);
+
+	// 이용 중이거나 앞으로 시작할 구독 중 가장 늦은 종료일 (없으면 null)
+	Date selectLastSubscriptionEndDate(int userId);
+
 	// 결제 INSERT (selectKey로 payment.id가 채워짐)
 	int insertPayment(PaymentVO payment);
 
-	// 구독 INSERT (결제와 같은 트랜잭션, end_date는 durationDays로 계산)
+	// 구독 INSERT (결제와 같은 트랜잭션)
 	int insertSubscription(SubscriptionVO subscription);
+
+	// 이용 중인 구독 즉시 종료 (업그레이드할 때 남은 기간을 새 등급으로 넘긴다)
+	int updateSubscriptionEnded(int userId);
 
 	// 지금 유효한 구독 (없으면 null = BASIC)
 	SubscriptionResponse selectCurrentSubscription(int userId);
