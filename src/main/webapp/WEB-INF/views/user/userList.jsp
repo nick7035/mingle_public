@@ -25,7 +25,7 @@
     <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
     <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
     <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
-    <a class="logout-link" href="${pageContext.request.contextPath}/logout">로그아웃</a>
+    <a class="logout-link logout-action" href="#">로그아웃</a>
 
 </div>
 <div class="user-list-container">
