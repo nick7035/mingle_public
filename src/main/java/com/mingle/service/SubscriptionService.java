@@ -7,6 +7,7 @@ import com.mingle.dto.PaymentHistoryResponse;
 import com.mingle.dto.PaymentRequest;
 import com.mingle.dto.ProductResponse;
 import com.mingle.dto.SubscriptionResponse;
+import com.mingle.type.SubscriptionTier;
 
 /**
  * 구독 (상품 / 결제 / 등급)
@@ -16,8 +17,9 @@ import com.mingle.dto.SubscriptionResponse;
  *
  * 살 수 있는 규칙
  * - 구독이 없으면        : 아무 상품이나 정가로 구매
- * - 같은 등급을 또 사면  : 정가로 기간 연장 (기존 종료일부터 이어 붙임)
- * - 상위 등급으로 올리면 : 같은 기간 상품만, 남은 기간의 차액만 결제 (종료일은 그대로)
+ * - 같은 등급은          : 이용이 끝난 뒤에만 구매 (여러 개를 이어 사지 않는다)
+ * - 상위 등급으로 올리면 : 이용 중인 상품과 같은 기간만 (골드 1개월 → 플래티넘 1개월),
+ *                         남은 기간의 차액만 결제하고 종료일은 그대로
  * - 하위 등급은         : 이용이 끝난 뒤에만 구매
  */
 public interface SubscriptionService {
@@ -33,6 +35,9 @@ public interface SubscriptionService {
 
     /** 지금 내 등급 (BASIC / GOLD / PLATINUM) */
     String getCurrentTier(int userId);
+
+    /** 지금 내 등급과 혜택 (기능 제한을 확인할 때는 이것을 쓴다) */
+    SubscriptionTier getTier(int userId);
 
     /**
      * 결제 (결제 내역 + 구독을 한 트랜잭션으로 만든다)

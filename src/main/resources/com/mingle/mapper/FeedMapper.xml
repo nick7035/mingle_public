@@ -197,12 +197,16 @@
     </select>
 
 
-    <insert id="insertComment">
+    <insert id="insertComment" parameterType="com.mingle.vo.CommentVO">
+        <selectKey keyProperty="id" resultType="int" order="BEFORE">
+            SELECT seq_mingle_feed_comments.NEXTVAL FROM dual
+        </selectKey>
+
         INSERT INTO mingle_feed_comments (
             id, feed_id, user_id, content
         )
         VALUES (
-            seq_mingle_feed_comments.NEXTVAL,
+            #{id},
             #{feedId},
             #{userId},
             #{content}
@@ -229,11 +233,18 @@
     </delete>
 
 
-    <!-- 수정 / 삭제 후 그 피드의 댓글 목록을 다시 줄 때 쓴다 -->
-    <select id="selectFeedIdByComment" parameterType="int" resultType="java.lang.Integer">
-        SELECT feed_id
-        FROM mingle_feed_comments
-        WHERE id = #{commentId}
+    <!-- 댓글 하나 (작성 / 수정 후 돌려줄 때, 없으면 null) -->
+    <select id="selectComment" parameterType="int" resultType="com.mingle.dto.CommentResponse">
+        SELECT
+            c.id,
+            c.user_id    AS userId,
+            p.nickname,
+            c.content,
+            c.created_at AS createdAt
+        FROM mingle_feed_comments c
+        JOIN mingle_user_profiles p
+          ON p.user_id = c.user_id
+        WHERE c.id = #{commentId}
     </select>
 
 </mapper>

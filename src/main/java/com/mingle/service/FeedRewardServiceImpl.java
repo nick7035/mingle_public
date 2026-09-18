@@ -1,6 +1,5 @@
 package com.mingle.service;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -11,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.WeeklyFeedWinner;
 import com.mingle.mapper.FeedRewardMapper;
+import com.mingle.util.DateTexts;
 
 import lombok.extern.log4j.Log4j;
 
@@ -72,7 +72,7 @@ public class FeedRewardServiceImpl implements FeedRewardService {
 		Date endDate = subscriptionService.grantBonusSubscription(userId, REWARD_PRODUCT_NAME);
 
 		String content = "지난주 피드에서 좋아요를 가장 많이 받았어요(" + winner.getLikeCount() + "개)! "
-				+ "골드 7일권을 드렸어요. (" + new SimpleDateFormat("M월 d일 HH:mm").format(endDate) + "까지)";
+				+ "골드 7일권을 드렸어요. (" + DateTexts.dateTime(endDate) + "까지)";
 
 		notificationService.notifySystem(userId, content, null);
 

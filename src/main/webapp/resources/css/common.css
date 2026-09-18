@@ -159,6 +159,83 @@
 }
 
 
+/* 관리자에게만 보이는 요소 (common.js의 showAdminOnly가 hidden을 푼다) */
+.admin-only[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   페이지 맨 위 헤더 (카드형 화면: 내 프로필 / 고객 문의 / 관리자 / 채팅방)
+   auth.css의 body는 가운데 정렬이라 헤더가 있는 화면은 위에서부터 세로로 쌓는다
+   ========================================================= */
+
+body.has-header {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.page-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 64px;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 0 20px;
+
+    background: #fff;
+    border-bottom: 1px solid #eee;
+}
+
+.page-header h2 {
+    margin: 0;
+
+    font-size: 21px;
+    white-space: nowrap;
+}
+
+/* auth.css의 button 기본 스타일(분홍 배경 / 흰 글씨)을 덮는다 */
+.page-header .back-btn,
+.page-header .back-btn:hover {
+    width: 32px;
+    height: 32px;
+
+    margin: 0;
+    padding: 0;
+
+    background: transparent;
+    color: #333;
+
+    font-size: 20px;
+}
+
+
+/* =========================================================
+   헤더 메뉴 묶음 (피드 / 프로필 등 flex 헤더의 오른쪽)
+   링크마다 margin-left: auto가 있으면 flex에서 빈칸이 나뉘므로 묶음 안에서는 끈다
+   ========================================================= */
+
+.header-nav {
+    margin-left: auto;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.header-nav .logout-link {
+    margin-left: 0;
+}
+
+
 /* =========================================================
    알림함 링크 + 안 읽은 알림 배지 (common.js가 숫자를 채운다)
    ========================================================= */

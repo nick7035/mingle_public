@@ -3,7 +3,6 @@ package com.mingle.service;
 import com.mingle.dto.SwipeLimitsResponse;
 import com.mingle.dto.SwipeRequest;
 import com.mingle.dto.SwipeResult;
-import com.mingle.type.SubscriptionTier;
 
 /**
  * 스와이프 (패스 / 좋아요 / 슈퍼 좋아요 / 되돌리기)
@@ -29,7 +28,4 @@ public interface SwipeService {
 
     /** 내 등급 혜택과 남은 좋아요 / 슈퍼 좋아요 */
     SwipeLimitsResponse getLimits(int userId);
-
-    /** 지금 내 등급 */
-    SubscriptionTier getTier(int userId);
 }

@@ -18,7 +18,7 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
  */
 public class LoginHandshakeInterceptor implements HandshakeInterceptor {
 
-    /** security.CustomLoginSuccessHandler가 HTTP 세션에 넣는 로그인 회원 ID 키 */
+    /** security.LoginSessions가 HTTP 세션에 넣는 로그인 회원 ID 키 */
     public static final String USER_ID = "userId";
 
     @Override

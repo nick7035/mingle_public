@@ -4,7 +4,6 @@ import com.mingle.dto.PageResponse;
 import com.mingle.dto.UserResponse;
 import com.mingle.exception.SubscriptionRequiredException;
 import com.mingle.mapper.UserMapper;
-import com.mingle.type.SubscriptionTier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,10 +25,17 @@ public class UserServiceImpl implements UserService {
 	@Autowired
 	private ImageBlurService imageBlurService;
 
+	/** 추천 순위 (후보 → 점수 → 정렬) */
+	@Autowired
+	private RecommendScorer recommendScorer;
+
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getRecommendedUsers(int userId) {
-        return userMapper.selectRecommendedUsers(userId);
+        return recommendScorer.rank(
+                userId,
+                userMapper.selectRecommendCandidates(userId, RECOMMEND_CANDIDATE_LIMIT),
+                RECOMMEND_BATCH_SIZE);
     }
 
 	@Override
@@ -49,7 +55,7 @@ public class UserServiceImpl implements UserService {
 
 		// 무료 회원에게는 일반 좋아요만 가린다 (원본 사진 주소도 내려보내지 않는다)
 		// 슈퍼 좋아요는 보낸 사람이 드러나야 의미가 있어서 그대로 보여 준다 (추천 카드와 같은 규칙)
-		if (!getTier(userId).canSeeLikes()) {
+		if (!subscriptionService.getTier(userId).canSeeLikes()) {
 			likes.stream()
 			     .filter(like -> !like.isSuperLike())
 			     .forEach(this::mask);
@@ -77,7 +83,7 @@ public class UserServiceImpl implements UserService {
 		user.setLikeMessage(message);
 
 		// 목록과 같은 규칙: 일반 좋아요만 가리고 슈퍼 좋아요는 그대로 보여 준다
-		if (!superLike && !getTier(viewerId).canSeeLikes()) {
+		if (!superLike && !subscriptionService.getTier(viewerId).canSeeLikes()) {
 			mask(user);
 		}
 
@@ -88,7 +94,7 @@ public class UserServiceImpl implements UserService {
 	@Transactional(readOnly = true)
 	public PageResponse<UserResponse> getSentLikes(int userId, int page) {
 
-		if (!getTier(userId).canSeeSentLikes()) {
+		if (!subscriptionService.getTier(userId).canSeeSentLikes()) {
 			throw new SubscriptionRequiredException("보낸 좋아요는 플래티넘 회원만 볼 수 있어요.");
 		}
 
@@ -102,9 +108,6 @@ public class UserServiceImpl implements UserService {
 				userMapper.countSentLikes(userId));
 	}
 
-	private SubscriptionTier getTier(int userId) {
-		return SubscriptionTier.of(subscriptionService.getCurrentTier(userId));
-	}
 
 	/** 누구인지 알 수 있는 값은 지우고, 사진은 흐린 복사본으로 바꾼다 */
 	private void mask(UserResponse user) {

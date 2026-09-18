@@ -1,6 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 
 <!DOCTYPE html>
 <html>
@@ -11,64 +10,49 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/profile.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/interest.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
 </head>
 
-<body>
+<body class="has-header">
+
+<!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
+<header class="page-header">
+
+    <button type="button" class="back-btn" onclick="goUserList()">←</button>
+    <h2>내 프로필</h2>
+
+    <nav class="header-nav">
+        <a class="logout-link" href="${pageContext.request.contextPath}/users/list">추천</a>
+        <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
+        <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+        <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
+        <a class="logout-link logout-action" href="#">로그아웃</a>
+    </nav>
+
+</header>
 
 <div class="auth-container auth-container-wide">
 
     <h1>내 프로필</h1>
 
-    <c:if test="${not empty error}">
-        <div class="auth-error">${error}</div>
-    </c:if>
-
-    <c:if test="${param.saved != null}">
-        <div class="auth-message">프로필을 저장했습니다.</div>
+    <!-- 플래시 속성 (로그인하며 휴면·탈퇴에서 복구되었을 때) -->
+    <c:if test="${restored}">
+        <div class="auth-message">다시 오신 것을 환영해요! 휴면 / 탈퇴가 해제되어 계정이 다시 활성화되었습니다.</div>
     </c:if>
 
 
     <!-- ================= 등록된 사진 ================= -->
     <h2>등록된 사진</h2>
 
-    <c:choose>
-        <c:when test="${empty profile.photos}">
-            <p class="auth-guide">아직 등록한 사진이 없습니다. 아래에서 추가해 주세요.</p>
-        </c:when>
+    <!-- GET /api/profile의 photos (profile.js) -->
+    <p id="photoEmpty" class="auth-guide" hidden>아직 등록한 사진이 없습니다. 아래에서 추가해 주세요.</p>
 
-        <c:otherwise>
-            <div class="photo-list">
-                <c:forEach var="photo" items="${profile.photos}">
-
-                    <div class="photo-item ${photo.isPrimary == 1 ? 'primary' : ''}">
-
-                        <img src="${pageContext.request.contextPath}${photo.photoUrl}" alt="프로필 사진">
-
-                        <c:if test="${photo.isPrimary == 1}">
-                            <span class="photo-badge">대표</span>
-                        </c:if>
-
-                        <div class="photo-actions">
-                            <c:if test="${photo.isPrimary != 1}">
-                                <button type="button"
-                                        class="photo-primary-btn"
-                                        data-photo-id="${photo.id}">대표로</button>
-                            </c:if>
-
-                            <button type="button"
-                                    class="photo-delete-btn"
-                                    data-photo-id="${photo.id}">삭제</button>
-                        </div>
-
-                    </div>
-
-                </c:forEach>
-            </div>
-        </c:otherwise>
-    </c:choose>
+    <div id="photoList" class="photo-list"></div>
 
 
-    <form action="${pageContext.request.contextPath}/profile" method="post">
+    <!-- 값은 profile.js가 GET /api/profile로 채우고, 저장은 PUT /api/profile (JSON) -->
+    <form id="profileForm">
 
         <!-- ================= 사진 추가 ================= -->
         <h2>사진 추가</h2>
@@ -86,13 +70,12 @@
         <h2>계정</h2>
 
         <label>이메일</label>
-        <input type="email" value="${profile.email}" disabled>
+        <input type="email" id="email" disabled>
 
         <label for="phone">휴대폰 번호</label>
         <input type="text"
                id="phone"
                name="phone"
-               value="${profile.phone}"
                required>
 
 
@@ -100,115 +83,94 @@
         <h2>프로필</h2>
 
         <label for="nickname">닉네임</label>
-        <input type="text"
-               id="nickname"
-               name="nickname"
-               value="${profile.nickname}"
-               maxlength="20"
-               required>
+        <div class="inline-field">
+            <input type="text"
+                   id="nickname"
+                   name="nickname"
+                   maxlength="20"
+                   required>
+            <button type="button" id="nicknameCheckBtn" class="secondary-btn">중복 확인</button>
+        </div>
+        <p id="nicknameCheckResult" class="field-result"></p>
 
         <label>생년월일 / 성별 (바꿀 수 없음)</label>
-        <input type="text"
-               value="<fmt:formatDate value='${profile.birthDate}' pattern='yyyy-MM-dd'/> / ${profile.gender == 'MALE' ? '남성' : '여성'}"
-               disabled>
+        <input type="text" id="birthGender" disabled>
 
         <label for="region">거주 지역</label>
         <input type="text"
                id="region"
                name="region"
-               value="${profile.region}"
-               placeholder="거주 지역">
+               required>
 
-        <label for="job">직업</label>
-        <input type="text"
-               id="job"
-               name="job"
-               value="${profile.job}"
-               placeholder="직업">
-
-        <label for="height">키 (cm)</label>
-        <input type="number"
-               id="height"
-               name="height"
-               value="${profile.height}"
-               min="100"
-               max="250">
-
-        <label for="education">학력 / 전공</label>
-        <input type="text"
-               id="education"
-               name="education"
-               value="${profile.education}"
-               placeholder="학력 / 전공">
-
-        <label for="mbti">MBTI</label>
-        <input type="text"
-               id="mbti"
-               name="mbti"
-               value="${profile.mbti}"
-               maxlength="4"
-               style="text-transform:uppercase"
-               placeholder="예: ENFP">
-
-        <label for="smokeStatus">흡연 여부</label>
-        <select id="smokeStatus" name="smokeStatus">
-            <option value="">선택 안 함</option>
-            <option value="NON_SMOKER" ${profile.smokeStatus == 'NON_SMOKER' ? 'selected' : ''}>비흡연</option>
-            <option value="SOMETIMES"  ${profile.smokeStatus == 'SOMETIMES'  ? 'selected' : ''}>가끔 흡연</option>
-            <option value="SMOKER"     ${profile.smokeStatus == 'SMOKER'     ? 'selected' : ''}>흡연</option>
-        </select>
-
-        <label for="drinkStatus">음주 빈도</label>
-        <select id="drinkStatus" name="drinkStatus">
-            <option value="">선택 안 함</option>
-            <option value="NEVER"     ${profile.drinkStatus == 'NEVER'     ? 'selected' : ''}>전혀 안 마심</option>
-            <option value="SOMETIMES" ${profile.drinkStatus == 'SOMETIMES' ? 'selected' : ''}>가끔 마심</option>
-            <option value="OFTEN"     ${profile.drinkStatus == 'OFTEN'     ? 'selected' : ''}>자주 마심</option>
-        </select>
-
-        <label for="religion">종교</label>
-        <input type="text"
-               id="religion"
-               name="religion"
-               value="${profile.religion}"
-               maxlength="20"
-               placeholder="예: 무교">
-
-        <label for="idealType">자기소개 및 이상형</label>
-        <textarea id="idealType"
-                  name="idealType"
-                  rows="3"
-                  maxlength="255"
-                  placeholder="자기소개 및 이상형을 입력하세요">${profile.idealType}</textarea>
+        <%@ include file="/WEB-INF/views/include/profileOptionFields.jsp" %>
 
 
         <!-- ================= 관심사 ================= -->
         <h2>관심사 (3개 이상)</h2>
 
-        <div class="interest-list">
-            <c:forEach var="interest" items="${interests}">
+        <!-- GET /api/interests (profileForm.js의 renderInterests) -->
+        <div class="interest-list" id="interestList"></div>
 
-                <label class="interest-item">
-                    <input type="checkbox"
-                           name="interestIds"
-                           value="${interest.id}"
-                           ${not empty profile.interestIds
-                             and profile.interestIds.contains(interest.id) ? 'checked' : ''}>
-                    ${interest.name}
-                </label>
+        <div id="profileResult" hidden></div>
 
-            </c:forEach>
-        </div>
-
-        <button type="submit">저장</button>
+        <button type="submit" id="profileSaveBtn">저장</button>
 
     </form>
 
+
+    <!-- ================= 계정 관리 (profile.js → /api/account) ================= -->
+    <section class="account-section">
+
+        <h2>계정 관리</h2>
+
+        <div id="accountResult" hidden></div>
+
+
+        <!-- 비밀번호 변경 -->
+        <h3>비밀번호 변경</h3>
+
+        <!-- 카카오로 가입한 계정은 비밀번호가 없다 (profile.js가 kakaoAccount로 고른다) -->
+        <p id="kakaoPasswordGuide" class="auth-guide" hidden>카카오로 가입한 계정이라 비밀번호 없이 카카오로 로그인해요.</p>
+
+        <form id="passwordForm" hidden>
+            <input type="password" name="currentPassword" placeholder="현재 비밀번호" required>
+            <input type="password" name="newPassword" placeholder="새 비밀번호 (8자 이상)" minlength="8" required>
+            <input type="password" name="newPasswordConfirm" placeholder="새 비밀번호 재입력" minlength="8" required>
+            <button type="submit" class="secondary-btn">비밀번호 변경</button>
+        </form>
+
+
+        <!-- 휴면 (추천에 보이지 않게) -->
+        <h3>휴면</h3>
+
+        <!-- 지금 상태에 따라 둘 중 하나만 보인다 (profile.js가 status로 고른다) -->
+        <div id="pausedBox" hidden>
+            <p class="auth-guide">지금 휴면 상태라 다른 회원의 추천에 보이지 않아요.</p>
+            <button type="button" id="unpauseBtn" class="secondary-btn">휴면 해제</button>
+        </div>
+
+        <div id="activeBox" hidden>
+            <p class="auth-guide">잠시 쉬고 싶다면 휴면으로 바꿔 추천에서 숨길 수 있어요. 다시 로그인하면 자동으로 해제돼요.</p>
+            <button type="button" id="pauseBtn" class="secondary-btn">휴면으로 바꾸기</button>
+        </div>
+
+
+        <!-- 탈퇴 (7일 안에 다시 로그인하면 복구) -->
+        <h3>회원 탈퇴</h3>
+
+        <p class="auth-guide">탈퇴 후 7일 안에 다시 로그인하면 계정이 복구돼요. 7일이 지나면 로그인할 수 없어요.</p>
+
+        <button type="button" id="withdrawBtn" class="danger-btn">탈퇴하기</button>
+
+    </section>
+
+    <!-- 상단 메뉴에 없는 페이지 -->
     <div class="auth-links">
-        <a href="${pageContext.request.contextPath}/users/list">추천 회원으로</a>
-        <a href="${pageContext.request.contextPath}/chat/list">채팅 목록</a>
-        <a href="${pageContext.request.contextPath}/subscription">구독</a>
-        <a href="${pageContext.request.contextPath}/logout">로그아웃</a>
+        <a href="${pageContext.request.contextPath}/users/likes/sent">보낸 좋아요</a>
+        <a href="${pageContext.request.contextPath}/support">고객 문의</a>
+        <!-- 관리자에게만 보인다 (common.js가 GET /api/auth/me로 확인) -->
+        <a class="admin-only" href="${pageContext.request.contextPath}/admin/support" hidden>문의 관리</a>
+        <a class="admin-only" href="${pageContext.request.contextPath}/admin/users" hidden>회원 관리</a>
     </div>
 
 </div>
@@ -217,12 +179,18 @@
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 
-    // 더 올릴 수 있는 장수 (등록된 사진을 뺀 나머지)
-    const photoLimit = ${5 - (empty profile.photos ? 0 : profile.photos.size())};
+    // 로그인 회원 (세션의 userId, 없으면 null → common.js가 로그인 화면으로 보냄)
+    const userId = Number('${sessionScope.userId}') || null;
+
+    // 더 올릴 수 있는 장수 (profile.js가 등록된 사진 수를 보고 바꾼다, photoUpload.js가 읽음)
+    let photoLimit = 5;
 </script>
 
+<script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/photoUpload.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/profileForm.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/profile/profile.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/nicknameCheck.js"></script>
 
 </body>
 </html>

@@ -20,7 +20,7 @@ public class MatchRestController {
 
     // 매칭 나가기 (ACTIVE면 CANCELLED, 상대가 먼저 나갔으면 DESTROYED)
     // 204 성공 / 401 로그인 필요 / 404 없는 매칭·참여자 아님 / 409 이미 나간 매칭
-    // (404 / 409는 controller.advice.MatchExceptionHandler가 응답)
+    // (404 / 409는 controller.advice.ApiExceptionHandler가 응답)
     @DeleteMapping("/{matchId}")
     public ResponseEntity<Void> leaveMatch(
             @PathVariable int matchId,

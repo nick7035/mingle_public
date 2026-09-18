@@ -91,8 +91,9 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 		MatchChatResponse senderChat = matchMapper.selectMatchChat(matchId, senderId);
 		MatchChatResponse receiverChat = matchMapper.selectMatchChat(matchId, receiverId);
 
-		// 받는 사람에게 보여 줄 알림 (receiverChat의 nickname이 보낸 사람 = 상대)
+		// 받는 사람에게 보여 줄 토스트 (receiverChat의 nickname이 보낸 사람 = 상대)
 		// 메시지 내용은 넣지 않고 새 메시지가 있다는 것만 알린다 (내용은 채팅방에서)
+		// 알림함에는 저장하지 않는다 (안 읽은 대화는 채팅 목록 / 채팅 아이콘의 빨간 점으로 보여 준다)
 		NotificationMessage notification = (receiverChat == null) ? null
 				: new NotificationMessage(
 						NotificationType.CHAT,
@@ -100,11 +101,6 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 						receiverChat.getNickname(),
 						receiverChat.getNickname() + "님이 새 메시지를 보냈어요.",
 						matchId);
-
-		// 받는 사람 알림함에 저장 (메시지와 같은 트랜잭션, 채팅방당 안 읽은 알림 한 줄)
-		if (notification != null) {
-			notificationService.saveChatNotification(receiverId, notification);
-		}
 
 		TransactionUtils.afterCommit(() -> {
 			// 채팅 메시지는 두 참여자에게 각각 보낸다 (화면에서 matchId로 현재 채팅방인지 확인)
@@ -129,7 +125,7 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 
 		int updated = chatMessageMapper.updateMessagesRead(matchId, userId);
 
-		// 채팅방을 열었으면 그 방의 매칭 / 채팅 알림도 읽음 (새로운 매칭의 빨간 점이 사라진다)
+		// 채팅방을 열었으면 그 방의 매칭 알림도 읽음 (새로운 매칭의 빨간 점이 사라진다)
 		notificationService.readMatchNotifications(userId, matchId);
 
 		if (updated > 0) {

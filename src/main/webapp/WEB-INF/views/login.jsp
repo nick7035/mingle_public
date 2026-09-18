@@ -2,125 +2,128 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
 <!DOCTYPE html>
-<html lang="ko">
+<html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MINGLE - 로그인</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #0b0b10; color: #f3f4f6; }
-        .input-field { background-color: #0b0b10; border: 1px solid #262638; }
-        .input-field:focus { outline: none; border-color: #d4af37; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 16px; background: #0b0b10; font-family: 'Inter', sans-serif; color: #f3f4f6; }
+.auth-brand { margin-bottom: 24px; text-align: center; }
+.auth-brand-name { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 700; letter-spacing: 0.08em; color: #d4af37; }
+.auth-brand-tagline { margin: 8px 0 0; font-size: 12px; color: #6b7280; }
+.auth-container { width: 380px; max-width: 100%; margin: 0; padding: 32px; background: #16161f; border: 1px solid #262638; border-radius: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
+.auth-container-wide { width: 640px; }
+.auth-container h1 { display: none; }
+.auth-container h2 { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #262638; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #d4af37; }
+.auth-container h2 + h2 { margin-top: 26px; }
+label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: #9ca3af; }
+input, select, textarea { width: 100%; padding: 11px 14px; margin-bottom: 14px; background: #0b0b10; border: 1px solid #262638; border-radius: 12px; font-family: inherit; font-size: 13px; color: #f3f4f6; }
+input::placeholder, textarea::placeholder { color: #565669; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #d4af37; }
+select option { background: #0b0b10; color: #f3f4f6; }
+input[type="file"] { padding: 9px 10px; font-size: 12px; color: #9ca3af; }
+input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+textarea { resize: vertical; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.field-grid > .field-full { grid-column: 1 / -1; }
+@media (max-width: 520px) { .auth-container-wide { width: 100%; } .field-grid { grid-template-columns: 1fr; } }
+button { width: 100%; padding: 13px; margin-top: 4px; border: none; border-radius: 12px; background: #d4af37; color: #0b0b10; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
+button:hover { background: #f5dd90; }
+button:disabled { opacity: 0.6; cursor: default; }
+.secondary-btn { width: auto; height: 44px; background: #1f1f2e; color: #e5e7eb; border: 1px solid #262638; white-space: nowrap; }
+.secondary-btn:hover { background: #262638; }
+.danger-btn { background: transparent; color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.4); }
+.danger-btn:hover { background: rgba(251, 113, 133, 0.1); }
+.kakao-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 12px; background: #FEE500; color: #3C1E1E; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
+.kakao-btn:hover { background: #f5dc00; }
+.kakao-btn::before { content: "💬"; }
+.auth-error { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(251, 113, 133, 0.1); color: #fb7185; font-size: 12px; text-align: center; }
+.auth-message { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(52, 211, 153, 0.1); color: #34d399; font-size: 12px; text-align: center; line-height: 1.6; }
+.auth-guide { margin: -4px 0 14px; font-size: 11px; line-height: 1.6; color: #6b7280; }
+.temp-password { margin-bottom: 20px; padding: 16px; border: 1px dashed #d4af37; border-radius: 14px; color: #d4af37; font-size: 20px; font-weight: 700; letter-spacing: 2px; text-align: center; }
+.auth-links { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
+.auth-links a { color: #6b7280; font-size: 12px; text-decoration: none; }
+.auth-links a:hover { color: #d4af37; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: #4b5563; font-size: 11px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid #262638; }
+.inline-field { display: flex; gap: 8px; }
+.inline-field input { flex: 1; margin-bottom: 0; }
+.field-result { margin: -10px 0 14px; font-size: 11px; color: #6b7280; }
+.field-result.ok { color: #34d399; }
+.field-result.fail { color: #fb7185; }
+.auth-container .interest-list { margin-bottom: 10px; }
+.auth-container .interest-item { background: #0b0b10; border: 1px solid #262638; color: #9ca3af; font-size: 12px; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; }
+.auth-container .interest-item:has(input:checked) { background: rgba(212, 175, 55, 0.12); border-color: #d4af37; color: #d4af37; }
+.auth-container .interest-item.interest-item-custom { border-style: dashed; }
+.interest-add { display: flex; gap: 8px; margin-bottom: 6px; }
+.interest-add input { flex: 1; margin-bottom: 0; }
+.interest-add button { width: auto; margin-top: 0; padding: 0 16px; }
+.auth-container .temp-photo img { border-color: #d4af37; }
+.auth-container .temp-photo-remove { background: rgba(0, 0, 0, 0.75); }
     </style>
 </head>
-<body class="h-screen w-screen flex items-center justify-center">
 
-    <div class="w-full max-w-sm px-6">
-        <div class="text-center mb-10">
-            <span class="text-3xl font-serif font-bold text-[#d4af37] tracking-wider">MINGLE</span>
-            <p class="text-xs text-gray-500 mt-2">당신의 특별한 인연을 찾아드립니다</p>
-        </div>
+<body>
 
-        <!-- 로그인 처리는 Spring Security (security-context.xml의 form-login) -->
-        <form action="${pageContext.request.contextPath}/login" method="post"
-              class="bg-[#16161f] border border-[#262638] rounded-3xl p-8 shadow-2xl space-y-4">
+<div class="auth-brand">
+    <div class="auth-brand-name">MINGLE</div>
+    <p class="auth-brand-tagline">당신의 특별한 인연을 찾아드립니다</p>
+</div>
 
-            <div>
-                <label class="block text-xs text-gray-400 mb-1 font-medium">이메일</label>
-                <input type="email" name="email" required autofocus
-                       class="input-field w-full rounded-xl px-4 py-2.5 text-sm text-white"
-                       placeholder="you@example.com">
-            </div>
-            <div>
-                <label class="block text-xs text-gray-400 mb-1 font-medium">비밀번호</label>
-                <input type="password" name="password" required
-                       class="input-field w-full rounded-xl px-4 py-2.5 text-sm text-white"
-                       placeholder="비밀번호 입력">
-            </div>
+<div class="auth-container">
 
-            <c:if test="${not empty error}">
-                <p class="text-rose-400 text-xs">${error}</p>
-            </c:if>
-            <c:if test="${not empty message}">
-                <p class="text-emerald-400 text-xs">${message}</p>
-            </c:if>
-            <p id="kakaoErrorMsg" class="text-rose-400 text-xs hidden"></p>
+    <c:if test="${not empty error}">
+        <div class="auth-error">${error}</div>
+    </c:if>
 
-            <button type="submit"
-                    class="w-full py-3 rounded-xl bg-[#d4af37] hover:bg-amber-400 text-black font-bold text-sm transition shadow-lg">
-                로그인
-            </button>
+    <c:if test="${not empty message}">
+        <div class="auth-message">${message}</div>
+    </c:if>
 
-            <div class="flex items-center gap-3">
-                <div class="flex-1 h-px bg-[#262638]"></div>
-                <span class="text-[11px] text-gray-500">또는</span>
-                <div class="flex-1 h-px bg-[#262638]"></div>
-            </div>
+    <!-- login.js가 POST /api/auth/login (JSON) -->
+    <form id="loginForm">
 
-            <button type="button" onclick="kakaoLogin()"
-                    class="w-full py-3 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#3C1E1E] font-bold text-sm transition shadow-lg flex items-center justify-center gap-2">
-                <span>💬</span>
-                <span>카카오톡으로 로그인/회원가입</span>
-            </button>
+        <label for="email">이메일</label>
+        <input type="email"
+               id="email"
+               name="email"
+               placeholder="you@example.com"
+               required
+               autofocus>
 
-            <p class="text-center text-xs text-gray-500">
-                <a href="${pageContext.request.contextPath}/password/find" class="text-gray-400 hover:text-[#d4af37] hover:underline">비밀번호를 잊으셨나요?</a>
-            </p>
+        <label for="password">비밀번호</label>
+        <input type="password"
+               id="password"
+               name="password"
+               placeholder="비밀번호 입력"
+               required>
 
-            <p class="text-center text-xs text-gray-500">
-                계정이 없으신가요?
-                <a href="${pageContext.request.contextPath}/signup" class="text-[#d4af37] hover:underline">회원가입</a>
-            </p>
-        </form>
+        <div id="loginResult" hidden></div>
+
+        <button type="submit" id="loginBtn">로그인</button>
+
+    </form>
+
+    <div class="auth-divider">또는</div>
+
+    <!-- 카카오 로그인 화면으로 갔다가 /login/kakao/callback 으로 돌아온다 -->
+    <a class="kakao-btn" href="${pageContext.request.contextPath}/login/kakao">카카오톡으로 로그인/회원가입</a>
+
+    <div class="auth-links">
+        <a href="${pageContext.request.contextPath}/password/find">비밀번호 찾기</a>
+        <a href="${pageContext.request.contextPath}/signup">회원가입</a>
     </div>
 
-    <script>
-        const contextPath = '${pageContext.request.contextPath}';
+</div>
 
-        // 카카오 디벨로퍼스 > 앱 키 > JavaScript 키
-        Kakao.init('e07d3aac76c5ef95bfab74226f5982a7');
 
-        function kakaoLogin() {
-            const errorEl = document.getElementById('kakaoErrorMsg');
-            errorEl.classList.add('hidden');
+<script>
+    const contextPath = '${pageContext.request.contextPath}';
+</script>
 
-            Kakao.Auth.login({
-                success: function (authObj) {
-                    fetch(contextPath + '/api/auth/kakao/login', {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ accessToken: authObj.access_token })
-                    })
-                    .then(async function (res) {
-                        const text = await res.text();
-                        let data;
-                        try { data = JSON.parse(text); } catch (err) { data = { message: text }; }
-                        return { ok: res.ok, data: data };
-                    })
-                    .then(function (result) {
-                        if (result.ok) {
-                            window.location.href = contextPath + (result.data.isNewUser ? '/kakao/complete' : '/users/list');
-                        } else {
-                            errorEl.innerText = result.data.message || '카카오 로그인에 실패했습니다.';
-                            errorEl.classList.remove('hidden');
-                        }
-                    })
-                    .catch(function (error) {
-                        errorEl.innerText = '서버에 연결할 수 없습니다: ' + error.message;
-                        errorEl.classList.remove('hidden');
-                    });
-                },
-                fail: function () {
-                    errorEl.innerText = '카카오 로그인에 실패했습니다.';
-                    errorEl.classList.remove('hidden');
-                }
-            });
-        }
-    </script>
+<script src="${pageContext.request.contextPath}/resources/js/auth/login.js"></script>
 
 </body>
 </html>

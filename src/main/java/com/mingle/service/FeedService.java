@@ -45,21 +45,20 @@ public interface FeedService {
      */
     void deleteFeed(int userId, int feedId, boolean admin);
 
-    /** 좋아요 켜고 끄기 (누른 뒤의 피드를 돌려준다) */
-    FeedResponse toggleLike(int userId, int feedId);
+    /** 좋아요 (이미 눌렀으면 그대로, 누른 뒤의 피드를 돌려준다) */
+    FeedResponse like(int userId, int feedId);
+
+    /** 좋아요 취소 (안 눌렀으면 그대로, 취소한 뒤의 피드를 돌려준다) */
+    FeedResponse unlike(int userId, int feedId);
 
     /** 댓글 목록 (오래된 순) */
     List<CommentResponse> getComments(int feedId);
 
-    /** 댓글 작성 */
-    void addComment(int userId, int feedId, CommentRequest request);
+    /** 댓글 작성 → 방금 쓴 댓글 */
+    CommentResponse addComment(int userId, int feedId, CommentRequest request);
 
-    /**
-     * 댓글 수정 (본인 댓글만)
-     *
-     * @return 수정한 댓글이 달린 피드의 댓글 목록
-     */
-    List<CommentResponse> updateComment(int userId, int commentId, CommentRequest request);
+    /** 댓글 수정 (본인 댓글만) → 수정한 댓글 */
+    CommentResponse updateComment(int userId, int commentId, CommentRequest request);
 
     /** 댓글 삭제 (일반 회원은 본인 댓글만, 관리자는 누구 댓글이든) */
     void deleteComment(int userId, int commentId, boolean admin);

@@ -45,29 +45,29 @@
                   ON i.id = ui.interest_id
                 WHERE ui.user_id = u.id
             )                                                 AS interests,
-            photo.photo_url
+            photo.photo_url,
+            p.ideal_type                                      AS introduction
+    </sql>
+
+    <!-- 지금 플래티넘 구독 중인 회원 id (해지 예약 CANCELLED도 종료일까지는 플래티넘) -->
+    <sql id="platinumUserIds">
+        SELECT ps.user_id
+        FROM mingle_subscriptions ps
+        JOIN mingle_products pp
+          ON pp.id = ps.product_id
+        WHERE pp.tier    = 'PLATINUM'
+          AND ps.status IN ('ACTIVE', 'CANCELLED')
+          AND SYSDATE BETWEEN ps.start_date AND ps.end_date
     </sql>
 
     <!--
         우선 좋아요 (틴더의 Priority Likes)
         플래티넘 회원이 보낸 좋아요는 상대 목록에서 앞쪽에 보여 준다.
-        u = 상대 회원 (추천 목록에서는 추천 대상, 받은 좋아요에서는 보낸 사람)
+        u = 상대 회원 (받은 좋아요에서는 보낸 사람)
         받는 사람에게는 표시하지 않는다 (정렬에만 쓴다)
     -->
     <sql id="priorityLike">
-        CASE
-            WHEN EXISTS (
-                SELECT 1
-                FROM mingle_subscriptions ps
-                JOIN mingle_products pp
-                  ON pp.id = ps.product_id
-                WHERE ps.user_id = u.id
-                  AND pp.tier    = 'PLATINUM'
-                  AND ps.status IN ('ACTIVE', 'CANCELLED')
-                  AND SYSDATE BETWEEN ps.start_date AND ps.end_date
-            )
-            THEN 1 ELSE 0
-        END
+        CASE WHEN u.id IN (<include refid="platinumUserIds"/>) THEN 1 ELSE 0 END
     </sql>
 
     <sql id="userCardJoins">
@@ -89,8 +89,7 @@
         mapUnderscoreToCamelCase를 쓰지 않으므로 별칭으로 맞춘다.
         계정 상태(ACTIVE / BANNED ...) 확인은 security.CustomUserDetailService가 한다.
     -->
-    <select id="selectUserByEmail" parameterType="string" resultType="com.mingle.vo.UserVO">
-        SELECT
+    <sql id="userColumns">
             id,
             kakao_id      AS kakaoId,
             email,
@@ -98,25 +97,21 @@
             phone,
             status,
             last_login_at AS lastLoginAt,
+            withdrawn_at  AS withdrawnAt,
             created_at    AS createdAt,
             updated_at    AS updatedAt
+    </sql>
+
+    <select id="selectUserByEmail" parameterType="string" resultType="com.mingle.vo.UserVO">
+        SELECT <include refid="userColumns"/>
         FROM mingle_users
         WHERE email = #{email}
     </select>
 
 
-    <!-- 카카오 회원번호로 회원 조회 (카카오 로그인) -->
+    <!-- 카카오 로그인 (uk가 없으므로 같은 카카오 계정으로 두 번 가입하지 않게 서비스에서 먼저 조회한다) -->
     <select id="selectUserByKakaoId" parameterType="string" resultType="com.mingle.vo.UserVO">
-        SELECT
-            id,
-            kakao_id      AS kakaoId,
-            email,
-            password_hash AS passwordHash,
-            phone,
-            status,
-            last_login_at AS lastLoginAt,
-            created_at    AS createdAt,
-            updated_at    AS updatedAt
+        SELECT <include refid="userColumns"/>
         FROM mingle_users
         WHERE kakao_id = #{kakaoId}
     </select>
@@ -186,25 +181,25 @@
     </insert>
 
 
-    <!-- 프로필 INSERT (job / height 및 아래 선택 항목은 입력하지 않으면 NULL) -->
-    <insert id="insertProfile">
+    <!-- 프로필 INSERT (선택 항목은 입력하지 않으면 NULL) -->
+    <insert id="insertProfile" parameterType="com.mingle.vo.UserProfileVO">
         INSERT INTO mingle_user_profiles (
-            user_id, nickname, birth_date, gender, region, job, height,
-            education, smoke_status, drink_status, religion, mbti, ideal_type
+            user_id, nickname, birth_date, gender, region,
+            job, height, smoke_status, drink_status, religion, mbti, education, ideal_type
         )
         VALUES (
             #{userId},
             #{nickname},
             #{birthDate},
             #{gender},
-            #{region, jdbcType=VARCHAR},
+            #{region},
             #{job, jdbcType=VARCHAR},
             #{height, jdbcType=NUMERIC},
-            #{education, jdbcType=VARCHAR},
             #{smokeStatus, jdbcType=VARCHAR},
             #{drinkStatus, jdbcType=VARCHAR},
             #{religion, jdbcType=VARCHAR},
             #{mbti, jdbcType=VARCHAR},
+            #{education, jdbcType=VARCHAR},
             #{idealType, jdbcType=VARCHAR}
         )
     </insert>
@@ -216,25 +211,6 @@
         FROM mingle_interests
         ORDER BY id
     </select>
-
-
-    <!-- 직접입력한 관심사가 이미 있는 후보인지 확인 (이름으로, 대소문자/공백은 호출하는 쪽에서 정리) -->
-    <select id="selectInterestIdByName" parameterType="string" resultType="int">
-        SELECT id
-        FROM mingle_interests
-        WHERE name = #{name}
-    </select>
-
-
-    <!-- 새 관심사 INSERT (직접입력, uk_interests_name이 최종 방어) -->
-    <insert id="insertInterest" parameterType="com.mingle.vo.InterestVO">
-        <selectKey keyProperty="id" resultType="int" order="BEFORE">
-            SELECT seq_mingle_interests.NEXTVAL FROM dual
-        </selectKey>
-
-        INSERT INTO mingle_interests (id, name)
-        VALUES (#{id}, #{name})
-    </insert>
 
 
     <!--
@@ -271,14 +247,7 @@
 
     <!-- 계정 정보 (이메일 / 휴대폰) -->
     <select id="selectUserById" parameterType="int" resultType="com.mingle.vo.UserVO">
-        SELECT
-            id,
-            email,
-            phone,
-            status,
-            last_login_at AS lastLoginAt,
-            created_at    AS createdAt,
-            updated_at    AS updatedAt
+        SELECT <include refid="userColumns"/>
         FROM mingle_users
         WHERE id = #{userId}
     </select>
@@ -293,11 +262,11 @@
             region,
             job,
             height,
-            education,
             smoke_status AS smokeStatus,
             drink_status AS drinkStatus,
             religion,
             mbti,
+            education,
             ideal_type   AS idealType
         FROM mingle_user_profiles
         WHERE user_id = #{userId}
@@ -314,17 +283,17 @@
 
 
     <!-- 프로필 수정 (생년월일 / 성별은 바꾸지 않는다) -->
-    <update id="updateProfile">
+    <update id="updateProfile" parameterType="com.mingle.vo.UserProfileVO">
         UPDATE mingle_user_profiles
         SET nickname     = #{nickname},
-            region       = #{region, jdbcType=VARCHAR},
+            region       = #{region},
             job          = #{job, jdbcType=VARCHAR},
             height       = #{height, jdbcType=NUMERIC},
-            education    = #{education, jdbcType=VARCHAR},
             smoke_status = #{smokeStatus, jdbcType=VARCHAR},
             drink_status = #{drinkStatus, jdbcType=VARCHAR},
             religion     = #{religion, jdbcType=VARCHAR},
             mbti         = #{mbti, jdbcType=VARCHAR},
+            education    = #{education, jdbcType=VARCHAR},
             ideal_type   = #{idealType, jdbcType=VARCHAR},
             updated_at   = SYSDATE
         WHERE user_id = #{userId}
@@ -439,7 +408,8 @@
           ON p.user_id = u.id
         WHERE u.email    = #{email}
           AND p.nickname = #{nickname}
-          AND u.status   = 'ACTIVE'
+          AND u.status   IN ('ACTIVE', 'PAUSED')
+          AND u.kakao_id IS NULL
     </select>
 
 
@@ -452,65 +422,140 @@
 
 
     <!-- ================================================================
-         추천 회원 목록
-         - 본인 / 같은 성별 / 이미 스와이프한 회원 제외, ACTIVE 회원만
-         - 나에게 슈퍼 좋아요를 보낸 회원이 맨 앞
+         계정 상태 (type.AccountStatus)
          ================================================================ -->
-    <select id="selectRecommendedUsers" parameterType="int" resultMap="userResponseMap">
-        SELECT
-            <include refid="userCardColumns"/>,
-            CASE
-                WHEN EXISTS (
-                    SELECT 1
-                    FROM mingle_swipes sl
-                    WHERE sl.swiper_id = u.id
-                      AND sl.target_id = #{userId}
-                      AND sl.action    = 'SUPER_LIKE'
-                )
-                THEN 1 ELSE 0
-            END                                               AS super_like,
-            (
-                SELECT MAX(sm.message)
-                FROM mingle_swipes sm
-                WHERE sm.swiper_id = u.id
-                  AND sm.target_id = #{userId}
-                  AND sm.action    = 'SUPER_LIKE'
-            )                                                 AS like_message,
-            <include refid="priorityLike"/>                   AS priority_like,
-            <!-- 부스트 중인 회원 (30분 동안 다른 사람 추천 앞쪽에) -->
-            CASE
-                WHEN EXISTS (
-                    SELECT 1
-                    FROM mingle_boosts b
-                    WHERE b.user_id = u.id
-                      AND SYSDATE &lt; b.ends_at
-                )
-                THEN 1 ELSE 0
-            END                                               AS boosted
 
-        FROM mingle_users u
-        <include refid="userCardJoins"/>
+    <!-- 탈퇴면 탈퇴 시각을 남기고 (7일 복구 기준), 그 밖의 상태로 바뀌면 지운다 -->
+    <update id="updateAccountStatus">
+        UPDATE mingle_users
+        SET status       = #{status},
+            withdrawn_at = CASE WHEN #{status} = 'WITHDRAWN' THEN SYSDATE ELSE NULL END,
+            updated_at   = SYSDATE
+        WHERE id = #{userId}
+    </update>
 
-        WHERE u.id    != #{userId}
-          AND u.status = 'ACTIVE'
 
-          <!-- 같은 성별 제외 -->
-          AND p.gender != (
-                  SELECT gender
-                  FROM mingle_user_profiles
-                  WHERE user_id = #{userId}
-              )
+    <!--
+        복구 기간이 지난 탈퇴 계정 정리 (type.AccountStatus.MASKED_*)
+        계정 행은 남겨 두고(대화 / 결제 기록이 참조) 다시 가입할 수 있게 고유 값만 가린다.
+        이미 가린 계정은 이메일이 @withdrawn.local 이라 다시 고르지 않는다.
+    -->
+    <select id="selectExpiredWithdrawnUserIds" resultType="java.lang.Integer">
+        SELECT id
+        FROM mingle_users
+        WHERE status        = 'WITHDRAWN'
+          AND withdrawn_at  &lt; SYSDATE - #{days}
+          AND email NOT LIKE '%@withdrawn.local'
+    </select>
 
-          <!-- 이미 스와이프한 회원 제외 -->
-          AND NOT EXISTS (
-                  SELECT 1
-                  FROM mingle_swipes s
-                  WHERE s.swiper_id = #{userId}
-                    AND s.target_id = u.id
-              )
+    <update id="updateMaskedAccount">
+        UPDATE mingle_users
+        SET email      = 'withdrawn_' || id || '@withdrawn.local',
+            kakao_id   = NULL,
+            phone      = NULL,
+            updated_at = SYSDATE
+        WHERE id     = #{userId}
+          AND status = 'WITHDRAWN'
+    </update>
 
-        <!-- 나에게 슈퍼 좋아요 → 부스트 중 → 플래티넘 회원 → 나머지 -->
-        ORDER BY super_like DESC, boosted DESC, priority_like DESC, u.id
+    <update id="updateMaskedNickname">
+        UPDATE mingle_user_profiles
+        SET nickname   = '탈퇴회원' || user_id,
+            updated_at = SYSDATE
+        WHERE user_id = #{userId}
+    </update>
+
+
+    <!-- 자동 휴면 (한 번도 로그인하지 않았으면 가입일 기준) -->
+    <update id="updateDormantAccounts">
+        UPDATE mingle_users
+        SET status     = 'PAUSED',
+            updated_at = SYSDATE
+        WHERE status = 'ACTIVE'
+          AND NVL(last_login_at, created_at) &lt; SYSDATE - #{days}
+    </update>
+
+
+    <!-- ================================================================
+         추천 후보 (순위는 service.RecommendScorer가 매긴다)
+
+         대상 : ACTIVE, 본인 / 같은 성별 / 이미 스와이프한 회원 제외
+                (스와이프한 회원이 빠지므로 같은 요청을 다시 보내면 다음 후보들이 나온다)
+
+         후보를 limit명으로 자를 때 순서
+           나에게 슈퍼 좋아요 / 부스트 / 플래티넘 회원은 항상 먼저 들어오고,
+           나머지는 최근 접속한 회원부터 넣는다
+
+         sl     = 이 회원이 나에게 보낸 슈퍼 좋아요 (+ 매칭 전 메시지)
+         boost  = 지금 부스트 중인 회원
+         common = 나와 겹치는 관심사 수
+         ================================================================ -->
+    <resultMap id="recommendCandidateMap" type="com.mingle.vo.RecommendCandidateVO">
+        <result column="last_login_at"    property="lastLoginAt"/>
+        <result column="created_at"       property="createdAt"/>
+        <result column="common_interests" property="commonInterests"/>
+        <result column="boosted"          property="boosted"/>
+        <result column="platinum"         property="platinum"/>
+        <association property="card" resultMap="userResponseMap"/>
+    </resultMap>
+
+
+    <select id="selectRecommendCandidates" resultMap="recommendCandidateMap">
+        SELECT *
+        FROM (
+            SELECT
+                <include refid="userCardColumns"/>,
+                CASE WHEN sl.swiper_id  IS NOT NULL THEN 1 ELSE 0 END AS super_like,
+                sl.message                                            AS like_message,
+                CASE WHEN boost.user_id IS NOT NULL THEN 1 ELSE 0 END AS boosted,
+                <include refid="priorityLike"/>                       AS platinum,
+                NVL(common.cnt, 0)                                    AS common_interests,
+                u.last_login_at,
+                u.created_at
+
+            FROM mingle_users u
+            <include refid="userCardJoins"/>
+
+            JOIN mingle_user_profiles me
+              ON me.user_id = #{userId}
+
+            LEFT JOIN mingle_swipes sl
+              ON sl.swiper_id = u.id
+             AND sl.target_id = #{userId}
+             AND sl.action    = 'SUPER_LIKE'
+
+            LEFT JOIN (
+                SELECT DISTINCT user_id
+                FROM mingle_boosts
+                WHERE ends_at &gt; SYSDATE
+            ) boost
+              ON boost.user_id = u.id
+
+            LEFT JOIN (
+                SELECT other.user_id, COUNT(*) AS cnt
+                FROM mingle_user_interests mine
+                JOIN mingle_user_interests other
+                  ON other.interest_id = mine.interest_id
+                WHERE mine.user_id = #{userId}
+                GROUP BY other.user_id
+            ) common
+              ON common.user_id = u.id
+
+            WHERE u.id     != #{userId}
+              AND u.status  = 'ACTIVE'
+              AND p.gender != me.gender
+
+              AND NOT EXISTS (
+                      SELECT 1
+                      FROM mingle_swipes s
+                      WHERE s.swiper_id = #{userId}
+                        AND s.target_id = u.id
+                  )
+
+            ORDER BY super_like DESC, boosted DESC, platinum DESC,
+                     u.last_login_at DESC NULLS LAST, u.id
+        )
+        WHERE ROWNUM &lt;= #{limit}
     </select>
 
 

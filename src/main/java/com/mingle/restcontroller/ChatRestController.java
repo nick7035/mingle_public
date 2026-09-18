@@ -21,7 +21,7 @@ import com.mingle.service.MatchService;
 import lombok.extern.log4j.Log4j;
 
 // 메시지 전송 / 읽음 처리는 STOMP (/app/chat/send, /app/chat/read → websocket.ChatMessageController)
-// 404 / 409는 controller.advice.MatchExceptionHandler가 응답
+// 404 / 409는 controller.advice.ApiExceptionHandler가 응답
 @RestController
 @RequestMapping("/api/chats")
 @Log4j

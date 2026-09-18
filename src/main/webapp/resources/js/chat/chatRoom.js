@@ -131,37 +131,30 @@ function subscribeMatchCancelled() {
 
 function loadChatRoom() {
 
-    fetch(contextPath + "/api/chats/" + matchId)
-        .then(function (response) {
+    fetchJson("/api/chats/" + matchId)
+        .then(function (room) {
 
-            return response.json()
-                .catch(function () {
-                    return {};
-                })
-                .then(function (data) {
+            if (room.readOnly) {
+                switchToReadOnly(false);
+            }
 
-                    if (!response.ok) {
-
-                        alert(data.message || "들어갈 수 없는 채팅방입니다.");
-
-                        // 403은 구독이 필요한 경우 (무료 회원)
-                        location.href = (response.status === 403)
-                            ? contextPath + "/subscription"
-                            : contextPath + "/chat/list";
-                        return;
-                    }
-
-                    if (data.readOnly) {
-                        switchToReadOnly(false);
-                    }
-
-                    loadMessages();
-                });
+            loadMessages();
         })
-        .catch(function (error) {
+        .catch(leaveRoomOnError);
+}
 
-            console.error("채팅방 조회 오류:", error);
-        });
+
+/* 볼 수 없는 채팅방 (없는 매칭·참여자 아님 404 / 이미 끝난 매칭 409) → 목록으로 */
+function leaveRoomOnError(error) {
+
+    if (error.status === 404 || error.status === 409) {
+
+        alert(error.message);
+        location.href = chatListUrl();
+        return;
+    }
+
+    console.error("채팅방 오류:", error);
 }
 
 
@@ -217,43 +210,8 @@ function loadMessages() {
     const previousScrollTop =
         chatMessages.scrollTop;
 
-    fetch(
-        contextPath +
-        "/api/chats/" + matchId +
-        "/messages?lastMessageId=" + oldestMessageId
-    )
-    .then(function (response) {
-
-        // 없는 매칭·참여자 아님(404) / 이미 취소된 매칭(409) / 구독 필요(403) → 본문 { message }
-        if (response.status === 404 || response.status === 409 || response.status === 403) {
-
-            return response.json()
-                .catch(function () {
-                    return {};
-                })
-                .then(function (data) {
-
-                    alert(data.message || "들어갈 수 없는 채팅방입니다.");
-
-                    location.href = (response.status === 403)
-                        ? contextPath + "/subscription"
-                        : contextPath + "/chat/list";
-
-                    return null;
-                });
-        }
-
-        if (!response.ok) {
-            throw new Error("메시지 조회 실패: " + response.status);
-        }
-
-        return response.json();
-    })
+    fetchJson("/api/chats/" + matchId + "/messages?lastMessageId=" + oldestMessageId)
     .then(function (messages) {
-
-        if (messages === null) {
-            return;
-        }
 
         // 서버가 오래된 순으로 주므로 받은 순서 그대로 묶어서 맨 앞에 붙인다
         const page = document.createDocumentFragment();
@@ -291,10 +249,7 @@ function loadMessages() {
                 (chatMessages.scrollHeight - previousScrollHeight);
         }
     })
-    .catch(function (error) {
-
-        console.error("메시지 조회 오류:", error);
-    })
+    .catch(leaveRoomOnError)
     .finally(function () {
 
         loadingMessages = false;
@@ -633,35 +588,16 @@ function initAttachButton() {
 
 /* =========================================================
    파일 업로드 후 전송
-   POST /chat/upload (file, matchId) → { url, messageType }
+   POST /api/chats/{matchId}/files (file) → { url, messageType }
    실패하면 서버가 { message }로 이유를 알려준다
    ========================================================= */
 
 function uploadAndSendFile(file) {
 
     const formData = new FormData();
-    formData.append("matchId", matchId);
     formData.append("file", file);
 
-    fetch(contextPath + "/chat/upload", {
-        method: "POST",
-        body: formData
-    })
-    .then(function (response) {
-
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                if (!response.ok) {
-                    throw new Error(data.message || "파일 업로드에 실패했습니다.");
-                }
-
-                return data;
-            });
-    })
+    sendJson("POST", "/api/chats/" + matchId + "/files", formData)
     .then(function (data) {
 
         sendFileMessage(data.url, data.messageType);
@@ -774,36 +710,22 @@ function leaveMatch() {
         return;
     }
 
-    fetch(contextPath + "/api/matches/" + matchId, {
-        method: "DELETE"
-    })
-    .then(function (response) {
+    sendJson("DELETE", "/api/matches/" + matchId)
+    .then(function () {
 
-        if (response.status === 204) {
-
-            alert("매칭에서 나갔습니다.");
-            location.href = contextPath + "/chat/list";
-            return;
-        }
-
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                alert(data.message || "매칭 취소에 실패했습니다.");
-
-                // 이미 취소됐거나 없는 매칭이면 이 방에 있을 이유가 없음
-                if (response.status === 404 || response.status === 409) {
-                    location.href = contextPath + "/chat/list";
-                }
-            });
+        alert("매칭에서 나갔습니다.");
+        location.href = chatListUrl();
     })
     .catch(function (error) {
 
-        console.error(error);
-        alert("오류가 발생했습니다.");
+        // 이미 취소됐거나 없는 매칭이면 이 방에 있을 이유가 없음 (leaveRoomOnError)
+        if (error.status === 404 || error.status === 409) {
+            leaveRoomOnError(error);
+            return;
+        }
+
+        console.error("매칭 나가기 오류:", error);
+        alert(error.message);
     });
 }
 
@@ -820,7 +742,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (!matchId) {
-        location.href = contextPath + "/chat/list";
+        location.href = chatListUrl();
         return;
     }
 

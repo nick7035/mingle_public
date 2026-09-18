@@ -9,7 +9,7 @@ import org.springframework.security.core.userdetails.User;
  * 로그인한 회원 (Spring Security의 User + 회원 ID)
  *
  * Security는 이메일로 회원을 찾지만 이 프로젝트는 회원 ID(int)로 동작하므로
- * ID를 함께 담아 두고, CustomLoginSuccessHandler가 꺼내서 세션에 넣는다.
+ * ID를 함께 담아 두고, LoginSessions가 로그인할 때 세션에 넣는다.
  */
 public class LoginUser extends User {
 

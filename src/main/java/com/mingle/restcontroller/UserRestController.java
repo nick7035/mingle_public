@@ -15,25 +15,20 @@ import com.mingle.dto.UserResponse;
 import com.mingle.security.LoginUserId;
 import com.mingle.service.UserService;
 
-import lombok.extern.log4j.Log4j;
-
 @RestController
 @RequestMapping("/api/users")
-@Log4j
 public class UserRestController {
 
     @Autowired
     private UserService userService;
 
-    // 추천 회원 목록 (스와이프 카드, 나에게 슈퍼 좋아요 보낸 회원 먼저)
+    // 추천 회원 (스와이프 카드, UserService.RECOMMEND_BATCH_SIZE명씩)
+    // 이미 스와이프한 회원은 빠지므로 같은 요청을 다시 보내면 다음 회원들이 온다
     @GetMapping
     public ResponseEntity<List<UserResponse>> getRecommendedUsers(
             @LoginUserId int userId) {
 
-        List<UserResponse> users =
-                userService.getRecommendedUsers(userId);
-        log.info(users);
-        return ResponseEntity.ok(users);
+        return ResponseEntity.ok(userService.getRecommendedUsers(userId));
     }
 
     // 내 정보

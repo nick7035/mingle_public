@@ -20,13 +20,17 @@
          ========================= -->
 
     <header class="chat-list-header">
-    	<button type="button" onclick="goUserList()">
-    		←
-		</button>
+        <button type="button" onclick="goUserList()">←</button>
         <h2>메시지</h2>
-        <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
-        <a class="logout-link" href="${pageContext.request.contextPath}/logout">로그아웃</a>
+
+        <!-- 상단 메뉴 (알림 배지는 common.js가 채운다) -->
+        <nav class="header-nav">
+            <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+            <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+            <a class="logout-link logout-action" href="#">로그아웃</a>
+        </nav>
     </header>
 
 
@@ -68,7 +72,7 @@
 
     <!-- =========================
          메시지 (chatList.js가 /api/chats?section=MESSAGES로 채움)
-         안 읽은 대화는 빨간 점 + 굵은 글씨, 상대가 마지막으로 보냈으면 "내 차례"
+         안 읽은 대화는 빨간 점 + 굵은 글씨
          ========================= -->
 
     <section class="chat-section">

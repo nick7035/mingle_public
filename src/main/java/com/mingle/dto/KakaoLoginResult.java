@@ -1,23 +1,30 @@
 package com.mingle.dto;
 
 import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.Getter;
 
 /**
- * 카카오 로그인 결과 (AuthService.kakaoLogin)
+ * 카카오 로그인 판정 결과 (AuthService.kakaoLogin)
  *
- * 이미 연동된 회원이면 userId가 채워진다 (컨트롤러가 세션에 로그인시킨다).
- * 처음 로그인하는 카카오 회원이면 userId는 null이고, kakaoId / kakaoEmail로
- * 프로필 완성 화면(/kakao/complete)에서 가입을 마무리한다.
+ * LOGIN       : 가입된 회원 → userId로 로그인
+ * SIGNUP      : 처음 온 카카오 회원 → 프로필 입력 화면으로
+ * DISABLED    : 정지되었거나 탈퇴 후 복구 기간이 지난 계정
+ * EMAIL_TAKEN : 같은 이메일로 이미 일반 가입한 계정이 있음
  */
-@Data
-@NoArgsConstructor
+@Getter
 @AllArgsConstructor
 public class KakaoLoginResult {
 
-    private boolean newUser;
-    private Integer userId;      // newUser == false일 때만 값이 있음
-    private String kakaoId;
-    private String kakaoEmail;   // 카카오가 이메일 동의를 안 받았으면 null
+    public enum Type { LOGIN, SIGNUP, DISABLED, EMAIL_TAKEN }
+
+    private final Type type;
+    private final int userId;   // LOGIN일 때만
+
+    public static KakaoLoginResult login(int userId) {
+        return new KakaoLoginResult(Type.LOGIN, userId);
+    }
+
+    public static KakaoLoginResult of(Type type) {
+        return new KakaoLoginResult(type, 0);
+    }
 }

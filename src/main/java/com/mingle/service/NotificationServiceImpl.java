@@ -28,7 +28,7 @@ import lombok.extern.log4j.Log4j;
  *
  * notifyMatch / notifyLike : SwipeServiceImpl이 커밋 후(TransactionUtils.afterCommit) 호출하므로
  *                            조회와 저장은 REQUIRES_NEW로 새 트랜잭션에서 한다.
- * saveChatNotification     : ChatMessageServiceImpl이 메시지 저장과 같은 트랜잭션에서 호출 (토스트는 그쪽이 보낸다)
+ * 채팅 메시지는 알림함에 저장하지 않는다 (토스트는 ChatMessageServiceImpl이 보낸다)
  * notifySystem             : 호출한 쪽 트랜잭션에 묶인다.
  */
 @Service
@@ -143,17 +143,6 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional
-	public void saveChatNotification(int receiverId, NotificationMessage notification) {
-
-		// 채팅방당 안 읽은 알림은 한 줄만 (메시지마다 쌓이지 않게)
-		notificationMapper.deleteUnreadNotifications(receiverId, NotificationType.CHAT.name(), notification.getTargetId());
-
-		// 토스트와 같은 문구 ("OO님이 새 메시지를 보냈어요.", 메시지 내용은 넣지 않는다)
-		save(receiverId, notification);
-	}
-
-	@Override
-	@Transactional
 	public void notifyFeedComment(int feedId, int writerId, int commenterId, String commenterNickname, String comment) {
 
 		// 댓글은 내용이 저마다 달라서 합치지 않고 하나씩 쌓는다 (좋아요는 "OO님 외 N명" 한 줄로 합친다)
@@ -247,13 +236,8 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional
-	public void readNotifications(int userId, List<Integer> ids) {
-
-		if (ids == null || ids.isEmpty()) {
-			return;
-		}
-
-		notificationMapper.updateNotificationsRead(userId, ids);
+	public void readNotification(int userId, int notificationId) {
+		notificationMapper.updateNotificationRead(userId, notificationId);
 	}
 
 	@Override

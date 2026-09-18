@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.mingle.dto.CommentResponse;
 import com.mingle.dto.FeedResponse;
+import com.mingle.vo.CommentVO;
 import com.mingle.vo.FeedVO;
 
 @Mapper
@@ -70,11 +71,8 @@ public interface FeedMapper {
 	// 댓글 목록 (오래된 순)
 	List<CommentResponse> selectComments(int feedId);
 
-	// 댓글 작성
-	int insertComment(
-			@Param("feedId") int feedId,
-			@Param("userId") int userId,
-			@Param("content") String content);
+	// 댓글 작성 (selectKey로 comment.id가 채워짐)
+	int insertComment(CommentVO comment);
 
 	// 댓글 수정 (본인 댓글만)
 	int updateComment(
@@ -88,6 +86,6 @@ public interface FeedMapper {
 			@Param("userId") int userId,
 			@Param("admin") boolean admin);
 
-	// 댓글이 달린 피드 ID (수정 / 삭제 후 목록을 다시 줄 때, 없으면 null)
-	Integer selectFeedIdByComment(int commentId);
+	// 댓글 하나 (없으면 null)
+	CommentResponse selectComment(int commentId);
 }

@@ -11,7 +11,8 @@ import com.mingle.dto.NotificationSummary;
 /**
  * 알림함 (mingle_notifications)
  *
- * target_id : MATCH / CHAT은 matchId, FEED / FEED_LIKE는 feedId, LIKE / SYSTEM은 null
+ * target_id : MATCH는 matchId, FEED / FEED_LIKE는 feedId, LIKE / SYSTEM은 null
+ * (채팅 메시지는 저장하지 않는다)
  * actor_id  : 알림을 만든 회원 (매칭 상대 / 메시지·댓글·피드 좋아요를 보낸 사람, 없으면 null)
  *             서버 안에서 중복 알림을 막는 데만 쓰고 화면에는 내보내지 않는다
  *             (스와이프 좋아요는 누가 보냈는지 가려야 해서 저장하지 않는다)
@@ -40,10 +41,10 @@ public interface NotificationMapper {
 			@Param("targetId") int targetId,
 			@Param("actorId") int actorId);
 
-	// 알림함에서 보여 준 알림 읽음 (내 알림 + SYSTEM / FEED / FEED_LIKE만)
-	int updateNotificationsRead(
+	// 알림함에서 누른 알림 하나 읽음 (내 알림만, 종류 무관)
+	int updateNotificationRead(
 			@Param("userId") int userId,
-			@Param("ids") List<Integer> ids);
+			@Param("notificationId") int notificationId);
 
 	// 화면 표시용 요약 (채팅 점 / 알림함 배지)
 	NotificationSummary selectSummary(@Param("userId") int userId);
@@ -51,7 +52,7 @@ public interface NotificationMapper {
 	// 받은 좋아요를 봤을 때: 좋아요 알림 읽음
 	int updateLikeNotificationsRead(@Param("userId") int userId);
 
-	// 채팅방을 열었을 때: 그 방의 매칭 / 채팅 알림 읽음
+	// 채팅방을 열었을 때: 그 방의 매칭 알림 읽음
 	int updateMatchNotificationsRead(
 			@Param("userId") int userId,
 			@Param("matchId") int matchId);
@@ -64,12 +65,6 @@ public interface NotificationMapper {
 	// 같은 대상의 안 읽은 알림을 읽음으로 (새 알림으로 대신할 때, 기록은 남겨 중복 확인에 쓴다)
 	// 바꾼 수를 돌려준다 (0이면 새로 생긴 알림)
 	int updateUnreadNotificationsRead(
-			@Param("userId") int userId,
-			@Param("type") String type,
-			@Param("targetId") int targetId);
-
-	// 같은 대상의 안 읽은 알림 삭제 (새 메시지가 오면 채팅방당 한 줄만 남긴다: CHAT = 채팅방)
-	int deleteUnreadNotifications(
 			@Param("userId") int userId,
 			@Param("type") String type,
 			@Param("targetId") int targetId);

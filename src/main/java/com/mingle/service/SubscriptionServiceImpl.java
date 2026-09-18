@@ -66,6 +66,12 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public SubscriptionTier getTier(int userId) {
+        return SubscriptionTier.of(getCurrentTier(userId));
+    }
+
+    @Override
     @Transactional
     public SubscriptionResponse pay(int userId, PaymentRequest request) {
 
@@ -93,23 +99,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             subscriptionMapper.updateSubscriptionEnded(userId);
         }
 
-        PaymentVO payment = new PaymentVO();
-        payment.setUserId(userId);
-        payment.setProductId(product.getId());
-        payment.setProductName(product.getName());
-        payment.setAmount(purchase.amount);
-
-        subscriptionMapper.insertPayment(payment);   // selectKey로 payment.id가 채워진다
-
-        // 결제와 같은 트랜잭션이라 결제만 남고 구독이 없는 상태는 생기지 않는다
-        SubscriptionVO subscription = new SubscriptionVO();
-        subscription.setUserId(userId);
-        subscription.setProductId(product.getId());
-        subscription.setPaymentId(payment.getId());
-        subscription.setStartDate(purchase.startDate);
-        subscription.setEndDate(purchase.endDate);
-
-        subscriptionMapper.insertSubscription(subscription);
+        insertPaymentAndSubscription(userId, product, purchase.amount, purchase.startDate, purchase.endDate);
 
         log.info("구독 결제 - userId: " + userId
                 + ", product: " + product.getName()
@@ -134,22 +124,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         Date startDate = (lastEndDate == null) ? new Date() : lastEndDate;
         Date endDate = plusDays(startDate, product.getDurationDays());
 
-        PaymentVO payment = new PaymentVO();
-        payment.setUserId(userId);
-        payment.setProductId(product.getId());
-        payment.setProductName(product.getName());
-        payment.setAmount(0);
-
-        subscriptionMapper.insertPayment(payment);
-
-        SubscriptionVO subscription = new SubscriptionVO();
-        subscription.setUserId(userId);
-        subscription.setProductId(product.getId());
-        subscription.setPaymentId(payment.getId());
-        subscription.setStartDate(startDate);
-        subscription.setEndDate(endDate);
-
-        subscriptionMapper.insertSubscription(subscription);
+        insertPaymentAndSubscription(userId, product, 0, startDate, endDate);
 
         log.info("보상 구독 지급 - userId: " + userId
                 + ", product: " + product.getName()
@@ -162,6 +137,31 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getPaymentHistory(int userId) {
         return subscriptionMapper.selectPaymentHistory(userId);
+    }
+
+
+    /**
+     * 결제 내역 + 구독 (항상 같은 트랜잭션 안에서 부른다)
+     * 결제만 남고 구독이 없는 상태가 생기지 않는다.
+     */
+    private void insertPaymentAndSubscription(int userId, ProductVO product, int amount, Date startDate, Date endDate) {
+
+        PaymentVO payment = new PaymentVO();
+        payment.setUserId(userId);
+        payment.setProductId(product.getId());
+        payment.setProductName(product.getName());
+        payment.setAmount(amount);
+
+        subscriptionMapper.insertPayment(payment);   // selectKey로 payment.id가 채워진다
+
+        SubscriptionVO subscription = new SubscriptionVO();
+        subscription.setUserId(userId);
+        subscription.setProductId(product.getId());
+        subscription.setPaymentId(payment.getId());
+        subscription.setStartDate(startDate);
+        subscription.setEndDate(endDate);
+
+        subscriptionMapper.insertSubscription(subscription);
     }
 
 
@@ -181,24 +181,14 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             return Purchase.ok(price, now, plusDays(now, durationDays), false, null);
         }
 
-        // 2. 하위 등급은 이용이 끝난 뒤에
-        if (newTier.isLowerThan(currentTier)) {
-            return Purchase.no(currentTier.getDisplayName() + " 이용이 끝난 뒤에 구매할 수 있습니다.");
+        // 2. 같은 등급 / 하위 등급은 이용이 끝난 뒤에 (여러 개를 이어 사지 않는다)
+        if (!currentTier.isLowerThan(newTier)) {
+            return Purchase.no(currentTier.getDisplayName() + " 이용이 끝난 뒤에 구매할 수 있어요.");
         }
 
-        // 3. 같은 등급이면 남은 기간에 이어 붙이고 정가
-        if (newTier == currentTier) {
-            return Purchase.ok(
-                    price,
-                    current.getEndDate(),
-                    plusDays(current.getEndDate(), durationDays),
-                    false,
-                    "지금 구독이 끝난 뒤부터 " + durationDays + "일 더 이용합니다.");
-        }
-
-        // 4. 업그레이드: 같은 기간 상품만 (골드 1개월 → 플래티넘 1개월)
+        // 3. 업그레이드는 이용 중인 상품과 같은 기간만 (골드 1개월 → 플래티넘 1개월, 골드 3개월 → 플래티넘 3개월)
         if (durationDays != current.getDurationDays()) {
-            return Purchase.no("이용 중인 상품과 같은 기간의 상품으로만 올릴 수 있습니다.");
+            return Purchase.no(current.getProductName() + " 이용 중에는 같은 기간 상품으로만 올릴 수 있어요.");
         }
 
         // 남은 기간만큼의 하루 값 차이를 받는다 (남은 일수는 올림)

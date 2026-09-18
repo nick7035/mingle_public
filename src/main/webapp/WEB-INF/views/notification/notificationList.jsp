@@ -15,6 +15,15 @@
     <header class="notification-header">
         <button type="button" onclick="goUserList()">←</button>
         <h2>알림</h2>
+
+        <!-- 상단 메뉴 (채팅 빨간 점은 common.js가 채운다) -->
+        <nav class="header-nav">
+            <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+            <a class="logout-link logout-action" href="#">로그아웃</a>
+        </nav>
     </header>
 
 

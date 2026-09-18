@@ -66,7 +66,7 @@ public class SwipeServiceImpl implements SwipeService {
 	        return SwipeResult.DUPLICATE;
 	    }
 
-	    SubscriptionTier tier = getTier(swiperId);
+	    SubscriptionTier tier = subscriptionService.getTier(swiperId);
 
 	    String message = checkLikeMessage(tier, action, request.getMessage());
 
@@ -169,7 +169,7 @@ public class SwipeServiceImpl implements SwipeService {
 	@Transactional
 	public void rewind(int userId, int targetId) {
 
-		if (!getTier(userId).canRewind()) {
+		if (!subscriptionService.getTier(userId).canRewind()) {
 			throw new SubscriptionRequiredException("되돌리기는 골드 이상 회원만 이용할 수 있어요.");
 		}
 
@@ -194,7 +194,7 @@ public class SwipeServiceImpl implements SwipeService {
 	@Transactional(readOnly = true)
 	public SwipeLimitsResponse getLimits(int userId) {
 
-		SubscriptionTier tier = getTier(userId);
+		SubscriptionTier tier = subscriptionService.getTier(userId);
 
 		SwipeLimitsResponse limits = new SwipeLimitsResponse();
 		limits.setTier(tier.name());
@@ -206,12 +206,6 @@ public class SwipeServiceImpl implements SwipeService {
 		limits.setLikeMessageMaxLength(SubscriptionTier.LIKE_MESSAGE_MAX_LENGTH);
 
 		return limits;
-	}
-
-	@Override
-	@Transactional(readOnly = true)
-	public SubscriptionTier getTier(int userId) {
-		return SubscriptionTier.of(subscriptionService.getCurrentTier(userId));
 	}
 
 

@@ -12,13 +12,30 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
 </head>
 
-<body>
+<body class="has-header">
+
+<!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
+<header class="page-header">
+
+    <button type="button" class="back-btn" onclick="goUserList()">←</button>
+    <h2>채팅방</h2>
+
+    <nav class="header-nav">
+        <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
+        <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+        <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
+        <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+        <a class="logout-link logout-action" href="#">로그아웃</a>
+    </nav>
+
+</header>
 
 <div class="chat-room-container">
 
 <!-- 채팅방 헤더 -->
 <div class="chat-room-header">
-    <a href="${pageContext.request.contextPath}/chat/list">
+    <a href="${pageContext.request.contextPath}/chats">
         <button type="button" class="back-btn">←</button>
     </a>
     <div class="chat-room-title">채팅</div>
@@ -64,9 +81,9 @@
     const userId =
         Number('${sessionScope.userId}') || null;
 
-    // 현재 채팅방 (주소창의 ?matchId=)
+    // 현재 채팅방 (주소 /chats/{matchId}에서 읽는다)
     const matchId =
-        Number(new URLSearchParams(location.search).get("matchId")) || null;
+        Number((location.pathname.match(/\/chats\/(\d+)/) || [])[1]) || null;
 
 </script>
 

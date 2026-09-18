@@ -15,6 +15,7 @@ import com.mingle.dto.PageResponse;
 import com.mingle.dto.UserResponse;
 import com.mingle.mapper.FeedMapper;
 import com.mingle.type.UploadDir;
+import com.mingle.vo.CommentVO;
 import com.mingle.vo.FeedVO;
 
 import lombok.extern.log4j.Log4j;
@@ -177,15 +178,14 @@ public class FeedServiceImpl implements FeedService {
 
     @Override
     @Transactional
-    public FeedResponse toggleLike(int userId, int feedId) {
+    public FeedResponse like(int userId, int feedId) {
 
         // 없는 글이면 여기서 걸린다
         FeedResponse feed = getFeed(userId, feedId);
 
-        // 좋아요 취소는 알림을 지우지 않는다 (이미 본 알림일 수 있고, 토스트는 되돌릴 수 없다)
+        // 여러 번 눌러도 한 번만 (알림도 다시 보내지 않는다)
         if (feedMapper.existsFeedLike(feedId, userId)) {
-            feedMapper.deleteFeedLike(feedId, userId);
-            return getFeed(userId, feedId);
+            return feed;
         }
 
         feedMapper.insertFeedLike(feedId, userId);
@@ -201,13 +201,23 @@ public class FeedServiceImpl implements FeedService {
             int otherLikeCount = liked.getLikeCount()
                     - (feedMapper.existsFeedLike(feedId, writerId) ? 1 : 0);
 
-            UserResponse liker = userService.getUser(userId);
-            String nickname = (liker == null) ? "누군가" : liker.getNickname();
-
-            notificationService.notifyFeedLike(feedId, writerId, userId, nickname, otherLikeCount);
+            notificationService.notifyFeedLike(feedId, writerId, userId, nicknameOf(userId), otherLikeCount);
         }
 
         return liked;
+    }
+
+    @Override
+    @Transactional
+    public FeedResponse unlike(int userId, int feedId) {
+
+        // 없는 글이면 여기서 걸린다
+        getFeed(userId, feedId);
+
+        // 좋아요 취소는 알림을 지우지 않는다 (이미 본 알림일 수 있고, 토스트는 되돌릴 수 없다)
+        feedMapper.deleteFeedLike(feedId, userId);
+
+        return getFeed(userId, feedId);
     }
 
     @Override
@@ -218,34 +228,32 @@ public class FeedServiceImpl implements FeedService {
 
     @Override
     @Transactional
-    public void addComment(int userId, int feedId, CommentRequest request) {
+    public CommentResponse addComment(int userId, int feedId, CommentRequest request) {
 
         String content = checkCommentContent(request);
 
         // 없는 글에는 댓글을 달 수 없다 (FK 위반 대신 안내 문구로)
         FeedResponse feed = getFeed(userId, feedId);
 
-        feedMapper.insertComment(feedId, userId, content);
+        CommentVO comment = new CommentVO(0, feedId, userId, content);
+        feedMapper.insertComment(comment);   // selectKey로 comment.id가 채워진다
 
         // 남의 글에 단 댓글이면 글쓴이에게 알림 (내 글에 단 댓글은 알리지 않는다)
         if (feed.getUserId() != userId) {
 
-            UserResponse commenter = userService.getUser(userId);
-            String nickname = (commenter == null) ? "누군가" : commenter.getNickname();
-
-            notificationService.notifyFeedComment(feedId, feed.getUserId(), userId, nickname, content);
+            notificationService.notifyFeedComment(feedId, feed.getUserId(), userId, nicknameOf(userId), content);
         }
+
+        return feedMapper.selectComment(comment.getId());
     }
 
     @Override
     @Transactional
-    public List<CommentResponse> updateComment(int userId, int commentId, CommentRequest request) {
+    public CommentResponse updateComment(int userId, int commentId, CommentRequest request) {
 
         String content = checkCommentContent(request);
 
-        Integer feedId = feedMapper.selectFeedIdByComment(commentId);
-
-        if (feedId == null) {
+        if (feedMapper.selectComment(commentId) == null) {
             throw new IllegalArgumentException("없는 댓글입니다.");
         }
 
@@ -253,7 +261,7 @@ public class FeedServiceImpl implements FeedService {
             throw new IllegalArgumentException("내가 쓴 댓글만 고칠 수 있습니다.");
         }
 
-        return feedMapper.selectComments(feedId);
+        return feedMapper.selectComment(commentId);
     }
 
     @Override
@@ -269,6 +277,14 @@ public class FeedServiceImpl implements FeedService {
         if (admin) {
             log.warn("관리자 댓글 삭제 - adminId: " + userId + ", commentId: " + commentId);
         }
+    }
+
+    /** 알림 문구에 쓸 닉네임 (탈퇴 등으로 조회되지 않으면 "누군가") */
+    private String nicknameOf(int userId) {
+
+        UserResponse user = userService.getUser(userId);
+
+        return (user == null) ? "누군가" : user.getNickname();
     }
 
     private String checkCommentContent(CommentRequest request) {

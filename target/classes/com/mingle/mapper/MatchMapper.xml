@@ -24,7 +24,6 @@
         <result column="read_only"         property="readOnly"/>
         <result column="new_match"         property="newMatch"/>
         <result column="unseen"            property="unseen"/>
-        <result column="your_turn"         property="yourTurn"/>
     </resultMap>
 
 
@@ -82,16 +81,7 @@
                       AND n.is_read   = 0
                 )
                 THEN 1 ELSE 0
-            END                                               AS unseen,
-            <!-- 마지막 메시지를 보낸 사람이 상대면 내 차례 -->
-            CASE
-                WHEN (
-                    SELECT MAX(last_msg.sender_id) KEEP (DENSE_RANK LAST ORDER BY last_msg.id)
-                    FROM mingle_chat_messages last_msg
-                    WHERE last_msg.match_id = m.id
-                ) = partner.id
-                THEN 1 ELSE 0
-            END                                               AS your_turn
+            END                                               AS unseen
 
         FROM mingle_matches m
 

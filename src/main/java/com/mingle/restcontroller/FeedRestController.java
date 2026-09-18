@@ -1,15 +1,13 @@
 package com.mingle.restcontroller;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -94,13 +92,22 @@ public class FeedRestController {
     }
 
 
-    // 좋아요 켜고 끄기 → 바뀐 피드
-    @PostMapping("/{feedId}/like")
-    public ResponseEntity<FeedResponse> toggleLike(
+    // 좋아요 → 바뀐 피드 (여러 번 보내도 한 번만)
+    @PutMapping("/{feedId}/like")
+    public ResponseEntity<FeedResponse> like(
             @PathVariable int feedId,
             @LoginUserId int userId) {
 
-        return ResponseEntity.ok(feedService.toggleLike(userId, feedId));
+        return ResponseEntity.ok(feedService.like(userId, feedId));
+    }
+
+    // 좋아요 취소 → 바뀐 피드
+    @DeleteMapping("/{feedId}/like")
+    public ResponseEntity<FeedResponse> unlike(
+            @PathVariable int feedId,
+            @LoginUserId int userId) {
+
+        return ResponseEntity.ok(feedService.unlike(userId, feedId));
     }
 
 
@@ -114,22 +121,20 @@ public class FeedRestController {
     }
 
 
+    // 댓글 작성 → 201 방금 쓴 댓글
     @PostMapping("/{feedId}/comments")
-    public ResponseEntity<List<CommentResponse>> addComment(
+    public ResponseEntity<CommentResponse> addComment(
             @PathVariable int feedId,
             @RequestBody CommentRequest request,
             @LoginUserId int userId) {
 
-        feedService.addComment(userId, feedId, request);
-
-        // 방금 쓴 댓글까지 포함한 목록을 바로 돌려준다
-        return ResponseEntity.ok(feedService.getComments(feedId));
+        return ResponseEntity.status(HttpStatus.CREATED).body(feedService.addComment(userId, feedId, request));
     }
 
 
-    // 댓글 수정 (본인 댓글만) → 갱신된 목록
+    // 댓글 수정 (본인 댓글만) → 수정한 댓글
     @PutMapping("/comments/{commentId}")
-    public ResponseEntity<List<CommentResponse>> updateComment(
+    public ResponseEntity<CommentResponse> updateComment(
             @PathVariable int commentId,
             @RequestBody CommentRequest request,
             @LoginUserId int userId) {
@@ -157,12 +162,5 @@ public class FeedRestController {
      */
     private boolean isAdmin(HttpServletRequest request) {
         return request.isUserInRole("ADMIN");
-    }
-
-
-    /** 잘못된 입력 / 없는 글 / 남의 글·댓글 */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidRequest(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Collections.singletonMap("message", e.getMessage()));
     }
 }

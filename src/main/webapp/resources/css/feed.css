@@ -453,6 +453,10 @@ body {
    관리자: 주간 인기 보상
    ========================= */
 
+.admin-reward-bar[hidden] {
+    display: none;
+}
+
 .admin-reward-bar {
     display: flex;
     align-items: center;

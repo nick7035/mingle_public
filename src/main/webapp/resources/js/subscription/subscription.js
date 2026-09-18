@@ -177,27 +177,7 @@ function pay(product, button) {
 
     button.disabled = true;
 
-    fetch(contextPath + "/api/subscriptions/pay", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ productId: product.productId })
-    })
-    .then(function (response) {
-
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                if (!response.ok) {
-                    throw new Error(data.message || "결제에 실패했습니다.");
-                }
-                return data;
-            });
-    })
+    sendJson("POST", "/api/subscriptions", { productId: product.productId })
     .then(function () {
 
         alert("결제가 완료되었습니다.");

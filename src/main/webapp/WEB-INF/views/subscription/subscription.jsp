@@ -15,7 +15,15 @@
     <header class="subscription-header">
         <button type="button" onclick="goUserList()">←</button>
         <h2>구독</h2>
-        <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+
+        <!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
+        <nav class="header-nav">
+            <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+            <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+            <a class="logout-link logout-action" href="#">로그아웃</a>
+        </nav>
     </header>
 
 

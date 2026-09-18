@@ -17,24 +17,32 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProfileResponse {
+public class ProfileResponse implements ProfileOptionFields {
 
     private int userId;
     private String email;
     private String phone;
 
+    /** 계정 상태 (ACTIVE / PAUSED ...) */
+    private String status;
+
+    /** 카카오로 가입한 계정 (비밀번호가 없어 비밀번호 변경을 보여 주지 않는다) */
+    private boolean kakaoAccount;
+
     private String nickname;
     private Date birthDate;
     private String gender;
     private String region;
+
+    /* 선택 항목 */
     private String job;
     private Integer height;
-    private String education;
-    private String mbti;
-    private String smokeStatus;   // NON_SMOKER / SOMETIMES / SMOKER
-    private String drinkStatus;   // NEVER / SOMETIMES / OFTEN
+    private String smokeStatus;
+    private String drinkStatus;
     private String religion;
-    private String idealType;     // 자기소개 및 이상형
+    private String mbti;
+    private String education;
+    private String idealType;
 
     /** 고른 관심사 ID (체크박스 표시용) */
     private List<Integer> interestIds;

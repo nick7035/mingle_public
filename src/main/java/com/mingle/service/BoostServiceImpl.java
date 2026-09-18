@@ -1,6 +1,5 @@
 package com.mingle.service;
 
-import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +10,7 @@ import com.mingle.dto.BoostStatusResponse;
 import com.mingle.exception.SubscriptionRequiredException;
 import com.mingle.mapper.BoostMapper;
 import com.mingle.type.SubscriptionTier;
+import com.mingle.util.DateTexts;
 
 import lombok.extern.log4j.Log4j;
 
@@ -30,7 +30,7 @@ public class BoostServiceImpl implements BoostService {
 	@Transactional(readOnly = true)
 	public BoostStatusResponse getStatus(int userId) {
 
-		SubscriptionTier tier = SubscriptionTier.of(subscriptionService.getCurrentTier(userId));
+		SubscriptionTier tier = subscriptionService.getTier(userId);
 
 		BoostStatusResponse status = new BoostStatusResponse();
 		status.setAvailable(tier.canBoost());
@@ -75,7 +75,7 @@ public class BoostServiceImpl implements BoostService {
 		if (status.getRemaining() == 0) {
 			throw new IllegalStateException("이번 달 부스트를 모두 사용했어요."
 					+ (status.getRefillAt() == null ? ""
-							: " " + new SimpleDateFormat("M월 d일 HH:mm").format(status.getRefillAt()) + "에 다시 쓸 수 있어요."));
+							: " " + DateTexts.dateTime(status.getRefillAt()) + "에 다시 쓸 수 있어요."));
 		}
 
 		boostMapper.insertBoost(userId, SubscriptionTier.BOOST_MINUTES);

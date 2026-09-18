@@ -14,7 +14,16 @@ public interface UserService {
 	/** 받은 좋아요를 한 번에 가져오는 개수 (옆으로 스크롤하면 다음 페이지) */
 	int LIKE_PAGE_SIZE = 20;
 
-	// 추천 회원 목록 (이성, 아직 스와이프하지 않은 회원, 나에게 슈퍼 좋아요 보낸 회원 먼저)
+	/** 추천 회원을 한 번에 내려보내는 수 (카드를 거의 다 넘기면 다음 묶음) */
+	int RECOMMEND_BATCH_SIZE = 30;
+
+	/** 순위를 매길 후보 수 (DB에서 이만큼 뽑아 점수로 정렬한 뒤 RECOMMEND_BATCH_SIZE명만 쓴다) */
+	int RECOMMEND_CANDIDATE_LIMIT = 300;
+
+	/**
+	 * 추천 회원 RECOMMEND_BATCH_SIZE명 (이성, 아직 스와이프하지 않은 회원)
+	 * 슈퍼 좋아요 보낸 회원 → 부스트 → 플래티넘 → 점수 순 (점수 규칙은 RecommendScorer)
+	 */
 	List<UserResponse> getRecommendedUsers(int userId);
 
 	// 회원 한 명 (없거나 ACTIVE가 아니면 null)

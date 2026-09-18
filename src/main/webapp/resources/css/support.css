@@ -1,0 +1,159 @@
+/* =========================================================
+   고객 문의 / 문의 관리 (auth.css 위에 얹는다)
+   ========================================================= */
+
+.auth-container-admin {
+    width: 640px;
+}
+
+
+/* =========================
+   문의 목록
+   ========================= */
+
+.ticket-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ticket {
+    padding: 14px;
+
+    border: 1px solid #eee;
+    border-left: 4px solid #ff4f81;
+    border-radius: 10px;
+}
+
+.ticket.resolved {
+    border-left-color: #cbd5e0;
+}
+
+.ticket-head {
+    display: flex;
+    justify-content: space-between;
+
+    margin-bottom: 6px;
+
+    font-size: 12px;
+}
+
+.ticket-category {
+    color: #888;
+}
+
+.ticket-status {
+    color: #ff4f81;
+    font-weight: bold;
+}
+
+.ticket.resolved .ticket-status {
+    color: #718096;
+}
+
+.ticket-title {
+    margin-bottom: 6px;
+
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.ticket-writer,
+.ticket-date {
+    margin-bottom: 6px;
+
+    color: #aaa;
+    font-size: 12px;
+}
+
+.ticket-content {
+    margin-bottom: 6px;
+
+    color: #444;
+    font-size: 14px;
+    line-height: 1.5;
+
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.ticket-answer {
+    margin-top: 10px;
+    padding: 10px;
+
+    border-radius: 8px;
+
+    background: #f7fafc;
+    color: #2d3748;
+
+    font-size: 14px;
+    line-height: 1.5;
+
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.ticket-answer-label {
+    margin-bottom: 4px;
+
+    color: #718096;
+    font-size: 12px;
+}
+
+.ticket-answer-form {
+    margin-top: 10px;
+}
+
+.ticket-answer-form textarea {
+    margin-bottom: 8px;
+}
+
+
+/* =========================
+   관리자 필터 / 페이지
+   ========================= */
+
+.ticket-filter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 15px;
+}
+
+.ticket-filter a {
+    color: #888;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.ticket-filter a.active {
+    color: #ff4f81;
+    font-weight: bold;
+}
+
+.ticket-count {
+    margin-left: auto;
+
+    color: #aaa;
+    font-size: 12px;
+}
+
+.ticket-pages {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+
+    margin-top: 15px;
+
+    font-size: 13px;
+}
+
+.ticket-pages a {
+    color: #ff4f81;
+    text-decoration: none;
+}
+
+.ticket-pages[hidden] {
+    display: none;
+}

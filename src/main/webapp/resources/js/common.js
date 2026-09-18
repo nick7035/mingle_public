@@ -313,13 +313,13 @@ function showNotification(notification) {
 
             // 피드 댓글 / 좋아요 알림 → 피드 화면에서 그 글을 열어 준다 (feed.js)
             if (notification.type === "FEED" || notification.type === "FEED_LIKE") {
-                location.href = contextPath + "/feeds?feedId=" + notification.targetId;
+                location.href = feedUrl(notification.targetId);
                 return;
             }
 
             location.href = notification.targetId
-                ? contextPath + "/chat/room?matchId=" + notification.targetId
-                : contextPath + "/chat/list";
+                ? chatRoomUrl(notification.targetId)
+                : chatListUrl();
         });
     }
 
@@ -376,25 +376,142 @@ function removeNotification(element) {
 
 
 /* =========================================================
-   REST 조회 (실패하면 status가 담긴 Error를 던짐)
+   REST 요청 공통
+
+   requestApi(method, path, body)
+   - body가 FormData면 그대로(파일 업로드), 객체면 JSON으로 보낸다
+   - 성공 : 본문이 JSON이면 객체, 아니면 문자열, 없으면(204) null
+   - 실패 : Error { status, message } — message는 서버가 준 { message } (없으면 기본 문구)
+
+   fetchJson(path)            GET
+   sendJson(method, path, body) POST / PUT / DELETE
    ========================================================= */
 
-function fetchJson(path) {
+function requestApi(method, path, body) {
 
-    return fetch(contextPath + path)
+    const options = { method: method, headers: {} };
+
+    if (body instanceof FormData) {
+        options.body = body;
+    } else if (body !== undefined && body !== null) {
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(body);
+    }
+
+    return fetch(contextPath + path, options)
         .then(function (response) {
 
-            if (!response.ok) {
+            return response.text().then(function (text) {
 
-                const error =
-                    new Error("요청 실패: " + response.status);
+                let data = text || null;
 
-                error.status = response.status;
-                throw error;
-            }
+                try {
+                    data = text ? JSON.parse(text) : null;
+                } catch (e) {
+                    // JSON이 아닌 본문은 문자열 그대로
+                }
 
-            return response.json();
+                if (!response.ok) {
+
+                    const error = new Error(
+                        (data && data.message) || "요청을 처리하지 못했습니다. (" + response.status + ")");
+
+                    error.status = response.status;
+                    throw error;
+                }
+
+                return data;
+            });
         });
+}
+
+
+function fetchJson(path) {
+    return requestApi("GET", path);
+}
+
+
+function sendJson(method, path, body) {
+    return requestApi(method, path, body);
+}
+
+
+/* =========================================================
+   목록 이어 받기 (서버의 PageResponse { items, page, hasNext })
+
+   const loadFeeds = createPagedLoader({
+       name: "피드",
+       fetchPage: function (page) { return fetchJson("/api/feeds?page=" + page); },
+       render: function (data) { ... }
+   });
+   loadFeeds();   // 부를 때마다 다음 page (진행 중이거나 끝이면 무시)
+   ========================================================= */
+
+function createPagedLoader(options) {
+
+    let page = 0;
+    let loading = false;
+    let hasNext = true;
+
+    return function load() {
+
+        if (loading || !hasNext) {
+            return;
+        }
+
+        loading = true;
+
+        options.fetchPage(page + 1)
+            .then(function (data) {
+
+                options.render(data);
+
+                page = data.page;
+                hasNext = data.hasNext;
+            })
+            .catch(function (error) {
+
+                // 더 부르지 않아야 하는 오류(예: 403 구독 필요)는 onError가 true를 돌려준다
+                if (options.onError && options.onError(error)) {
+                    hasNext = false;
+                    return;
+                }
+
+                console.error(options.name + " 조회 오류:", error);
+            })
+            .finally(function () {
+
+                loading = false;
+            });
+    };
+}
+
+
+/* 화면 맨 아래에 가까워지면 callback (세로 무한 스크롤) */
+function onScrollToBottom(callback) {
+
+    window.addEventListener("scroll", function () {
+
+        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 100) {
+            callback();
+        }
+    });
+}
+
+
+/* 가로 목록의 오른쪽 끝에 가까워지면 callback */
+function onScrollToRightEnd(element, callback) {
+
+    if (!element) {
+        return;
+    }
+
+    element.addEventListener("scroll", function () {
+
+        if (element.scrollLeft + element.clientWidth >= element.scrollWidth - 50) {
+            callback();
+        }
+    });
 }
 
 
@@ -409,95 +526,22 @@ function resolveUrl(url) {
 }
 
 
+
+
+
+
 /* =========================================================
-   Swipe 공통 함수
-   결과 문자열 반환: "MATCHED"(매칭 성사) / "OK"
+   스와이프 POST /api/swipes → { result, matched }
+   result  : MATCHED / LIKED / PASSED / DUPLICATE, matched : 매칭 성사면 true
+   message : 매칭 전 메시지 (플래티넘 슈퍼 좋아요만)
    ========================================================= */
 
 function sendSwipe(targetId, action, message) {
 
-    return fetch(
-        contextPath + "/api/swipes",
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                targetId: targetId,
-                action: action,
-                message: message || null   // 매칭 전 메시지 (플래티넘 슈퍼 좋아요만)
-            })
-        }
-    )
-    .then(function (response) {
-
-        if (!response.ok) {
-
-            // 실패하면 서버가 { message }로 이유를 알려줌 (예: 429 오늘 슈퍼 좋아요 소진)
-            return response.json()
-                .catch(function () {
-                    return {};
-                })
-                .then(function (data) {
-
-                    const error =
-                        new Error(data.message || "Swipe 처리 실패: " + response.status);
-
-                    error.status = response.status;
-                    throw error;
-                });
-        }
-
-        return response.text();
-    })
-    .then(function (result) {
-
-        console.log("Swipe 성공:", result);
-
-        return result;
-    });
-}
-
-
-/* =========================================================
-   JSON 요청 공통 (POST / PUT)
-   성공: 본문이 있으면 JSON, 없으면 null
-   실패: Error { status, message } (서버가 준 { message }를 그대로 쓴다)
-   ========================================================= */
-
-function sendJson(method, path, body) {
-
-    return fetch(contextPath + path, {
-        method: method,
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: body ? JSON.stringify(body) : null
-    })
-    .then(function (response) {
-
-        return response.text().then(function (text) {
-
-            let data = null;
-
-            try {
-                data = text ? JSON.parse(text) : null;
-            } catch (e) {
-                data = null;
-            }
-
-            if (!response.ok) {
-
-                const error =
-                    new Error((data && data.message) || "요청 실패: " + response.status);
-
-                error.status = response.status;
-                throw error;
-            }
-
-            return data;
-        });
+    return sendJson("POST", "/api/swipes", {
+        targetId: targetId,
+        action: action,
+        message: message || null
     });
 }
 
@@ -559,6 +603,27 @@ function formatDateKey(value) {
         String(date.getMonth() + 1).padStart(2, "0") +
         "-" +
         String(date.getDate()).padStart(2, "0")
+    );
+}
+
+
+/* 날짜 + 시각 (yyyy.MM.dd HH:mm, 관리자 화면 / 문의) */
+function formatDateTime(value) {
+
+    const date =
+        new Date(Number(value));
+
+    if (value === null || value === undefined || isNaN(date.getTime())) {
+        return "";
+    }
+
+    function pad(n) {
+        return String(n).padStart(2, "0");
+    }
+
+    return (
+        date.getFullYear() + "." + pad(date.getMonth() + 1) + "." + pad(date.getDate()) +
+        " " + pad(date.getHours()) + ":" + pad(date.getMinutes())
     );
 }
 
@@ -643,10 +708,101 @@ function applyNotificationSummary(summary) {
    페이지 이동
    ========================================================= */
 
-/* 추천 회원(스와이프) 화면 (chatList.jsp 뒤로가기 버튼) */
+/* 추천 회원(스와이프) 화면 (뒤로가기 버튼) */
 function goUserList() {
     location.href = contextPath + "/users/list";
 }
+
+
+/* 채팅 목록 / 채팅방 주소 (/chats, /chats/{matchId}) */
+function chatListUrl() {
+    return contextPath + "/chats";
+}
+
+function chatRoomUrl(matchId) {
+    return contextPath + "/chats/" + matchId;
+}
+
+
+/* 피드의 특정 글 (알림에서 들어갈 때, feed.js가 그 글을 열어 준다) */
+function feedUrl(feedId) {
+    return contextPath + "/feeds?feedId=" + feedId;
+}
+
+
+/* =========================================================
+   결과 문구 (성공 auth-message / 실패 auth-error)
+   <div id="..." hidden></div> 에 넣고 보여 준다
+   ========================================================= */
+
+function showResultMessage(id, message, success) {
+
+    const box = document.getElementById(id);
+
+    box.textContent = message;
+    box.className = success ? "auth-message" : "auth-error";
+    box.hidden = false;
+}
+
+
+/* =========================================================
+   로그인한 나 (GET /api/auth/me → { userId, email, admin })
+   한 화면에서 여러 번 불러도 요청은 한 번만 보낸다
+   ========================================================= */
+
+let mePromise = null;
+
+function loadMe() {
+
+    if (!mePromise) {
+        mePromise = fetchJson("/api/auth/me");
+    }
+    return mePromise;
+}
+
+
+/* 관리자에게만 보이는 요소 (class="admin-only" hidden) */
+function showAdminOnly() {
+
+    loadMe()
+        .then(function (me) {
+
+            if (!me.admin) {
+                return;
+            }
+
+            document.querySelectorAll(".admin-only").forEach(function (element) {
+                element.hidden = false;
+            });
+        })
+        .catch(function (error) {
+            console.error("내 정보 오류:", error);
+        });
+}
+
+
+/* =========================================================
+   로그아웃 (헤더의 .logout-action → POST /api/auth/logout)
+   ========================================================= */
+
+document.addEventListener("click", function (event) {
+
+    const link = event.target.closest(".logout-action");
+
+    if (!link) {
+        return;
+    }
+
+    event.preventDefault();
+
+    sendJson("POST", "/api/auth/logout")
+        .catch(function (error) {
+            console.error("로그아웃 오류:", error);
+        })
+        .then(function () {
+            location.href = contextPath + "/login";
+        });
+});
 
 
 /* =========================================================
@@ -673,5 +829,9 @@ document.addEventListener(
 
         loadStompJs(connectWebSocket);
         loadNotificationSummary();
+
+        if (document.querySelector(".admin-only")) {
+            showAdminOnly();
+        }
     }
 );

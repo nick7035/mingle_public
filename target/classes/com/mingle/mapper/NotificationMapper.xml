@@ -132,20 +132,13 @@
          읽음 처리 (어디서 봤는지에 따라 따로)
          ================================================================ -->
 
-    <!--
-        알림함에서 보여 준 알림 읽음
-        좋아요 / 매칭 / 채팅은 각자 보는 곳(채팅 목록, 채팅방)에서 읽음 처리하므로 여기서는 바꾸지 않는다
-    -->
-    <update id="updateNotificationsRead">
+    <!-- 알림함에서 누른 알림 하나 (user_id 조건으로 남의 알림은 바꿀 수 없다) -->
+    <update id="updateNotificationRead">
         UPDATE mingle_notifications
         SET is_read = 1
-        WHERE user_id   = #{userId}
-          AND noti_type IN ('SYSTEM', 'FEED', 'FEED_LIKE')
-          AND is_read   = 0
-          AND id IN
-          <foreach collection="ids" item="id" open="(" separator="," close=")">
-              #{id}
-          </foreach>
+        WHERE id      = #{notificationId}
+          AND user_id = #{userId}
+          AND is_read = 0
     </update>
 
 
@@ -162,7 +155,7 @@
         UPDATE mingle_notifications
         SET is_read = 1
         WHERE user_id   = #{userId}
-          AND noti_type IN ('MATCH', 'CHAT')
+          AND noti_type = 'MATCH'
           AND target_id = #{matchId}
           AND is_read   = 0
     </update>
@@ -189,14 +182,5 @@
           AND is_read   = 0
     </update>
 
-
-    <!-- 같은 대상의 안 읽은 알림 삭제 (CHAT: target_id = matchId) -->
-    <delete id="deleteUnreadNotifications">
-        DELETE FROM mingle_notifications
-        WHERE user_id   = #{userId}
-          AND noti_type = #{type}
-          AND target_id = #{targetId}
-          AND is_read   = 0
-    </delete>
 
 </mapper>

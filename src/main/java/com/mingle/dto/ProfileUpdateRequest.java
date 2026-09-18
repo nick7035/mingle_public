@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 프로필 수정 요청 (POST /profile 폼)
+ * 프로필 수정 요청 (PUT /api/profile)
  *
  * 사진은 먼저 /api/uploads/temp로 올려 두고,
  * 여기에는 그때 받은 임시 파일명만 담아 보낸다.
@@ -15,22 +15,24 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProfileUpdateRequest {
+public class ProfileUpdateRequest implements ProfileOptionFields {
 
     private String nickname;
     private String phone;
     private String region;
-    private String job;
-    private Integer height;
-    private String education;
-    private String mbti;
-    private String smokeStatus;   // NON_SMOKER / SOMETIMES / SMOKER
-    private String drinkStatus;   // NEVER / SOMETIMES / OFTEN
-    private String religion;
-    private String idealType;     // 자기소개 및 이상형
 
     private List<Integer> interestIds;
 
     /** 새로 추가할 사진의 임시 파일명 (temp 폴더에 올라와 있는 것) */
     private List<String> tempFileNames;
+
+    /* 선택 항목 */
+    private String job;
+    private Integer height;
+    private String smokeStatus;
+    private String drinkStatus;
+    private String religion;
+    private String mbti;
+    private String education;
+    private String idealType;
 }

@@ -1,8 +1,6 @@
 package com.mingle.websocket;
 
 import java.security.Principal;
-import java.util.Collections;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
@@ -14,6 +12,7 @@ import org.springframework.stereotype.Controller;
 
 import com.mingle.dto.ChatMessageSendRequest;
 import com.mingle.dto.ChatReadRequest;
+import com.mingle.dto.ErrorResponse;
 import com.mingle.exception.MatchAlreadyCancelledException;
 import com.mingle.exception.MatchNotFoundException;
 import com.mingle.service.ChatMessageService;
@@ -54,7 +53,7 @@ public class ChatMessageController {
      */
     @MessageExceptionHandler
     @SendToUser(destinations = StompDestinations.ERRORS, broadcast = false)
-    public Map<String, String> handleException(RuntimeException e) {
+    public ErrorResponse handleException(RuntimeException e) {
 
         // 서비스가 사용자에게 보여줄 문구로 던지는 예외만 그대로 전달하고, 나머지는 감춘다
         boolean expected = e instanceof IllegalArgumentException
@@ -64,11 +63,11 @@ public class ChatMessageController {
 
         if (expected) {
             log.warn("채팅 처리 거부: " + e.getMessage());
-            return Collections.singletonMap("message", e.getMessage());
+            return new ErrorResponse(e.getMessage());
         }
 
         log.error("채팅 처리 오류", e);
-        return Collections.singletonMap("message", "메시지 처리 중 오류가 발생했습니다.");
+        return new ErrorResponse("메시지 처리 중 오류가 발생했습니다.");
     }
 
     private int getLoginUserId(SimpMessageHeaderAccessor headerAccessor) {

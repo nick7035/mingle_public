@@ -12,12 +12,13 @@ import lombok.NoArgsConstructor;
 public class UserVO {
 
     private int id;
-    private String kakaoId;        // 카카오 로그인 연동 (없으면 null)
+    private String kakaoId;        // 카카오로 가입한 회원만 (mingle_users.kakao_id)
     private String email;
-    private String passwordHash;   // BCrypt 해시 (mingle_users.password_hash, 카카오 전용 계정은 임의 값)
+    private String passwordHash;   // BCrypt 해시 (mingle_users.password_hash)
     private String phone;
-    private String status;
+    private String status;         // type.AccountStatus
     private Date lastLoginAt;
+    private Date withdrawnAt;      // 탈퇴한 시각 (7일 안에 로그인하면 복구)
     private Date createdAt;
     private Date updatedAt;
 }

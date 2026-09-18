@@ -6,13 +6,6 @@
    아래로 스크롤하면 이어서 받는다.
    ========================================================= */
 
-let sentLikePage = 0;
-
-let loadingSentLikes = false;
-
-let hasMoreSentLikes = true;
-
-
 document.addEventListener("DOMContentLoaded", function () {
 
     // 로그인하지 않았으면 common.js가 로그인 화면으로 보냄
@@ -21,75 +14,43 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     loadSentLikes();
-
-    window.addEventListener("scroll", function () {
-
-        const bottom =
-            window.innerHeight + window.scrollY >= document.body.offsetHeight - 100;
-
-        if (bottom) {
-            loadSentLikes();
-        }
-    });
+    onScrollToBottom(loadSentLikes);
 });
 
 
-function loadSentLikes() {
+const loadSentLikes = createPagedLoader({
 
-    if (loadingSentLikes || !hasMoreSentLikes) {
-        return;
-    }
+    name: "보낸 좋아요",
 
-    loadingSentLikes = true;
+    fetchPage: function (page) {
+        return fetchJson("/api/users/likes/sent?page=" + page);
+    },
 
-    fetch(contextPath + "/api/users/likes/sent?page=" + (sentLikePage + 1))
-        .then(function (response) {
+    render: function (data) {
 
-            if (response.status === 403) {
+        const list = document.getElementById("sentLikeList");
 
-                return response.json().then(function (data) {
-
-                    hasMoreSentLikes = false;
-                    showLocked(data.message);
-                    return null;
-                });
-            }
-
-            if (!response.ok) {
-                throw new Error("보낸 좋아요 조회 실패: " + response.status);
-            }
-
-            return response.json();
-        })
-        .then(function (data) {
-
-            if (!data) {
-                return;
-            }
-
-            const list = document.getElementById("sentLikeList");
-
-            data.items.forEach(function (user) {
-                list.appendChild(createSentLikeItem(user));
-            });
-
-            sentLikePage = data.page;
-            hasMoreSentLikes = data.hasNext;
-
-            if (data.totalCount === 0) {
-                list.classList.add("empty");
-                list.textContent = "최근 7일 동안 보낸 좋아요가 없어요.";
-            }
-        })
-        .catch(function (error) {
-
-            console.error(error);
-        })
-        .finally(function () {
-
-            loadingSentLikes = false;
+        data.items.forEach(function (user) {
+            list.appendChild(createSentLikeItem(user));
         });
-}
+
+        if (data.totalCount === 0) {
+            list.classList.add("empty");
+            list.textContent = "최근 7일 동안 보낸 좋아요가 없어요.";
+        }
+    },
+
+    // 플래티넘이 아니면 구독 안내를 보여 주고 더 부르지 않는다
+    onError: function (error) {
+
+        if (error.status !== 403) {
+            return false;
+        }
+
+        showLocked(error.message);
+        return true;
+    }
+});
 
 
 function showLocked(message) {

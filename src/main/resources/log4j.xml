@@ -15,6 +15,11 @@
 		<level value="info" />
 	</logger>
 	
+	<!-- 추천 점수 내역 (필요 없으면 info로 바꾸면 안 찍힌다) -->
+	<logger name="com.mingle.service.RecommendScorer">
+		<level value="debug" />
+	</logger>
+	
 	<!-- 3rdparty Loggers -->
 	<logger name="org.springframework.core">
 		<level value="info" />

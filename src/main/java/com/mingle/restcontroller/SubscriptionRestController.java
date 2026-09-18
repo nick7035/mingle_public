@@ -1,12 +1,10 @@
 package com.mingle.restcontroller;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -45,13 +43,13 @@ public class SubscriptionRestController {
     }
 
 
-    // 결제 (실제 결제 연동 없음, 결제 내역 + 구독 생성)
-    @PostMapping("/pay")
+    // 구독 결제 = 구독 만들기 { productId } → 201 새 구독 (실제 결제 연동 없음, 결제 내역 + 구독 생성)
+    @PostMapping
     public ResponseEntity<SubscriptionResponse> pay(
             @RequestBody PaymentRequest request,
             @LoginUserId int userId) {
 
-        return ResponseEntity.ok(subscriptionService.pay(userId, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(subscriptionService.pay(userId, request));
     }
 
 
@@ -60,12 +58,5 @@ public class SubscriptionRestController {
     public ResponseEntity<List<PaymentHistoryResponse>> getPaymentHistory(@LoginUserId int userId) {
 
         return ResponseEntity.ok(subscriptionService.getPaymentHistory(userId));
-    }
-
-
-    /** 없는 상품 / 판매 중지된 상품 */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidProduct(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Collections.singletonMap("message", e.getMessage()));
     }
 }

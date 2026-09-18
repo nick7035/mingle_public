@@ -1,14 +1,8 @@
 package com.mingle.restcontroller;
 
-import java.io.UncheckedIOException;
-import java.util.Collections;
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mingle.security.LoginUserId;
 import com.mingle.service.ProfilePhotoService;
 
-import lombok.extern.log4j.Log4j;
 
 /**
  * 프로필 사진 (등록된 사진 관리)
@@ -27,7 +20,6 @@ import lombok.extern.log4j.Log4j;
  */
 @RestController
 @RequestMapping("/api/profile-photos")
-@Log4j
 public class ProfilePhotoRestController {
 
     @Autowired
@@ -55,23 +47,5 @@ public class ProfilePhotoRestController {
         profilePhotoService.setPrimaryPhoto(userId, photoId);
 
         return ResponseEntity.noContent().build();
-    }
-
-
-    /** 잘못된 파일 (형식, 빈 파일, 장수 초과, 없는 사진) */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidPhoto(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(errorBody(e.getMessage()));
-    }
-
-    /** 저장 실패 (내부 경로는 로그에만 남김) */
-    @ExceptionHandler(UncheckedIOException.class)
-    public ResponseEntity<Map<String, String>> handleSaveFailure(UncheckedIOException e) {
-        log.error("프로필 사진 저장 실패", e);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorBody("사진 저장에 실패했습니다."));
-    }
-
-    private Map<String, String> errorBody(String message) {
-        return Collections.singletonMap("message", message);
     }
 }

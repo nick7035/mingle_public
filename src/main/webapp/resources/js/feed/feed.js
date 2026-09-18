@@ -11,13 +11,6 @@ const CATEGORY_NAMES = {
     REVIEW: "후기"
 };
 
-// 지금까지 받은 페이지 (0이면 아직 못 받음)
-let feedPage = 0;
-
-let loadingFeeds = false;
-
-let hasMoreFeeds = true;
-
 // 수정 중인 글 (null이면 새 글쓰기)
 let editingFeedId = null;
 
@@ -29,15 +22,26 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    loadFeeds();
-    initFeedScroll();
+    // 관리자인지 먼저 알아야 카드에 삭제 버튼을 붙일 수 있다
+    loadMe()
+        .then(function (me) {
+            isAdmin = me.admin;
+        })
+        .catch(function (error) {
+            console.error("내 정보 오류:", error);
+        })
+        .then(function () {
 
-    // 댓글 알림을 눌러 들어왔으면 그 글을 맨 위에 댓글을 연 채로 보여 준다 (/feeds?feedId=)
-    const noticeFeedId = new URLSearchParams(location.search).get("feedId");
+            loadFeeds();
+            onScrollToBottom(loadFeeds);
 
-    if (noticeFeedId) {
-        openNoticeFeed(noticeFeedId);
-    }
+            // 댓글 알림을 눌러 들어왔으면 그 글을 맨 위에 댓글을 연 채로 보여 준다 (/feeds?feedId=)
+            const noticeFeedId = new URLSearchParams(location.search).get("feedId");
+
+            if (noticeFeedId) {
+                openNoticeFeed(noticeFeedId);
+            }
+        });
 
     document.getElementById("feedSubmitBtn")
         .addEventListener("click", function () {
@@ -59,42 +63,30 @@ document.addEventListener("DOMContentLoaded", function () {
    목록
    ========================================================= */
 
-function loadFeeds() {
+const loadFeeds = createPagedLoader({
 
-    if (loadingFeeds || !hasMoreFeeds) {
-        return;
-    }
+    name: "피드",
 
-    loadingFeeds = true;
+    fetchPage: function (page) {
+        return fetchJson("/api/feeds?page=" + page);
+    },
 
-    fetchJson("/api/feeds?page=" + (feedPage + 1))
-        .then(function (data) {
+    render: function (data) {
 
-            const list = document.getElementById("feedList");
+        const list = document.getElementById("feedList");
 
-            data.items.forEach(function (feed) {
+        data.items.forEach(function (feed) {
 
-                if (!findFeedCard(feed.id)) {
-                    list.appendChild(createFeedCard(feed));
-                }
-            });
-
-            feedPage = data.page;
-            hasMoreFeeds = data.hasNext;
-
-            if (data.totalCount === 0) {
-                list.textContent = "아직 올라온 글이 없습니다.";
+            if (!findFeedCard(feed.id)) {
+                list.appendChild(createFeedCard(feed));
             }
-        })
-        .catch(function (error) {
-
-            console.error("피드 조회 오류:", error);
-        })
-        .finally(function () {
-
-            loadingFeeds = false;
         });
-}
+
+        if (data.totalCount === 0) {
+            list.textContent = "아직 올라온 글이 없습니다.";
+        }
+    }
+});
 
 
 /*
@@ -139,21 +131,6 @@ function openNoticeFeed(feedId) {
 }
 
 
-/* 화면 아래에 가까워지면 다음 페이지 */
-function initFeedScroll() {
-
-    window.addEventListener("scroll", function () {
-
-        const bottom =
-            window.innerHeight + window.scrollY >= document.body.offsetHeight - 100;
-
-        if (bottom) {
-            loadFeeds();
-        }
-    });
-}
-
-
 function findFeedCard(feedId) {
 
     return document.querySelector('.feed-card[data-feed-id="' + feedId + '"]');
@@ -170,38 +147,14 @@ function createFeed() {
     const category = document.getElementById("feedCategory");
     const content = document.getElementById("feedContent");
 
-    // photoUpload.js가 넣어 둔 임시 파일명 (사진을 안 올렸으면 없음)
-    const tempInput =
-        document.querySelector('#tempPhotoList input[name="tempFileNames"]');
-
     const button = document.getElementById("feedSubmitBtn");
     button.disabled = true;
 
-    fetch(contextPath + "/api/feeds", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            title: title.value,
-            category: category.value,
-            content: content.value,
-            tempFileName: tempInput ? tempInput.value : null
-        })
-    })
-    .then(function (response) {
-
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                if (!response.ok) {
-                    throw new Error(data.message || "글을 올리지 못했습니다.");
-                }
-                return data;
-            });
+    sendJson("POST", "/api/feeds", {
+        title: title.value,
+        category: category.value,
+        content: content.value,
+        tempFileName: getTempFileName()
     })
     .then(function (feed) {
 
@@ -225,6 +178,16 @@ function createFeed() {
 
         button.disabled = false;
     });
+}
+
+
+/* photoUpload.js가 넣어 둔 임시 파일명 (사진을 안 올렸으면 null) */
+function getTempFileName() {
+
+    const tempInput =
+        document.querySelector('#tempPhotoList input[name="tempFileNames"]');
+
+    return tempInput ? tempInput.value : null;
 }
 
 
@@ -256,39 +219,16 @@ function startEditFeed(feed) {
 
 function updateFeed() {
 
-    const tempInput =
-        document.querySelector('#tempPhotoList input[name="tempFileNames"]');
-
     const feedId = editingFeedId;
     const button = document.getElementById("feedSubmitBtn");
     button.disabled = true;
 
-    fetch(contextPath + "/api/feeds/" + feedId, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            title: document.getElementById("feedTitle").value,
-            category: document.getElementById("feedCategory").value,
-            content: document.getElementById("feedContent").value,
-            tempFileName: tempInput ? tempInput.value : null,
-            removeImage: document.getElementById("removeImage").checked
-        })
-    })
-    .then(function (response) {
-
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                if (!response.ok) {
-                    throw new Error(data.message || "글을 고치지 못했습니다.");
-                }
-                return data;
-            });
+    sendJson("PUT", "/api/feeds/" + feedId, {
+        title: document.getElementById("feedTitle").value,
+        category: document.getElementById("feedCategory").value,
+        content: document.getElementById("feedContent").value,
+        tempFileName: getTempFileName(),
+        removeImage: document.getElementById("removeImage").checked
     })
     .then(function (feed) {
 
@@ -461,6 +401,9 @@ function setLikeButton(button, feed) {
 
     button.textContent = (feed.liked ? "♥ " : "♡ ") + feed.likeCount;
     button.classList.toggle("liked", feed.liked);
+
+    // 다음에 누르면 취소할지 누를지 (toggleLike)
+    button.dataset.liked = feed.liked;
 }
 
 
@@ -468,16 +411,12 @@ function setLikeButton(button, feed) {
    좋아요 / 삭제
    ========================================================= */
 
+/* 눌려 있으면 DELETE(취소), 아니면 PUT(좋아요) */
 function toggleLike(feedId, button) {
 
-    fetch(contextPath + "/api/feeds/" + feedId + "/like", { method: "POST" })
-        .then(function (response) {
+    const method = (button.dataset.liked === "true") ? "DELETE" : "PUT";
 
-            if (!response.ok) {
-                throw new Error("좋아요 처리에 실패했습니다.");
-            }
-            return response.json();
-        })
+    sendJson(method, "/api/feeds/" + feedId + "/like")
         .then(function (feed) {
 
             setLikeButton(button, feed);
@@ -500,14 +439,10 @@ function deleteFeed(feedId, card, byAdmin) {
         return;
     }
 
-    fetch(contextPath + "/api/feeds/" + feedId, { method: "DELETE" })
-        .then(function (response) {
+    sendJson("DELETE", "/api/feeds/" + feedId)
+        .then(function () {
 
-            if (response.status === 204) {
-                card.remove();
-                return;
-            }
-            throw new Error("삭제하지 못했습니다.");
+            card.remove();
         })
         .catch(function (error) {
 
@@ -592,19 +527,27 @@ function renderComments(comments, feedId, list, card) {
 
     list.textContent = "";
 
-    if (comments.length === 0) {
-        list.textContent = "첫 댓글을 남겨보세요.";
-    }
-
     comments.forEach(function (comment) {
         list.appendChild(createCommentItem(comment, feedId, list, card));
     });
 
-    // 댓글 버튼의 숫자도 맞춰 준다
+    updateCommentCount(list, card);
+}
+
+
+/* 댓글 버튼의 숫자 / 빈 목록 안내를 지금 보이는 댓글 수에 맞춘다 */
+function updateCommentCount(list, card) {
+
+    const count = list.querySelectorAll(".comment-item").length;
+
+    if (count === 0) {
+        list.textContent = "첫 댓글을 남겨보세요.";
+    }
+
     const commentButton = card.querySelector(".feed-comment-btn");
 
     if (commentButton) {
-        commentButton.textContent = "댓글 " + comments.length;
+        commentButton.textContent = "댓글 " + count;
     }
 }
 
@@ -657,7 +600,7 @@ function createCommentItem(comment, feedId, list, card) {
                 return;
             }
 
-            deleteComment(comment.id, feedId, list, card);
+            deleteComment(comment.id, item, list, card);
         });
 
         item.appendChild(deleteButton);
@@ -700,7 +643,7 @@ function startEditComment(comment, item, feedId, list, card) {
     input.focus();
 
     saveButton.addEventListener("click", function () {
-        updateComment(comment.id, input.value, feedId, list, card);
+        updateComment(comment.id, input.value, item, feedId, list, card);
     });
 
     cancelButton.addEventListener("click", function () {
@@ -713,42 +656,23 @@ function startEditComment(comment, item, feedId, list, card) {
         // 한글 조합 중 Enter는 무시
         if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
-            updateComment(comment.id, input.value, feedId, list, card);
+            updateComment(comment.id, input.value, item, feedId, list, card);
         }
     });
 }
 
 
-function updateComment(commentId, content, feedId, list, card) {
+/* PUT → 수정한 댓글 하나로 그 줄만 바꾼다 */
+function updateComment(commentId, content, item, feedId, list, card) {
 
     if (content.trim() === "") {
         return;
     }
 
-    fetch(contextPath + "/api/feeds/comments/" + commentId, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ content: content })
-    })
-    .then(function (response) {
+    sendJson("PUT", "/api/feeds/comments/" + commentId, { content: content })
+    .then(function (comment) {
 
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                if (!response.ok) {
-                    throw new Error(data.message || "댓글을 고치지 못했습니다.");
-                }
-                return data;
-            });
-    })
-    .then(function (comments) {
-
-        renderComments(comments, feedId, list, card);
+        item.replaceWith(createCommentItem(comment, feedId, list, card));
     })
     .catch(function (error) {
 
@@ -758,6 +682,7 @@ function updateComment(commentId, content, feedId, list, card) {
 }
 
 
+/* POST → 201 방금 쓴 댓글 하나를 목록 끝에 붙인다 */
 function addComment(feedId, input, list, card) {
 
     const content = input.value.trim();
@@ -766,31 +691,18 @@ function addComment(feedId, input, list, card) {
         return;
     }
 
-    fetch(contextPath + "/api/feeds/" + feedId + "/comments", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ content: content })
-    })
-    .then(function (response) {
-
-        return response.json()
-            .catch(function () {
-                return {};
-            })
-            .then(function (data) {
-
-                if (!response.ok) {
-                    throw new Error(data.message || "댓글을 쓰지 못했습니다.");
-                }
-                return data;
-            });
-    })
-    .then(function (comments) {
+    sendJson("POST", "/api/feeds/" + feedId + "/comments", { content: content })
+    .then(function (comment) {
 
         input.value = "";
-        renderComments(comments, feedId, list, card);
+
+        // 첫 댓글이면 "첫 댓글을 남겨보세요." 안내를 지운다
+        if (!list.querySelector(".comment-item")) {
+            list.textContent = "";
+        }
+
+        list.appendChild(createCommentItem(comment, feedId, list, card));
+        updateCommentCount(list, card);
     })
     .catch(function (error) {
 
@@ -800,16 +712,14 @@ function addComment(feedId, input, list, card) {
 }
 
 
-function deleteComment(commentId, feedId, list, card) {
+/* DELETE → 204 그 줄만 지운다 */
+function deleteComment(commentId, item, list, card) {
 
-    fetch(contextPath + "/api/feeds/comments/" + commentId, { method: "DELETE" })
-        .then(function (response) {
+    sendJson("DELETE", "/api/feeds/comments/" + commentId)
+        .then(function () {
 
-            if (response.status === 204) {
-                loadComments(feedId, list, card);
-                return;
-            }
-            throw new Error("댓글을 지우지 못했습니다.");
+            item.remove();
+            updateCommentCount(list, card);
         })
         .catch(function (error) {
 
@@ -846,15 +756,7 @@ document.addEventListener("click", function (event) {
 
     button.disabled = true;
 
-    fetch(contextPath + "/api/admin/rewards/weekly-feed?week=" + week, { method: "POST" })
-        .then(function (response) {
-
-            if (!response.ok) {
-                throw new Error("보상 실행 실패: " + response.status);
-            }
-
-            return response.json();
-        })
+    sendJson("POST", "/api/admin/rewards/weekly-feed?week=" + week)
         .then(function (result) {
 
             if (result.winners.length === 0) {

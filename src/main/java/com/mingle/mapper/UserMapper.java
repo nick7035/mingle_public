@@ -1,12 +1,12 @@
 package com.mingle.mapper;
 
-import java.util.Date;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
 import com.mingle.dto.UserResponse;
 import com.mingle.vo.InterestVO;
+import com.mingle.vo.RecommendCandidateVO;
 import com.mingle.vo.UserPhotoVO;
 import com.mingle.vo.UserProfileVO;
 import com.mingle.vo.UserVO;
@@ -16,7 +16,7 @@ public interface UserMapper {
 	// 이메일로 회원 조회 (로그인, 없으면 null / 상태 확인은 security.CustomUserDetailService)
 	UserVO selectUserByEmail(String email);
 
-	// 카카오 회원번호로 회원 조회 (카카오 로그인, 없으면 null)
+	// 카카오 회원 번호로 조회 (카카오 로그인, 없으면 null)
 	UserVO selectUserByKakaoId(String kakaoId);
 
 	// 회원 계정 조회 (프로필 수정 화면의 이메일 / 휴대폰)
@@ -28,8 +28,10 @@ public interface UserMapper {
 	// 마지막 로그인 일시 갱신 (로그인 성공 시)
 	int updateLastLoginAt(int userId);
 
-	// 추천 회원 목록 (나에게 슈퍼 좋아요 보낸 회원 먼저)
-	List<UserResponse> selectRecommendedUsers(int userId);
+	// 추천 후보 limit명 + 순위에 쓸 값 (순위는 service.RecommendScorer)
+	List<RecommendCandidateVO> selectRecommendCandidates(
+			@Param("userId") int userId,
+			@Param("limit") int limit);
 
 	// 회원 한 명 (ACTIVE 회원만, 없으면 null)
 	UserResponse selectUser(int userId);
@@ -73,20 +75,7 @@ public interface UserMapper {
 	int insertAuth(@Param("userId") int userId, @Param("role") String role);
 
 	// 프로필 INSERT (닉네임 / 생년월일 / 성별 / 지역은 필수, 나머지는 선택)
-	int insertProfile(
-			@Param("userId") int userId,
-			@Param("nickname") String nickname,
-			@Param("birthDate") Date birthDate,
-			@Param("gender") String gender,
-			@Param("region") String region,
-			@Param("job") String job,
-			@Param("height") Integer height,
-			@Param("education") String education,
-			@Param("smokeStatus") String smokeStatus,
-			@Param("drinkStatus") String drinkStatus,
-			@Param("religion") String religion,
-			@Param("mbti") String mbti,
-			@Param("idealType") String idealType);
+	int insertProfile(UserProfileVO profile);
 
 
 	/* ================= 내 프로필 ================= */
@@ -95,18 +84,7 @@ public interface UserMapper {
 	UserProfileVO selectProfile(int userId);
 
 	// 프로필 수정 (생년월일 / 성별은 바꾸지 않는다)
-	int updateProfile(
-			@Param("userId") int userId,
-			@Param("nickname") String nickname,
-			@Param("region") String region,
-			@Param("job") String job,
-			@Param("height") Integer height,
-			@Param("education") String education,
-			@Param("smokeStatus") String smokeStatus,
-			@Param("drinkStatus") String drinkStatus,
-			@Param("religion") String religion,
-			@Param("mbti") String mbti,
-			@Param("idealType") String idealType);
+	int updateProfile(UserProfileVO profile);
 
 	// 휴대폰 번호 수정 (비밀번호 찾기에 쓰이므로 계정 쪽에 있다)
 	int updatePhone(@Param("userId") int userId, @Param("phone") String phone);
@@ -116,12 +94,6 @@ public interface UserMapper {
 
 	// 관심사 선택지 (가입 / 수정 화면 체크박스)
 	List<InterestVO> selectInterests();
-
-	// 이름으로 관심사 조회 (직접입력한 관심사가 이미 있는 후보인지 확인, 없으면 null)
-	Integer selectInterestIdByName(String name);
-
-	// 새 관심사 INSERT (직접입력, selectKey로 id가 채워짐)
-	int insertInterest(InterestVO interest);
 
 	// 내가 고른 관심사 ID
 	List<Integer> selectUserInterestIds(int userId);
@@ -173,8 +145,28 @@ public interface UserMapper {
 			@Param("email") String email,
 			@Param("nickname") String nickname);
 
-	// 비밀번호 변경 (임시 비밀번호 발급)
+	// 비밀번호 변경 (임시 비밀번호 발급 / 내 계정에서 변경)
 	int updatePassword(
 			@Param("userId") int userId,
 			@Param("passwordHash") String passwordHash);
+
+
+	/* ================= 계정 상태 ================= */
+
+	// 상태 변경 (WITHDRAWN이면 탈퇴 시각을 기록하고, 그 밖의 상태면 지운다)
+	int updateAccountStatus(
+			@Param("userId") int userId,
+			@Param("status") String status);
+
+	// days일 넘게 접속하지 않은 ACTIVE 회원을 휴면으로 (바뀐 수)
+	int updateDormantAccounts(@Param("days") int days);
+
+	// 탈퇴 후 days일이 지났는데 아직 이메일을 가리지 않은 회원 ID
+	List<Integer> selectExpiredWithdrawnUserIds(@Param("days") int days);
+
+	// 탈퇴 계정의 이메일 / 카카오 ID / 휴대폰을 가린다 (같은 이메일 / 카카오 계정으로 재가입 가능)
+	int updateMaskedAccount(@Param("userId") int userId);
+
+	// 탈퇴 계정의 닉네임을 "탈퇴회원{ID}"로 바꾼다 (닉네임 재사용 가능, 채팅 목록 등에는 이 이름으로 보인다)
+	int updateMaskedNickname(@Param("userId") int userId);
 }

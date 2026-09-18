@@ -4,10 +4,9 @@
    GET /api/notifications?lastId= → 안 읽은 알림 (최근 순, 서버가 정한 개수씩)
    아래로 스크롤하면 마지막으로 받은 id보다 오래된 것을 이어서 받는다.
 
-   화면에 보여 준 운영 알림 / 피드 댓글 / 피드 좋아요(SYSTEM / FEED / FEED_LIKE)는 바로 읽음 처리한다.
-   → 다음에 알림함을 열면 목록에서 빠진다.
-   좋아요 / 매칭 / 채팅은 각자 보는 곳에서 읽음 처리한다.
-   (좋아요 = 채팅 목록을 열 때, 매칭 / 채팅 = 그 채팅방을 열 때)
+   알림은 눌렀을 때만 읽음 처리한다 (PUT /api/notifications/{id}/read).
+   → 갈 곳이 있으면 그 화면으로, 없으면(운영 알림) 목록에서 바로 뺀다.
+   알림함을 거치지 않고 채팅방 / 채팅 목록 / 피드 글을 직접 열어도 그 화면이 읽음 처리한다.
    ========================================================= */
 
 const NOTIFICATION_ICONS = {
@@ -15,12 +14,8 @@ const NOTIFICATION_ICONS = {
     LIKE: "♥",
     FEED: "📝",
     FEED_LIKE: "❤",
-    MATCH: "💬",
-    CHAT: "✉"
+    MATCH: "💬"
 };
-
-// 알림함에서 바로 읽음 처리하는 종류 (서버 updateNotificationsRead와 같은 값)
-const READ_ON_VIEW_TYPES = ["SYSTEM", "FEED", "FEED_LIKE"];
 
 // 마지막으로 받은 알림 id (0이면 아직 못 받음)
 let lastNotificationId = 0;
@@ -38,7 +33,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     loadNotifications();
-    initNotificationScroll();
+    onScrollToBottom(loadNotifications);
 });
 
 
@@ -74,7 +69,6 @@ function loadNotifications() {
                 list.textContent = "새 알림이 없습니다.";
             }
 
-            readViewedNotifications(notifications);
         })
         .catch(function (error) {
 
@@ -84,21 +78,6 @@ function loadNotifications() {
 
             loadingNotifications = false;
         });
-}
-
-
-/* 화면 아래에 가까워지면 다음 페이지 */
-function initNotificationScroll() {
-
-    window.addEventListener("scroll", function () {
-
-        const bottom =
-            window.innerHeight + window.scrollY >= document.body.offsetHeight - 100;
-
-        if (bottom) {
-            loadNotifications();
-        }
-    });
 }
 
 
@@ -139,35 +118,34 @@ function createNotificationItem(notification) {
     item.appendChild(icon);
     item.appendChild(body);
 
-    const link =
-        getNotificationLink(notification);
+    item.classList.add("clickable");
 
-    if (link) {
-
-        item.classList.add("clickable");
-
-        item.addEventListener("click", function () {
-            location.href = link;
-        });
-    }
+    item.addEventListener("click", function () {
+        openNotification(notification, item);
+    });
 
     return item;
 }
 
 
-/* 눌렀을 때 갈 곳 (MATCH / CHAT은 채팅방, LIKE는 받은 좋아요가 있는 채팅 목록, FEED / FEED_LIKE는 그 글, SYSTEM은 없음) */
+/* 눌렀을 때 갈 곳 (MATCH는 채팅방, LIKE는 받은 좋아요가 있는 채팅 목록, FEED / FEED_LIKE는 그 글, SYSTEM은 없음) */
 function getNotificationLink(notification) {
 
-    if ((notification.type === "MATCH" || notification.type === "CHAT") && notification.targetId) {
-        return contextPath + "/chat/room?matchId=" + notification.targetId;
+    if (notification.type === "MATCH" && notification.targetId) {
+        return chatRoomUrl(notification.targetId);
     }
 
     if (notification.type === "LIKE") {
-        return contextPath + "/chat/list";
+        return chatListUrl();
     }
 
     if ((notification.type === "FEED" || notification.type === "FEED_LIKE") && notification.targetId) {
-        return contextPath + "/feeds?feedId=" + notification.targetId;
+        return feedUrl(notification.targetId);
+    }
+
+    // 운영 알림 중 고객 문의 답변 (targetId = 문의 번호)
+    if (notification.type === "SYSTEM" && notification.targetId) {
+        return contextPath + "/support";
     }
 
     return null;
@@ -175,30 +153,37 @@ function getNotificationLink(notification) {
 
 
 /* =========================================================
-   보여 준 알림 읽음 PUT /api/notifications/read { ids }
+   알림 누름 → 읽음 처리 후 이동
+   PUT /api/notifications/{id}/read
+   읽음 처리가 실패해도 이동은 한다 (알림은 다음에 다시 보인다)
    ========================================================= */
 
-function readViewedNotifications(notifications) {
+function openNotification(notification, item) {
 
-    const ids = notifications
-        .filter(function (notification) {
-            return READ_ON_VIEW_TYPES.indexOf(notification.type) >= 0;
-        })
-        .map(function (notification) {
-            return notification.id;
-        });
+    const link =
+        getNotificationLink(notification);
 
-    if (ids.length === 0) {
-        return;
-    }
-
-    sendJson("PUT", "/api/notifications/read", { ids: ids })
-        .then(function () {
-
-            loadNotificationSummary();
-        })
+    sendJson("PUT", "/api/notifications/" + notification.id + "/read")
         .catch(function (error) {
 
             console.error("알림 읽음 처리 오류:", error);
+        })
+        .then(function () {
+
+            if (link) {
+                location.href = link;
+                return;
+            }
+
+            // 갈 곳이 없는 알림(운영 알림)은 목록에서 빼고 표시만 갱신한다
+            item.remove();
+
+            const list = document.getElementById("notificationList");
+
+            if (!list.querySelector(".notification-item")) {
+                list.textContent = "새 알림이 없습니다.";
+            }
+
+            loadNotificationSummary();
         });
 }

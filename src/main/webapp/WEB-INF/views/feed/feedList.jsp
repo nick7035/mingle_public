@@ -16,19 +16,23 @@
     <header class="feed-header">
         <button type="button" onclick="goUserList()">←</button>
         <h2>피드</h2>
-        <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chat/list">채팅<span class="chat-dot" hidden></span></a>
-        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+        <!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
+        <nav class="header-nav">
+            <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
+            <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+            <a class="logout-link logout-action" href="#">로그아웃</a>
+        </nav>
     </header>
 
 
-    <!-- ================= 관리자: 주간 인기 보상 수동 실행 (관리자에게만 보인다) ================= -->
-    <% if (request.isUserInRole("ADMIN")) { %>
-    <section class="admin-reward-bar">
+    <!-- ================= 관리자: 주간 인기 보상 수동 실행 (GET /api/auth/me의 admin이면 보인다) ================= -->
+    <section class="admin-reward-bar admin-only" hidden>
         <span>주간 인기 보상</span>
         <button type="button" class="admin-reward-btn" data-week="last">지난주 지급</button>
         <button type="button" class="admin-reward-btn" data-week="current">이번 주(테스트) 지급</button>
     </section>
-    <% } %>
 
 
     <!-- ================= 글쓰기 ================= -->
@@ -83,8 +87,8 @@
     // 피드는 사진 1장만
     const photoLimit = 1;
 
-    // 관리자면 남의 글·댓글에도 삭제 버튼을 보여 준다 (실제 권한 확인은 서버가 한다)
-    const isAdmin = ${pageContext.request.isUserInRole('ADMIN')};
+    // 관리자면 남의 글·댓글에도 삭제 버튼을 보여 준다 (feed.js가 GET /api/auth/me로 채운다, 실제 권한 확인은 서버가 한다)
+    let isAdmin = false;
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>

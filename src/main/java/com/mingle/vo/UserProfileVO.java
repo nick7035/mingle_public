@@ -20,14 +20,14 @@ public class UserProfileVO {
     private Date birthDate;
     private String gender;
     private String region;
-    private String job;
-    private Integer height;   // 입력하지 않으면 null
 
-    /* 선택 항목, 입력하지 않으면 null */
-    private String education;
-    private String mbti;
+    /* 선택 항목 (입력하지 않으면 null) */
+    private String job;
+    private Integer height;
     private String smokeStatus;   // NON_SMOKER / SOMETIMES / SMOKER
     private String drinkStatus;   // NEVER / SOMETIMES / OFTEN
     private String religion;
-    private String idealType;
+    private String mbti;
+    private String education;
+    private String idealType;     // 한 줄 소개 / 이상형 (추천 카드의 소개글)
 }

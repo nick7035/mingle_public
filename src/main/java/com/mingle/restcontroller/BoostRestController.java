@@ -1,12 +1,7 @@
 package com.mingle.restcontroller;
 
-import java.util.Collections;
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +13,7 @@ import com.mingle.service.BoostService;
 
 /**
  * 부스트
- * 403(구독 필요)은 controller.advice.SubscriptionExceptionHandler가 응답한다.
+ * 실패 응답(400 / 403 / 409 / 429)은 controller.advice.ApiExceptionHandler · RestExceptionHandler가 만든다.
  */
 @RestController
 @RequestMapping("/api/boosts")
@@ -43,13 +38,5 @@ public class BoostRestController {
             @LoginUserId int userId) {
 
         return ResponseEntity.ok(boostService.startBoost(userId));
-    }
-
-
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<Map<String, String>> handleBoostUnavailable(IllegalStateException e) {
-
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Collections.singletonMap("message", e.getMessage()));
     }
 }

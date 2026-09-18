@@ -22,7 +22,7 @@
 	
 		<!-- log4jdbc --> 
 		<property name="driverClassName" value="net.sf.log4jdbc.sql.jdbcapi.DriverSpy"></property>
-		<property name="jdbcUrl" value="jdbc:log4jdbc:oracle:thin:@localhost:1521:XE"></property>
+		<property name="jdbcUrl" value="jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE"></property>
 		<property name="username" value="mingle"></property>
 		<property name="password" value="1234"></property>
 	</bean>

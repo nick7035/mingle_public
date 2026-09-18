@@ -14,8 +14,8 @@ import com.mingle.dto.NotificationSummary;
  * - 매칭    : 양쪽 모두 "OO님과 매칭되었어요". 채팅방을 열기 전까지 새로운 매칭에 빨간 점.
  * - 댓글    : 내 글에 남이 댓글을 달면 "OO님이 댓글을 남겼어요: 내용". 글을 열면 읽음.
  * - 피드 좋아요 : "OO님 외 N명이 회원님의 글을 좋아해요". 글을 열면 읽음.
- * - 채팅    : "OO님이 새 메시지를 보냈어요." (내용은 보여 주지 않음). 그 채팅방을 보고 있으면 토스트를 띄우지 않는다.
- *            목록에는 숫자 대신 빨간 점 + 굵은 글씨, 상대가 마지막으로 보냈으면 "내 차례".
+ * - 채팅    : "OO님이 새 메시지를 보냈어요." 토스트만 (알림함에는 저장하지 않음, ChatMessageServiceImpl이 보낸다)
+ *            목록에는 숫자 대신 빨간 점 + 굵은 글씨.
  * - 채팅 아이콘 : 위 셋 중 하나라도 있으면 숫자 없이 빨간 점
  * - 알림함 🔔  : 운영 알림(SYSTEM) + 피드 댓글(FEED) + 피드 좋아요(FEED_LIKE)만 숫자 배지
  */
@@ -32,13 +32,6 @@ public interface NotificationService {
      * message : 플래티넘의 매칭 전 메시지 (없으면 null, 받은 좋아요 카드에 보인다)
      */
     void notifyLike(int userId, int targetId, boolean superLike, String message);
-
-    /**
-     * 채팅 알림 저장 (토스트는 호출한 쪽이 커밋 후 보낸다)
-     * 같은 채팅방의 안 읽은 채팅 알림은 지우고 최신 한 줄만 남긴다.
-     * notification.targetId = matchId
-     */
-    void saveChatNotification(int receiverId, NotificationMessage notification);
 
     /**
      * 내 피드 글에 새 댓글 → 글쓴이에게 알림함 저장 + 커밋 후 토스트
@@ -68,13 +61,13 @@ public interface NotificationService {
      */
     List<NotificationResponse> getUnreadNotifications(int userId, int lastId);
 
-    /** 알림함에서 보여 준 알림 읽음 (운영 알림 / 피드 댓글 / 피드 좋아요만, 나머지는 각자 보는 곳에서) */
-    void readNotifications(int userId, List<Integer> ids);
+    /** 알림함에서 누른 알림 읽음 (종류 무관, 내 알림만) */
+    void readNotification(int userId, int notificationId);
 
     /** 받은 좋아요 목록을 봤을 때 - 좋아요 알림 읽음 */
     void readLikeNotifications(int userId);
 
-    /** 채팅방을 열었을 때 - 그 방의 매칭 / 채팅 알림 읽음 */
+    /** 채팅방을 열었을 때 - 그 방의 매칭 알림 읽음 */
     void readMatchNotifications(int userId, int matchId);
 
     /** 피드 글을 열었을 때 - 그 글의 댓글 / 좋아요 알림 읽음 */

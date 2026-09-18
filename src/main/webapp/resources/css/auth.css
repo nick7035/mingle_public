@@ -178,3 +178,149 @@ button:hover {
 .auth-links a:hover {
     color: #ff4f81;
 }
+
+
+textarea {
+    width: 100%;
+
+    padding: 12px;
+    margin-bottom: 15px;
+
+    border: 1px solid #ddd;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+
+    resize: vertical;
+}
+
+textarea:focus {
+    outline: none;
+    border-color: #ff4f81;
+}
+
+
+/* =========================================================
+   닉네임 + 중복 확인 버튼
+   ========================================================= */
+
+.inline-field {
+    display: flex;
+    gap: 8px;
+}
+
+.inline-field input {
+    flex: 1;
+}
+
+.inline-field button {
+    width: auto;
+    height: 44px;
+
+    margin-top: 0;
+    padding: 0 12px;
+
+    white-space: nowrap;
+}
+
+.field-result {
+    margin: -8px 0 12px;
+
+    font-size: 12px;
+    color: #888;
+}
+
+.field-result.ok {
+    color: #2f855a;
+}
+
+.field-result.fail {
+    color: #d32f52;
+}
+
+
+/* =========================================================
+   버튼 종류
+   ========================================================= */
+
+.secondary-btn {
+    background: #fff;
+    color: #ff4f81;
+
+    border: 1px solid #ff4f81;
+}
+
+.secondary-btn:hover {
+    background: #fff0f5;
+}
+
+.danger-btn {
+    background: #fff;
+    color: #d32f52;
+
+    border: 1px solid #f3b4c1;
+}
+
+.danger-btn:hover {
+    background: #ffeef1;
+}
+
+
+/* 카카오 로그인 (카카오 디자인 가이드 색상) */
+.kakao-btn {
+    display: block;
+
+    padding: 12px;
+
+    border-radius: 8px;
+
+    background: #fee500;
+    color: #191919;
+
+    font-size: 15px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.kakao-btn:hover {
+    background: #f5dc00;
+}
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 20px 0 15px;
+
+    color: #bbb;
+    font-size: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+
+    border-top: 1px solid #eee;
+}
+
+
+/* =========================================================
+   내 프로필 > 계정 관리
+   ========================================================= */
+
+.account-section {
+    margin-top: 35px;
+    padding-top: 10px;
+
+    border-top: 8px solid #f7f7f7;
+}
+
+.account-section h3 {
+    margin: 20px 0 8px;
+
+    font-size: 14px;
+    color: #444;
+}

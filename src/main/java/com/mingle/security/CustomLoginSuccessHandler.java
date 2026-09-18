@@ -45,6 +45,6 @@ public class CustomLoginSuccessHandler implements AuthenticationSuccessHandler {
             log.info("로그인 성공 - userId: " + userId);
         }
 
-        response.sendRedirect(request.getContextPath() + "/users/list");
+        response.sendRedirect(request.getContextPath() + "/");
     }
 }

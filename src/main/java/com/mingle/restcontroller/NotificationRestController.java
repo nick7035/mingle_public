@@ -7,12 +7,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mingle.dto.NotificationReadRequest;
 import com.mingle.dto.NotificationResponse;
 import com.mingle.dto.NotificationSummary;
 import com.mingle.security.LoginUserId;
@@ -50,13 +48,13 @@ public class NotificationRestController {
     }
 
 
-    // 알림함에서 보여 준 알림 읽음 { ids } (운영 알림 / 피드 댓글 / 피드 좋아요만)
-    @PutMapping("/read")
-    public ResponseEntity<Void> readNotifications(
-            @RequestBody NotificationReadRequest request,
+    // 알림함에서 누른 알림 읽음 (종류 무관, 내 알림만)
+    @PutMapping("/{notificationId:\\d+}/read")
+    public ResponseEntity<Void> readNotification(
+            @PathVariable int notificationId,
             @LoginUserId int userId) {
 
-        notificationService.readNotifications(userId, request.getIds());
+        notificationService.readNotification(userId, notificationId);
 
         return ResponseEntity.noContent().build();
     }

@@ -13,8 +13,18 @@
 <div class="sent-likes-container">
 
     <header class="sent-likes-header">
-        <button type="button" onclick="location.href='${pageContext.request.contextPath}/chat/list'">←</button>
+        <button type="button" onclick="location.href='${pageContext.request.contextPath}/chats'">←</button>
         <h2>보낸 좋아요</h2>
+
+        <!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
+        <nav class="header-nav">
+            <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
+            <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
+            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
+            <a class="logout-link logout-action" href="#">로그아웃</a>
+        </nav>
     </header>
 
     <p class="sent-likes-guide">최근 7일 동안 좋아요를 보냈고 아직 매칭되지 않은 회원이에요.</p>
