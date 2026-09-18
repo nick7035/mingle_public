@@ -205,30 +205,31 @@
     </insert>
 
 
-    <!-- 관심사 선택지 (가입 화면 체크박스) -->
+    <!-- 관심사 선택지 (가입 화면 체크박스). 직접 입력으로 새로 생긴 것(is_custom=1)은 목록에 계속 쌓이지 않게 뺀다 -->
     <select id="selectInterests" resultType="com.mingle.vo.InterestVO">
-        SELECT id, name
+        SELECT id, name, is_custom AS isCustom
         FROM mingle_interests
+        WHERE is_custom = 0
         ORDER BY id
     </select>
 
 
-    <!-- 직접 입력한 관심사가 이미 있는 이름인지 확인 (대소문자 구분 없이, 없으면 null) -->
+    <!-- 직접 입력한 관심사가 이미 있는 이름인지 확인 (목록에 있는 것 / 다른 회원이 이미 만든 것 모두, 대소문자 구분 없이, 없으면 null) -->
     <select id="selectInterestByName" parameterType="string" resultType="com.mingle.vo.InterestVO">
-        SELECT id, name
+        SELECT id, name, is_custom AS isCustom
         FROM mingle_interests
         WHERE UPPER(name) = UPPER(#{name})
     </select>
 
 
-    <!-- 목록에 없는 관심사를 새로 등록 (다른 회원이 같은 이름을 입력하면 selectInterestByName으로 재사용) -->
+    <!-- 목록에 없는 관심사를 새로 등록 (is_custom=1이라 목록에는 안 보이지만 이 회원의 프로필에는 연결된다) -->
     <insert id="insertInterest" parameterType="com.mingle.vo.InterestVO">
         <selectKey keyProperty="id" resultType="int" order="BEFORE">
             SELECT seq_mingle_interests.NEXTVAL FROM dual
         </selectKey>
 
-        INSERT INTO mingle_interests (id, name)
-        VALUES (#{id}, #{name})
+        INSERT INTO mingle_interests (id, name, is_custom)
+        VALUES (#{id}, #{name}, 1)
     </insert>
 
 
