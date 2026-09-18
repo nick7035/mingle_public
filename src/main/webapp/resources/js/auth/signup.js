@@ -25,8 +25,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function signup(form) {
 
+    const phoneField = form.elements["phone"];
+    if (phoneField && phoneField.dataset.verified !== "true") {
+        showFormResult("signupResult", "휴대폰 본인인증을 완료해 주세요.", false);
+        return;
+    }
+
     const minInterests = (typeof INTEREST_MIN_COUNT === "number") ? INTEREST_MIN_COUNT : 3;
-    const checkedInterests = form.querySelectorAll("input[name='interestIds']:checked").length;
+    const checkedInterests = form.querySelectorAll(
+        "input[name='interestIds']:checked, input[name='customInterestNames']:checked"
+    ).length;
 
     if (checkedInterests < minInterests) {
         showFormResult("signupResult", "관심사를 " + minInterests + "개 이상 선택해 주세요.", false);

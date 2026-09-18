@@ -25,11 +25,14 @@ import com.mingle.dto.LoginResponse;
 import com.mingle.dto.MeResponse;
 import com.mingle.dto.PasswordFindRequest;
 import com.mingle.dto.PasswordFindResponse;
+import com.mingle.dto.PhoneVerifyRequest;
+import com.mingle.dto.PhoneVerifyStartResponse;
 import com.mingle.dto.SignupRequest;
 import com.mingle.security.CustomUserDetailService;
 import com.mingle.security.LoginSessions;
 import com.mingle.security.LoginUser;
 import com.mingle.service.AuthService;
+import com.mingle.service.PhoneVerificationService;
 
 import lombok.extern.log4j.Log4j;
 
@@ -50,6 +53,9 @@ public class AuthRestController {
 
     @Autowired
     private CustomUserDetailService userDetailService;
+
+    @Autowired
+    private PhoneVerificationService phoneVerificationService;
 
     // 이메일 로그인 { email, password } → { userId, restored } (세션 로그인)
     // restored면 화면은 /profile(복구 안내), 아니면 /users/list로 이동
@@ -112,16 +118,26 @@ public class AuthRestController {
 
     // 회원가입 → 201 (화면은 /login?signup으로 이동)
     // 사진은 미리 /api/uploads/temp에 올리고 임시 파일명만 tempFileNames로 보낸다
-    // 잘못된 입력이나 중복이면 400 { message }
+    // 휴대폰 본인인증(POST /api/auth/phone/start, /confirm)을 먼저 마쳐야 한다
+    // 잘못된 입력, 인증 안 됨, 중복이면 400 { message }
     @PostMapping("/signup")
-    public ResponseEntity<Void> signup(@RequestBody SignupRequest request) {
+    public ResponseEntity<Void> signup(
+            @RequestBody SignupRequest request,
+            HttpServletRequest httpRequest) {
+
+        HttpSession session = httpRequest.getSession();
+
+        phoneVerificationService.requireVerified(request.getPhone(), session);
 
         authService.signup(request);
+
+        phoneVerificationService.consumeVerified(session);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     // 카카오 가입 (카카오 정보는 로그인 콜백에서 세션에 넣어 둔 것) → 201, 바로 로그인된다
+    // 마찬가지로 휴대폰 본인인증을 먼저 마쳐야 한다
     // 세션에 카카오 정보가 없거나 입력이 잘못되면 400 { message }
     @PostMapping("/signup/kakao")
     public ResponseEntity<Void> signupWithKakao(
@@ -131,14 +147,44 @@ public class AuthRestController {
 
         HttpSession session = httpRequest.getSession();
 
+        phoneVerificationService.requireVerified(request.getPhone(), session);
+
         int userId = authService.signupWithKakao(
                 (KakaoProfile) session.getAttribute(LoginSessions.KAKAO_PENDING_PROFILE), request);
+
+        phoneVerificationService.consumeVerified(session);
 
         session.removeAttribute(LoginSessions.KAKAO_PENDING_PROFILE);
 
         LoginSessions.completeLogin(httpRequest, httpResponse, userDetailService.loadUserById(userId), authService);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    // 휴대폰 본인인증 시작 { phone } → { code, targetNumber, expiresInSeconds }
+    // code를 화면에 보여 주면 사용자가 자기 휴대폰으로 그 문자를 targetNumber로 직접 보낸다 (옥토모 MO 방식)
+    @PostMapping("/phone/start")
+    public ResponseEntity<PhoneVerifyStartResponse> startPhoneVerify(
+            @RequestBody PhoneVerifyRequest request,
+            HttpServletRequest httpRequest) {
+
+        PhoneVerificationService.PendingVerification pending =
+                phoneVerificationService.start(request.getPhone(), httpRequest.getSession());
+
+        return ResponseEntity.ok(new PhoneVerifyStartResponse(
+                pending.getCode(), pending.getTargetNumber(), pending.getExpiresInSeconds()));
+    }
+
+    // 휴대폰 본인인증 확인 { phone } → 204 (옥토모에 문자 수신 여부를 조회한다)
+    // 아직 안 왔거나 시간이 지났으면 400 { message }
+    @PostMapping("/phone/confirm")
+    public ResponseEntity<Void> confirmPhoneVerify(
+            @RequestBody PhoneVerifyRequest request,
+            HttpServletRequest httpRequest) {
+
+        phoneVerificationService.confirm(request.getPhone(), httpRequest.getSession());
+
+        return ResponseEntity.noContent().build();
     }
 
     // 비밀번호 찾기 { email, nickname } → { tempPassword }

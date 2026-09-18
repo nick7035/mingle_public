@@ -95,6 +95,12 @@ public interface UserMapper {
 	// 관심사 선택지 (가입 / 수정 화면 체크박스)
 	List<InterestVO> selectInterests();
 
+	// 이름으로 관심사 찾기 (대소문자 구분 안 함, 직접 입력한 관심사가 이미 있는 이름인지 확인, 없으면 null)
+	InterestVO selectInterestByName(String name);
+
+	// 목록에 없는 관심사를 새로 등록 (selectKey로 interest.id가 채워짐)
+	int insertInterest(InterestVO interest);
+
 	// 내가 고른 관심사 ID
 	List<Integer> selectUserInterestIds(int userId);
 

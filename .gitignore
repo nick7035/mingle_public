@@ -1,5 +1,7 @@
 # 실제 키가 들어있는 설정 파일 (저장소에 올리지 않는다)
 src/main/resources/jwt.properties
 src/main/resources/kakao.properties
+src/main/resources/octomo.properties
 target/classes/jwt.properties
 target/classes/kakao.properties
+target/classes/octomo.properties

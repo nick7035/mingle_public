@@ -47,8 +47,8 @@
 	<!-- @Transactional 애노테이션 활성화 -->
 	<tx:annotation-driven transaction-manager="transactionManager"/>
 
-	<!-- 카카오 로그인 키 (service.KakaoApiClient의 ${kakao.*}) -->
-	<context:property-placeholder location="classpath:kakao.properties"/>
+	<!-- 카카오 로그인 키 (service.KakaoApiClient의 ${kakao.*}), 옥토모 문자 인증 키 (service.OctomoApiClient의 ${octomo.*}) -->
+	<context:property-placeholder location="classpath:kakao.properties,classpath:octomo.properties"/>
 	
 	<mybatis-spring:scan base-package="com.mingle.mapper"/>
 	<context:component-scan base-package="com.mingle.service"/>

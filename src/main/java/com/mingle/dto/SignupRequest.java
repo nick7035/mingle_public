@@ -40,6 +40,9 @@ public class SignupRequest implements ProfileOptionFields {
     /* 관심사 (mingle_interests의 ID, 체크박스로 고름) */
     private List<Integer> interestIds;
 
+    /* 목록에 없어서 직접 입력한 관심사 이름 (service.InterestService가 ID로 바꿔서 interestIds와 합친다) */
+    private List<String> customInterestNames;
+
     /* 새로 올린 사진의 임시 파일명 (temp 폴더에 올라와 있는 것) */
     private List<String> tempFileNames;
 

@@ -183,7 +183,7 @@
     const userId = Number('${sessionScope.userId}') || null;
 
     // 더 올릴 수 있는 장수 (profile.js가 등록된 사진 수를 보고 바꾼다, photoUpload.js가 읽음)
-    let photoLimit = 5;
+    let photoLimit = 3;
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>

@@ -49,7 +49,9 @@ button:disabled { opacity: 0.6; cursor: default; }
 .auth-links a:hover { color: #d4af37; }
 .auth-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: #4b5563; font-size: 11px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid #262638; }
-.inline-field { display: flex; gap: 8px; }
+/* input에는 margin-bottom을 0으로 둬서 버튼과 높이를 맞추고, 대신 행 전체에 margin-bottom을 줘서
+   바로 아래 오는 .field-result/.auth-guide의 음수 margin-top과 자연스럽게 겹치지 않게 한다 */
+.inline-field { display: flex; gap: 8px; margin-bottom: 14px; }
 .inline-field input { flex: 1; margin-bottom: 0; }
 .field-result { margin: -10px 0 14px; font-size: 11px; color: #6b7280; }
 .field-result.ok { color: #34d399; }
@@ -82,15 +84,6 @@ button:disabled { opacity: 0.6; cursor: default; }
         <h2>필수 정보</h2>
 
         <div class="field-grid">
-            <div class="field-full">
-                <label for="phone">전화번호 *</label>
-                <input type="text"
-                       id="phone"
-                       name="phone"
-                       placeholder="010-1234-5678"
-                       required>
-            </div>
-
             <div>
                 <label for="nickname">닉네임 *</label>
                 <div class="inline-field">
@@ -112,15 +105,7 @@ button:disabled { opacity: 0.6; cursor: default; }
                        required>
             </div>
 
-            <div>
-                <label for="gender">성별 *</label>
-                <select id="gender" name="gender" required>
-                    <option value="">선택해 주세요</option>
-                    <option value="MALE">남자</option>
-                    <option value="FEMALE">여자</option>
-                </select>
-            </div>
-            <div>
+            <div class="field-full">
                 <label for="region">거주 지역 *</label>
                 <input type="text"
                        id="region"
@@ -128,6 +113,8 @@ button:disabled { opacity: 0.6; cursor: default; }
                        placeholder="예: 서울 마포구"
                        required>
             </div>
+
+            <%@ include file="/WEB-INF/views/include/identityVerification.jsp" %>
         </div>
 
 
@@ -145,7 +132,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 
 
         <!-- ================= 프로필 사진 ================= -->
-        <h2>프로필 사진 (5장까지)</h2>
+        <h2>프로필 사진 (3장까지)</h2>
 
         <p class="auth-guide">
             첫 번째 사진이 대표 사진이 됩니다. 가입을 마쳐야 저장되고, 나중에 바꿀 수 있어요.
@@ -180,7 +167,7 @@ button:disabled { opacity: 0.6; cursor: default; }
     const contextPath = '${pageContext.request.contextPath}';
 
     // 가입 시 올릴 수 있는 장수
-    const photoLimit = 5;
+    const photoLimit = 3;
 
     // 관심사 최소 선택 개수 (service.InterestService.MIN_INTERESTS와 같아야 함)
     const INTEREST_MIN_COUNT = 3;
@@ -193,6 +180,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 <script src="${pageContext.request.contextPath}/resources/js/photoUpload.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/nicknameCheck.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/profileForm.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/auth/identityVerify.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/auth/signup.js"></script>
 
 </body>

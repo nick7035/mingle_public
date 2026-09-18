@@ -213,6 +213,25 @@
     </select>
 
 
+    <!-- 직접 입력한 관심사가 이미 있는 이름인지 확인 (대소문자 구분 없이, 없으면 null) -->
+    <select id="selectInterestByName" parameterType="string" resultType="com.mingle.vo.InterestVO">
+        SELECT id, name
+        FROM mingle_interests
+        WHERE UPPER(name) = UPPER(#{name})
+    </select>
+
+
+    <!-- 목록에 없는 관심사를 새로 등록 (다른 회원이 같은 이름을 입력하면 selectInterestByName으로 재사용) -->
+    <insert id="insertInterest" parameterType="com.mingle.vo.InterestVO">
+        <selectKey keyProperty="id" resultType="int" order="BEFORE">
+            SELECT seq_mingle_interests.NEXTVAL FROM dual
+        </selectKey>
+
+        INSERT INTO mingle_interests (id, name)
+        VALUES (#{id}, #{name})
+    </insert>
+
+
     <!--
         회원이 고른 관심사 INSERT (여러 건을 한 번에)
         오라클은 VALUES를 여러 줄 쓸 수 없어 SELECT ... FROM dual을 UNION ALL로 잇는다.

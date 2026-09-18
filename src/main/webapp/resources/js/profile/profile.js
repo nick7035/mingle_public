@@ -13,7 +13,7 @@
    폼 읽기 / 결과 문구는 profileForm.js
    ========================================================= */
 
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 3;
 
 const PHOTO_API = "/api/profile-photos";
 const PROFILE_API = "/api/profile";

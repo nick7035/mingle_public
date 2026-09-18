@@ -1,5 +1,9 @@
 package com.mingle.service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +46,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private ProfilePhotoService profilePhotoService;
+
+    @Autowired
+    private InterestService interestService;
 
     /** 복구 기간이 지난 탈퇴 계정 정리 (재가입) */
     @Autowired
@@ -123,7 +130,10 @@ public class AuthServiceImpl implements AuthService {
 
         ProfileValidator.birthDateAndGender(request.getBirthDate(), request.getGender());
         ProfileValidator.fillOptions(profile, request);
-        ProfileValidator.interests(request.getInterestIds());
+
+        // 목록에서 고른 것 + 직접 입력해서 새로 만들거나 재사용한 것을 합쳐서 최소 개수를 확인한다
+        List<Integer> interestIds = mergeInterestIds(request.getInterestIds(), request.getCustomInterestNames());
+        ProfileValidator.interests(interestIds);
 
         user.setPhone(ProfileValidator.phone(request.getPhone()));
 
@@ -139,7 +149,7 @@ public class AuthServiceImpl implements AuthService {
         profile.setUserId(user.getId());
         userMapper.insertProfile(profile);
 
-        userMapper.insertUserInterests(user.getId(), request.getInterestIds());
+        userMapper.insertUserInterests(user.getId(), interestIds);
 
         // temp에 올려 둔 사진을 profile 폴더로 옮기고 등록 (없으면 아무것도 하지 않음)
         profilePhotoService.addPhotos(user.getId(), request.getTempFileNames());
@@ -147,6 +157,19 @@ public class AuthServiceImpl implements AuthService {
         log.info("회원가입 - userId: " + user.getId() + (user.getKakaoId() == null ? "" : " (카카오)"));
 
         return user.getId();
+    }
+
+    /** 목록에서 고른 ID + 직접 입력해서 찾거나 새로 만든 ID (중복 제거, 순서는 고른 순서를 따른다) */
+    private List<Integer> mergeInterestIds(List<Integer> interestIds, List<String> customInterestNames) {
+
+        Set<Integer> merged = new LinkedHashSet<>();
+
+        if (interestIds != null) {
+            merged.addAll(interestIds);
+        }
+        merged.addAll(interestService.resolveCustomInterestIds(customInterestNames));
+
+        return new ArrayList<>(merged);
     }
 
 

@@ -12,7 +12,7 @@ import java.util.List;
 public interface ProfilePhotoService {
 
     /** 회원당 등록할 수 있는 사진 수 */
-    int MAX_PHOTOS = 5;
+    int MAX_PHOTOS = 3;
 
     /**
      * 임시 파일을 profile 폴더로 옮기고 DB에 등록

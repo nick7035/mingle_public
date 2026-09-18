@@ -25,6 +25,9 @@ function readProfileForm(form) {
 
         interestIds: checkedValues(form, "interestIds").map(Number),
 
+        // 목록에 없어서 직접 입력한 관심사 이름 (서버가 찾거나 새로 만들어서 interestIds와 합친다)
+        customInterestNames: checkedValues(form, "customInterestNames"),
+
         // photoUpload.js가 미리보기마다 넣어 둔 hidden 값
         tempFileNames: checkedValues(form, "tempFileNames"),
 
@@ -119,7 +122,7 @@ function buildInterestChip(checkbox, name) {
 }
 
 
-/* 목록에 없는 관심사를 직접 입력해서 추가 (이번 화면에서만 쓰는 태그, 서버에는 저장되지 않는다) */
+/* 목록에 없는 관심사를 직접 입력해서 추가 (서버가 같은 이름이 있으면 재사용하고, 없으면 새로 만든다) */
 function initCustomInterestAdd() {
 
     const input = document.getElementById("customInterestInput");
@@ -141,7 +144,7 @@ function initCustomInterestAdd() {
 
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
-        checkbox.name = "customInterestNames"; // interestIds로는 전송하지 않는다 (DB에 없는 값)
+        checkbox.name = "customInterestNames"; // interestIds가 아니라 이름으로 보낸다 (service.InterestService가 ID로 바꾼다)
         checkbox.value = name;
         checkbox.checked = true;
 
@@ -151,6 +154,9 @@ function initCustomInterestAdd() {
         list.appendChild(chip);
         input.value = "";
         input.focus();
+
+        // checked를 코드로 켜면 change 이벤트가 안 일어나 카운터가 그대로라 직접 갱신한다
+        updateInterestCountHint();
     }
 
     button.addEventListener("click", addCustomInterest);
@@ -164,7 +170,7 @@ function initCustomInterestAdd() {
 }
 
 
-/* 실제로 저장되는(=interestIds) 선택 개수 안내. 직접 입력 태그는 세지 않는다 */
+/* 선택 개수 안내 (목록에서 고른 것 + 직접 입력한 것을 합쳐서 보여 준다, 둘 다 저장된다) */
 function updateInterestCountHint() {
 
     const hint = document.getElementById("interestCountHint");
@@ -173,7 +179,9 @@ function updateInterestCountHint() {
         return;
     }
 
-    const checkedCount = document.querySelectorAll("#interestList input[name='interestIds']:checked").length;
+    const checkedCount = document.querySelectorAll(
+        "#interestList input[name='interestIds']:checked, #interestList input[name='customInterestNames']:checked"
+    ).length;
     const min = (typeof INTEREST_MIN_COUNT === "number") ? INTEREST_MIN_COUNT : 3;
 
     hint.textContent = checkedCount + "개 선택됨 (최소 " + min + "개)";
