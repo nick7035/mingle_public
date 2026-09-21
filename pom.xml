@@ -8,6 +8,9 @@
 	<packaging>war</packaging>
 	<version>1.0.0-BUILD-SNAPSHOT</version>
 	<properties>
+		<!-- 한글 소스 파일이 많아서 명시하지 않으면 한글 Windows(MS949/CP949) 환경에서
+		     mvn clean 후 재컴파일 시 "unmappable character" 에러가 난다 -->
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<java-version>11</java-version>
 		<org.springframework-version>5.0.7.RELEASE</org.springframework-version>
 		<org.aspectj-version>1.6.10</org.aspectj-version>
@@ -251,6 +254,7 @@
                 <configuration>
                     <source>11</source>
                     <target>11</target>
+                    <encoding>UTF-8</encoding>
                     <compilerArgument>-Xlint:all</compilerArgument>
                     <showWarnings>true</showWarnings>
                     <showDeprecation>true</showDeprecation>

@@ -13,7 +13,7 @@
             "label": "Run App (Tomcat)",
             "type": "shell",
             "command": "mvn",
-            "args": ["package", "cargo:run"],
+            "args": ["clean", "package", "cargo:run"],
             "isBackground": true,
             "group": {
                 "kind": "build",
@@ -38,7 +38,7 @@
             "label": "Run App (Tomcat, Debug port 8000)",
             "type": "shell",
             "command": "mvnDebug",
-            "args": ["package", "cargo:run"],
+            "args": ["clean", "package", "cargo:run"],
             "isBackground": true,
             "problemMatcher": {
                 "pattern": {

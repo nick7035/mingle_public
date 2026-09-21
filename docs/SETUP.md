@@ -50,7 +50,7 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 ## 4. VS Code에서 실행
 
 1. 이 프로젝트 폴더를 VS Code로 엽니다.
-2. `Ctrl+Shift+B` (기본 빌드 태스크 실행) → 자동으로 `mvn package cargo:run` 실행
+2. `Ctrl+Shift+B` (기본 빌드 태스크 실행) → 자동으로 `mvn clean package cargo:run` 실행
 3. 터미널에 `Tomcat 9.x Embedded started on port [8081]`이 뜨면 준비 완료
 4. 브라우저에서 <http://localhost:8081/controller/login> 접속
 
@@ -62,5 +62,6 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 
 - **`mvn`을 찾을 수 없음**: 대부분 VS Code/터미널을 완전히 재시작 안 해서입니다. 그래도 안 되면 PATH에 등록한 경로에 실제로 `mvn.cmd`가 있는지 확인하세요 (압축 풀 때 폴더가 이중으로 생겼을 수 있음). "Maven 설치" 항목 참고.
 - **로그인 페이지는 뜨는데 아무 경로나 눌러도 404**: 서버(Tomcat)는 떴지만 애플리케이션 배포가 실패한 상태입니다. 터미널 로그에서 `ORA-01017` 같은 DB 로그인 에러가 있는지 확인하세요 — DB 접속 정보가 안 맞는 경우입니다.
+- **`NoClassDefFoundError: ... DefaultJvmLauncher`로 실행이 안 됨**: 직접적인 원인이 아니라 그 앞에 있는 다른 에러(대부분 `Invalid configuration dir ... target\cargo\configurations\tomcat9x`)의 부작용입니다. 이전 실행이 남긴 `target/cargo` 폴더가 있으면 Cargo가 재사용을 거부해서 생깁니다. `mvn clean package cargo:run`으로 실행하면(태스크에 이미 반영됨) 매번 `target`을 지우고 시작해서 안 생깁니다.
 - **`Address already in use: 8081`**: 이미 그 포트로 뭔가 떠 있는 것. 본인 PC에서 다른 걸 쓰고 있다면 `pom.xml`의 `cargo-maven3-plugin` 설정에서 `cargo.servlet.port` 값을 바꾸면 됩니다.
 - **로그인만 하면 500 에러**: Servlet 버전 문제였던 적이 있습니다(내장 Tomcat이 Servlet 3.1 미만이면 `HttpServletRequest.changeSessionId()`가 없어서 발생). 지금 설정(cargo-maven3-plugin + Tomcat 9)은 이미 해결된 상태이니, 만약 다시 발생하면 `pom.xml`의 Tomcat 플러그인 설정이 바뀌지 않았는지 확인하세요.
