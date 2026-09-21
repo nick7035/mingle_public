@@ -6,167 +6,160 @@
 <head>
     <meta charset="UTF-8">
     <title>내 프로필</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/auth.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/profile.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/interest.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/profile.css">
 </head>
 
-<body class="has-header">
+<body class="profile-page">
 
-<!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
-<header class="page-header">
+<header class="app-nav">
 
-    <button type="button" class="back-btn" onclick="goUserList()">←</button>
-    <h2>내 프로필</h2>
+    <div class="app-nav-brand">
+        <span class="app-logo">MINGLE</span>
+    </div>
 
-    <nav class="header-nav">
-        <a class="logout-link" href="${pageContext.request.contextPath}/users/list">추천</a>
-        <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
-        <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
-        <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
-        <a class="logout-link logout-action" href="#">로그아웃</a>
+    <nav class="app-nav-tabs">
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/feeds">피드</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
     </nav>
+
+    <div class="app-nav-right">
+
+        <div class="app-profile-menu">
+
+            <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>
+
+            <div class="app-profile-dropdown" id="profileMenuDropdown" hidden>
+                <a href="${pageContext.request.contextPath}/profile">내 정보 수정</a>
+                <a href="${pageContext.request.contextPath}/settings">환경설정</a>
+                <a class="logout-action" href="#">로그아웃</a>
+            </div>
+
+        </div>
+
+    </div>
 
 </header>
 
-<div class="auth-container auth-container-wide">
+<div class="profile-container">
 
-    <h1>내 프로필</h1>
+    <header class="profile-title">
+        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
+        <h2>내 프로필 수정</h2>
+    </header>
 
     <!-- 플래시 속성 (로그인하며 휴면·탈퇴에서 복구되었을 때) -->
     <c:if test="${restored}">
-        <div class="auth-message">다시 오신 것을 환영해요! 휴면 / 탈퇴가 해제되어 계정이 다시 활성화되었습니다.</div>
+        <div class="profile-message">다시 오신 것을 환영해요! 휴면 / 탈퇴가 해제되어 계정이 다시 활성화되었습니다.</div>
     </c:if>
 
 
     <!-- ================= 등록된 사진 ================= -->
-    <h2>등록된 사진</h2>
+    <section class="profile-card">
 
-    <!-- GET /api/profile의 photos (profile.js) -->
-    <p id="photoEmpty" class="auth-guide" hidden>아직 등록한 사진이 없습니다. 아래에서 추가해 주세요.</p>
+        <h3>등록된 사진</h3>
 
-    <div id="photoList" class="photo-list"></div>
+        <!-- GET /api/profile의 photos (profile.js) -->
+        <p id="photoEmpty" class="profile-guide" hidden>아직 등록한 사진이 없습니다. 아래에서 추가해 주세요.</p>
+
+        <div id="photoList" class="photo-list"></div>
+
+    </section>
 
 
     <!-- 값은 profile.js가 GET /api/profile로 채우고, 저장은 PUT /api/profile (JSON) -->
     <form id="profileForm">
 
         <!-- ================= 사진 추가 ================= -->
-        <h2>사진 추가</h2>
+        <section class="profile-card">
 
-        <p class="auth-guide">
-            사진을 고르면 먼저 임시 저장되고, 아래 저장 버튼을 눌러야 등록됩니다.
-        </p>
+            <h3>사진 추가</h3>
 
-        <input type="file" id="photoInput" accept="image/*" multiple>
+            <p class="profile-guide">
+                사진을 고르면 먼저 임시 저장되고, 아래 저장 버튼을 눌러야 등록됩니다.
+            </p>
 
-        <div id="tempPhotoList" class="temp-photo-list"></div>
+            <input type="file" id="photoInput" accept="image/*" multiple>
+
+            <div id="tempPhotoList" class="temp-photo-list"></div>
+
+        </section>
 
 
         <!-- ================= 계정 ================= -->
-        <h2>계정</h2>
+        <section class="profile-card">
 
-        <label>이메일</label>
-        <input type="email" id="email" disabled>
+            <h3>계정</h3>
 
-        <label for="phone">휴대폰 번호</label>
-        <input type="text"
-               id="phone"
-               name="phone"
-               required>
+            <label>이메일</label>
+            <input type="email" id="email" disabled>
+
+            <label for="phone">휴대폰 번호</label>
+            <input type="text"
+                   id="phone"
+                   name="phone"
+                   required>
+
+        </section>
 
 
         <!-- ================= 프로필 ================= -->
-        <h2>프로필</h2>
+        <section class="profile-card">
 
-        <label for="nickname">닉네임</label>
-        <div class="inline-field">
+            <h3>프로필</h3>
+
+            <label for="nickname">닉네임</label>
+            <div class="inline-field">
+                <input type="text"
+                       id="nickname"
+                       name="nickname"
+                       maxlength="20"
+                       required>
+                <button type="button" id="nicknameCheckBtn" class="secondary-btn">중복 확인</button>
+            </div>
+            <p id="nicknameCheckResult" class="field-result"></p>
+
+            <label>생년월일 / 성별 (바꿀 수 없음)</label>
+            <input type="text" id="birthGender" disabled>
+
+            <label for="region">거주 지역</label>
             <input type="text"
-                   id="nickname"
-                   name="nickname"
-                   maxlength="20"
+                   id="region"
+                   name="region"
                    required>
-            <button type="button" id="nicknameCheckBtn" class="secondary-btn">중복 확인</button>
-        </div>
-        <p id="nicknameCheckResult" class="field-result"></p>
 
-        <label>생년월일 / 성별 (바꿀 수 없음)</label>
-        <input type="text" id="birthGender" disabled>
+            <%@ include file="/WEB-INF/views/include/profileOptionFields.jsp" %>
 
-        <label for="region">거주 지역</label>
-        <input type="text"
-               id="region"
-               name="region"
-               required>
-
-        <%@ include file="/WEB-INF/views/include/profileOptionFields.jsp" %>
+        </section>
 
 
         <!-- ================= 관심사 ================= -->
-        <h2>관심사 (3개 이상)</h2>
+        <section class="profile-card">
 
-        <!-- GET /api/interests (profileForm.js의 renderInterests) -->
-        <div class="interest-list" id="interestList"></div>
+            <h3>관심사 (3개 이상)</h3>
+
+            <!-- GET /api/interests (profileForm.js의 renderInterests) -->
+            <div class="interest-list" id="interestList"></div>
+
+            <div class="interest-add">
+                <input type="text" id="customInterestInput" placeholder="목록에 없다면 입력 후 추가해 주세요" maxlength="30">
+                <button type="button" id="customInterestAddBtn" class="secondary-btn">추가</button>
+            </div>
+            <p id="interestCountHint" class="field-result"></p>
+
+        </section>
 
         <div id="profileResult" hidden></div>
 
-        <button type="submit" id="profileSaveBtn">저장</button>
+        <button type="submit" id="profileSaveBtn" class="profile-save-btn">저장</button>
 
     </form>
 
 
-    <!-- ================= 계정 관리 (profile.js → /api/account) ================= -->
-    <section class="account-section">
-
-        <h2>계정 관리</h2>
-
-        <div id="accountResult" hidden></div>
-
-
-        <!-- 비밀번호 변경 -->
-        <h3>비밀번호 변경</h3>
-
-        <!-- 카카오로 가입한 계정은 비밀번호가 없다 (profile.js가 kakaoAccount로 고른다) -->
-        <p id="kakaoPasswordGuide" class="auth-guide" hidden>카카오로 가입한 계정이라 비밀번호 없이 카카오로 로그인해요.</p>
-
-        <form id="passwordForm" hidden>
-            <input type="password" name="currentPassword" placeholder="현재 비밀번호" required>
-            <input type="password" name="newPassword" placeholder="새 비밀번호 (8자 이상)" minlength="8" required>
-            <input type="password" name="newPasswordConfirm" placeholder="새 비밀번호 재입력" minlength="8" required>
-            <button type="submit" class="secondary-btn">비밀번호 변경</button>
-        </form>
-
-
-        <!-- 휴면 (추천에 보이지 않게) -->
-        <h3>휴면</h3>
-
-        <!-- 지금 상태에 따라 둘 중 하나만 보인다 (profile.js가 status로 고른다) -->
-        <div id="pausedBox" hidden>
-            <p class="auth-guide">지금 휴면 상태라 다른 회원의 추천에 보이지 않아요.</p>
-            <button type="button" id="unpauseBtn" class="secondary-btn">휴면 해제</button>
-        </div>
-
-        <div id="activeBox" hidden>
-            <p class="auth-guide">잠시 쉬고 싶다면 휴면으로 바꿔 추천에서 숨길 수 있어요. 다시 로그인하면 자동으로 해제돼요.</p>
-            <button type="button" id="pauseBtn" class="secondary-btn">휴면으로 바꾸기</button>
-        </div>
-
-
-        <!-- 탈퇴 (7일 안에 다시 로그인하면 복구) -->
-        <h3>회원 탈퇴</h3>
-
-        <p class="auth-guide">탈퇴 후 7일 안에 다시 로그인하면 계정이 복구돼요. 7일이 지나면 로그인할 수 없어요.</p>
-
-        <button type="button" id="withdrawBtn" class="danger-btn">탈퇴하기</button>
-
-    </section>
-
-    <!-- 상단 메뉴에 없는 페이지 -->
-    <div class="auth-links">
-        <a href="${pageContext.request.contextPath}/users/likes/sent">보낸 좋아요</a>
+    <div class="profile-links">
         <a href="${pageContext.request.contextPath}/support">고객 문의</a>
         <!-- 관리자에게만 보인다 (common.js가 GET /api/auth/me로 확인) -->
         <a class="admin-only" href="${pageContext.request.contextPath}/admin/support" hidden>문의 관리</a>

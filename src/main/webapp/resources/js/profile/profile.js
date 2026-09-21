@@ -4,9 +4,8 @@
    - 내 프로필 / 관심사 불러오기  : GET /api/profile, GET /api/interests
    - 등록된 사진 삭제 / 대표 지정 : /api/profile-photos
    - 프로필 저장                 : PUT /api/profile
-   - 비밀번호 변경               : PUT /api/account/password
-   - 휴면 / 휴면 해제            : PUT, DELETE /api/account/pause
-   - 탈퇴                        : DELETE /api/account
+
+   비밀번호 변경 / 휴면 / 탈퇴는 환경설정 화면으로 옮겼다 (js/settings.js)
 
    사진 추가는 photoUpload.js가 temp에 올리고, 저장할 때 tempFileNames로 함께 보낸다.
    요청은 common.js의 sendJson (실패하면 서버의 { message }로 Error)
@@ -17,27 +16,16 @@ const MAX_PHOTOS = 3;
 
 const PHOTO_API = "/api/profile-photos";
 const PROFILE_API = "/api/profile";
-const ACCOUNT_API = "/api/account";
 
 
 document.addEventListener("DOMContentLoaded", function () {
 
     const profileForm = document.getElementById("profileForm");
-    const passwordForm = document.getElementById("passwordForm");
 
     profileForm.addEventListener("submit", function (event) {
         event.preventDefault();
         saveProfile(profileForm);
     });
-
-    passwordForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        changePassword(passwordForm);
-    });
-
-    document.getElementById("pauseBtn").addEventListener("click", pauseAccount);
-    document.getElementById("unpauseBtn").addEventListener("click", unpauseAccount);
-    document.getElementById("withdrawBtn").addEventListener("click", withdrawAccount);
 
     loadProfile();
 });
@@ -75,16 +63,6 @@ function renderProfile(profile) {
         formatDateKey(profile.birthDate) + " / " + (profile.gender === "MALE" ? "남성" : "여성");
 
     renderPhotos(profile.photos || []);
-
-    // 비밀번호 변경 (카카오 계정은 비밀번호가 없다)
-    document.getElementById("kakaoPasswordGuide").hidden = !profile.kakaoAccount;
-    document.getElementById("passwordForm").hidden = profile.kakaoAccount;
-
-    // 휴면
-    const paused = profile.status === "PAUSED";
-
-    document.getElementById("pausedBox").hidden = !paused;
-    document.getElementById("activeBox").hidden = paused;
 }
 
 
@@ -225,63 +203,3 @@ function saveProfile(form) {
             saveButton.disabled = false;
         });
 }
-
-
-/* =========================================================
-   계정 관리
-   ========================================================= */
-
-function changePassword(form) {
-
-    const body = {
-        currentPassword: form.elements["currentPassword"].value,
-        newPassword: form.elements["newPassword"].value,
-        newPasswordConfirm: form.elements["newPasswordConfirm"].value
-    };
-
-    sendJson("PUT", ACCOUNT_API + "/password", body)
-        .then(function () {
-
-            form.reset();
-            showFormResult("accountResult", "비밀번호를 바꿨습니다.", true);
-        })
-        .catch(function (error) {
-
-            showFormResult("accountResult", error.message, false);
-        });
-}
-
-
-function pauseAccount() {
-
-    if (!confirm("휴면으로 바꿀까요? 다른 회원의 추천에 보이지 않게 됩니다.")) {
-        return;
-    }
-
-    refreshAfter(sendJson("PUT", ACCOUNT_API + "/pause"));
-}
-
-
-function unpauseAccount() {
-
-    refreshAfter(sendJson("DELETE", ACCOUNT_API + "/pause"));
-}
-
-
-/* 탈퇴하면 서버가 로그아웃시키므로 로그인 화면으로 */
-function withdrawAccount() {
-
-    if (!confirm("정말 탈퇴할까요?")) {
-        return;
-    }
-
-    sendJson("DELETE", ACCOUNT_API)
-        .then(function () {
-            location.href = contextPath + "/login?withdrawn";
-        })
-        .catch(function (error) {
-            console.error("탈퇴 오류:", error);
-            alert(error.message);
-        });
-}
-

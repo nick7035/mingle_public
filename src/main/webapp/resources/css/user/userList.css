@@ -664,7 +664,7 @@ body {
 }
 
 .discover-chat-panel .chat-input-area {
-    display: flex;
+    display: none;
     align-items: center;
     gap: 8px;
 
@@ -672,6 +672,10 @@ body {
     flex-shrink: 0;
 
     border-top: 1px solid var(--border);
+}
+
+.discover-chat-panel .chat-input-area:not([hidden]) {
+    display: flex;
 }
 
 .discover-chat-panel .attach-btn {

@@ -461,7 +461,7 @@ body {
    ========================================================= */
 
 .chat-input-area {
-    display: flex;
+    display: none;
     align-items: center;
     gap: 10px;
 
@@ -469,6 +469,10 @@ body {
     flex-shrink: 0;
 
     border-top: 1px solid var(--border);
+}
+
+.chat-input-area:not([hidden]) {
+    display: flex;
 }
 
 .attach-btn {
