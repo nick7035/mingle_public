@@ -14,6 +14,13 @@ const CATEGORY_NAMES = {
 // 수정 중인 글 (null이면 새 글쓰기)
 let editingFeedId = null;
 
+// 지금 보고 있는 탭 (feed-tabs 버튼의 data-category / data-mine)
+let currentTabCategory = "";
+let currentTabMine = false;
+
+// 탭을 바꿀 때마다 새로 만든다 (createPagedLoader가 page/hasNext를 안에 들고 있어서)
+let loadFeeds = null;
+
 
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -32,14 +39,45 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .then(function () {
 
-            loadFeeds();
-            onScrollToBottom(loadFeeds);
+            startFeedTab(document.querySelector(".feed-tab.active"));
 
             // 댓글 알림을 눌러 들어왔으면 그 글을 맨 위에 댓글을 연 채로 보여 준다 (/feeds?feedId=)
             const noticeFeedId = new URLSearchParams(location.search).get("feedId");
 
             if (noticeFeedId) {
                 openNoticeFeed(noticeFeedId);
+            }
+        });
+
+    onScrollToBottom(function () {
+
+        if (loadFeeds) {
+            loadFeeds();
+        }
+    });
+
+    document.querySelectorAll(".feed-tab").forEach(function (tab) {
+
+        tab.addEventListener("click", function () {
+            startFeedTab(tab);
+        });
+    });
+
+    document.getElementById("feedWriteBtn")
+        .addEventListener("click", function () {
+
+            resetFeedForm();
+            openFeedModal();
+        });
+
+    document.getElementById("feedWriteCloseBtn")
+        .addEventListener("click", closeFeedModal);
+
+    document.getElementById("feedWriteModal")
+        .addEventListener("click", function (event) {
+
+            if (event.target === this) {
+                closeFeedModal();
             }
         });
 
@@ -55,38 +93,75 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
     document.getElementById("feedCancelBtn")
-        .addEventListener("click", resetFeedForm);
+        .addEventListener("click", closeFeedModal);
 });
 
 
 /* =========================================================
-   목록
+   글쓰기 / 수정 모달
    ========================================================= */
 
-const loadFeeds = createPagedLoader({
+function openFeedModal() {
+    document.getElementById("feedWriteModal").classList.add("show");
+}
 
-    name: "피드",
+function closeFeedModal() {
+    document.getElementById("feedWriteModal").classList.remove("show");
+}
 
-    fetchPage: function (page) {
-        return fetchJson("/api/feeds?page=" + page);
-    },
 
-    render: function (data) {
+/* =========================================================
+   탭 (전체 피드 / 내가 쓴 글 / 데이트 장소 / 만남 후기)
+   ========================================================= */
 
-        const list = document.getElementById("feedList");
+function startFeedTab(tab) {
 
-        data.items.forEach(function (feed) {
+    document.querySelectorAll(".feed-tab").forEach(function (button) {
+        button.classList.toggle("active", button === tab);
+    });
 
-            if (!findFeedCard(feed.id)) {
-                list.appendChild(createFeedCard(feed));
+    currentTabCategory = tab.dataset.category;
+    currentTabMine = tab.dataset.mine === "true";
+
+    document.getElementById("feedList").textContent = "";
+
+    loadFeeds = createPagedLoader({
+
+        name: "피드",
+
+        fetchPage: function (page) {
+
+            const params = new URLSearchParams({ page: page });
+
+            if (currentTabCategory) {
+                params.set("category", currentTabCategory);
             }
-        });
+            if (currentTabMine) {
+                params.set("mine", "true");
+            }
 
-        if (data.totalCount === 0) {
-            list.textContent = "아직 올라온 글이 없습니다.";
+            return fetchJson("/api/feeds?" + params.toString());
+        },
+
+        render: function (data) {
+
+            const list = document.getElementById("feedList");
+
+            data.items.forEach(function (feed) {
+
+                if (!findFeedCard(feed.id)) {
+                    list.appendChild(createFeedCard(feed));
+                }
+            });
+
+            if (data.totalCount === 0) {
+                list.textContent = "아직 올라온 글이 없습니다.";
+            }
         }
-    }
-});
+    });
+
+    loadFeeds();
+}
 
 
 /*
@@ -168,6 +243,7 @@ function createFeed() {
         list.prepend(createFeedCard(feed));
 
         resetFeedForm();
+        closeFeedModal();
     })
     .catch(function (error) {
 
@@ -210,10 +286,10 @@ function startEditFeed(feed) {
     // 사진이 있는 글에서만 "사진 빼기"를 고를 수 있다
     document.getElementById("removeImageRow").hidden = !feed.imageUrl;
 
+    document.getElementById("feedModalTitle").textContent = "✏️ 피드 수정";
     document.getElementById("feedSubmitBtn").textContent = "수정 저장";
-    document.getElementById("feedCancelBtn").hidden = false;
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    openFeedModal();
 }
 
 
@@ -240,6 +316,7 @@ function updateFeed() {
         }
 
         resetFeedForm();
+        closeFeedModal();
     })
     .catch(function (error) {
 
@@ -266,8 +343,8 @@ function resetFeedForm() {
     document.getElementById("removeImage").checked = false;
     document.getElementById("removeImageRow").hidden = true;
 
-    document.getElementById("feedSubmitBtn").textContent = "올리기";
-    document.getElementById("feedCancelBtn").hidden = true;
+    document.getElementById("feedModalTitle").textContent = "🔥 피드 작성";
+    document.getElementById("feedSubmitBtn").textContent = "게시하기";
 }
 
 
@@ -390,10 +467,43 @@ function createFeedCard(feed) {
     bottom.appendChild(likeButton);
     bottom.appendChild(commentButton);
     bottom.appendChild(time);
+    bottom.appendChild(createFlagActions());
 
     card.appendChild(bottom);
 
     return card;
+}
+
+
+/* 신고 / 차단 (자리만 만들어 둠, 실제 기능은 아직 없다) */
+function createFlagActions() {
+
+    const wrap = document.createElement("span");
+    wrap.classList.add("feed-flag-actions");
+
+    const reportButton = document.createElement("button");
+    reportButton.type = "button";
+    reportButton.classList.add("feed-flag-btn");
+    reportButton.title = "신고";
+    reportButton.textContent = "🚫";
+
+    const blockButton = document.createElement("button");
+    blockButton.type = "button";
+    blockButton.classList.add("feed-flag-btn");
+    blockButton.title = "차단";
+    blockButton.textContent = "🔥";
+
+    [reportButton, blockButton].forEach(function (button) {
+
+        button.addEventListener("click", function () {
+            alert("준비 중인 기능이에요.");
+        });
+    });
+
+    wrap.appendChild(reportButton);
+    wrap.appendChild(blockButton);
+
+    return wrap;
 }
 
 

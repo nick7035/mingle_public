@@ -39,12 +39,15 @@ public class FeedRestController {
 
 
     // 피드 목록 (FeedService.FEED_PAGE_SIZE개씩, 아래로 스크롤하면 다음 page)
+    // category 없으면 전체 피드, mine=true면 내가 쓴 글만 (탭 필터)
     @GetMapping
     public ResponseEntity<PageResponse<FeedResponse>> getFeeds(
             @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "false") boolean mine,
             @LoginUserId int userId) {
 
-        return ResponseEntity.ok(feedService.getFeeds(userId, page));
+        return ResponseEntity.ok(feedService.getFeeds(userId, page, category, mine));
     }
 
 

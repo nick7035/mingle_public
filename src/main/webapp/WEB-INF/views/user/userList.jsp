@@ -68,6 +68,8 @@
                     <p class="sidebar-empty" id="recentChatEmpty" hidden>아직 대화가 없어요.</p>
                 </div>
 
+                <button type="button" class="sidebar-all-messages-btn" id="openAllMessagesBtn">전체 메시지 보기 →</button>
+
             </div>
 
             <div class="sidebar-bottom-links">
@@ -250,6 +252,42 @@
             <div id="modalTicketList" class="modal-ticket-list">
                 <p id="modalTicketEmpty" class="modal-ticket-empty" hidden>아직 등록한 문의가 없어요.</p>
             </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- 전체 메시지 보기 모달 -->
+<!-- ========================= -->
+<div id="allMessagesModal" class="app-modal">
+
+    <div class="app-modal-content app-modal-content-wide">
+
+        <div class="app-modal-header">
+            <h3>전체 메시지</h3>
+            <button type="button" class="app-modal-close" data-close-modal="allMessagesModal">×</button>
+        </div>
+
+        <div class="app-modal-body">
+
+            <input type="text"
+                   id="allMessagesSearch"
+                   class="all-messages-search"
+                   placeholder="🔍 이름으로 검색">
+
+            <!-- discoverModals.js가 GET /api/chats?section=MESSAGES로 채운다 -->
+            <div id="allMessagesList" class="all-messages-list">
+                <p id="allMessagesEmpty" class="all-messages-empty" hidden>아직 대화가 없어요.</p>
+            </div>
+
+            <div class="all-messages-divider" id="newMatchesDivider" hidden>새로운 매칭</div>
+
+            <!-- discoverModals.js가 GET /api/chats?section=NEW로 채운다 -->
+            <div id="newMatchesList" class="new-matches-list"></div>
 
         </div>
 

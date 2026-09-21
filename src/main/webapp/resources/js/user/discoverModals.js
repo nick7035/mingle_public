@@ -304,6 +304,238 @@ function showModalTicketResult(message, success) {
 
 
 /* =========================================================
+   전체 메시지 보기 (메시지가 있는 대화 전체 + 새로운 매칭)
+   ========================================================= */
+
+let allMessagesLoadedOnce = false;
+let allMessagesLoading = false;
+let allMessagesHasMore = true;
+let allMessagesPage = 0;
+
+
+function openAllMessagesModal() {
+
+    openModal("allMessagesModal");
+
+    if (!allMessagesLoadedOnce) {
+
+        allMessagesLoadedOnce = true;
+        loadAllMessages();
+        loadNewMatches();
+    }
+}
+
+
+function loadAllMessages() {
+
+    if (allMessagesLoading || !allMessagesHasMore) {
+        return;
+    }
+
+    allMessagesLoading = true;
+
+    fetchJson("/api/chats?section=MESSAGES&page=" + (allMessagesPage + 1))
+        .then(function (data) {
+
+            const list = document.getElementById("allMessagesList");
+
+            data.items.forEach(function (match) {
+                list.appendChild(createAllMessagesItem(match));
+            });
+
+            allMessagesPage = data.page;
+            allMessagesHasMore = data.hasNext;
+
+            document.getElementById("allMessagesEmpty").hidden =
+                list.querySelector(".all-messages-item") !== null;
+        })
+        .catch(function (error) {
+
+            console.error("전체 메시지 조회 오류:", error);
+        })
+        .finally(function () {
+
+            allMessagesLoading = false;
+        });
+}
+
+
+function createAllMessagesItem(match) {
+
+    const item = document.createElement("a");
+
+    item.classList.add("all-messages-item");
+    item.classList.toggle("unread", match.unreadCount > 0);
+    item.href = chatRoomUrl(match.matchId);
+    item.dataset.nickname = (match.nickname || "").toLowerCase();
+
+    const avatar = document.createElement("div");
+    avatar.classList.add("all-messages-avatar");
+
+    const image = document.createElement("img");
+    image.src = avatarUrl(match.photoUrl, match.nickname);
+    image.alt = match.nickname || "프로필";
+
+    avatar.appendChild(image);
+
+    if (match.unreadCount > 0 || match.newMatch) {
+
+        const dot = document.createElement("span");
+        dot.classList.add("avatar-dot");
+
+        avatar.appendChild(dot);
+    }
+
+    const text = document.createElement("div");
+    text.classList.add("all-messages-text");
+
+    const nameRow = document.createElement("div");
+    nameRow.classList.add("all-messages-name");
+
+    const name = document.createElement("span");
+    name.textContent = match.nickname || "";
+
+    const time = document.createElement("span");
+    time.classList.add("all-messages-time");
+    time.textContent = match.lastMessageAt ? formatTime(match.lastMessageAt) : "";
+
+    nameRow.appendChild(name);
+    nameRow.appendChild(time);
+
+    const preview = document.createElement("div");
+    preview.classList.add("all-messages-preview");
+    preview.textContent = match.newMatch
+        ? "매칭 성사! 인사를 건네보세요"
+        : (match.lastMessage || "");
+
+    text.appendChild(nameRow);
+    text.appendChild(preview);
+
+    item.appendChild(avatar);
+    item.appendChild(text);
+
+    // 클릭하면 이 모달을 닫고 옆에 채팅 패널을 연다 (discoverChat.js)
+    item.addEventListener("click", function (event) {
+
+        event.preventDefault();
+        closeModal("allMessagesModal");
+
+        if (typeof openChatPanel === "function") {
+            openChatPanel(match.matchId, match.nickname, match.photoUrl);
+        } else {
+            location.href = chatRoomUrl(match.matchId);
+        }
+    });
+
+    return item;
+}
+
+
+/* 스크롤하면 이어서 (모달 안 스크롤 리스트 안에서만) */
+function initAllMessagesScroll() {
+
+    const list = document.getElementById("allMessagesList");
+
+    if (!list) {
+        return;
+    }
+
+    list.addEventListener("scroll", function () {
+
+        if (this.scrollTop + this.clientHeight >= this.scrollHeight - 60) {
+            loadAllMessages();
+        }
+    });
+}
+
+
+function loadNewMatches() {
+
+    fetchJson("/api/chats?section=NEW&page=1")
+        .then(function (data) {
+
+            const list = document.getElementById("newMatchesList");
+            const divider = document.getElementById("newMatchesDivider");
+
+            data.items.forEach(function (match) {
+                list.appendChild(createNewMatchItem(match));
+            });
+
+            divider.hidden = data.items.length === 0;
+        })
+        .catch(function (error) {
+
+            console.error("새로운 매칭 조회 오류:", error);
+        });
+}
+
+
+function createNewMatchItem(match) {
+
+    const item = document.createElement("div");
+    item.classList.add("new-match-item");
+
+    const avatar = document.createElement("div");
+    avatar.classList.add("new-match-avatar");
+
+    const image = document.createElement("img");
+    image.src = avatarUrl(match.photoUrl, match.nickname);
+    image.alt = match.nickname || "프로필";
+
+    avatar.appendChild(image);
+
+    if (match.unseen) {
+
+        const dot = document.createElement("span");
+        dot.classList.add("avatar-dot");
+
+        avatar.appendChild(dot);
+    }
+
+    const name = document.createElement("div");
+    name.classList.add("new-match-name");
+    name.textContent = match.nickname || "";
+
+    item.appendChild(avatar);
+    item.appendChild(name);
+
+    item.addEventListener("click", function () {
+
+        closeModal("allMessagesModal");
+
+        if (typeof openChatPanel === "function") {
+            openChatPanel(match.matchId, match.nickname, match.photoUrl);
+        } else {
+            location.href = chatRoomUrl(match.matchId);
+        }
+    });
+
+    return item;
+}
+
+
+/* 이름으로 필터 (지금까지 불러온 것 안에서만, 클라이언트 쪽 검색) */
+function initAllMessagesSearch() {
+
+    const input = document.getElementById("allMessagesSearch");
+
+    if (!input) {
+        return;
+    }
+
+    input.addEventListener("input", function () {
+
+        const keyword = input.value.trim().toLowerCase();
+
+        document.querySelectorAll("#allMessagesList .all-messages-item").forEach(function (item) {
+
+            item.hidden = keyword !== "" && !item.dataset.nickname.includes(keyword);
+        });
+    });
+}
+
+
+/* =========================================================
    초기화
    ========================================================= */
 
@@ -311,6 +543,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const supportBtn = document.getElementById("openSupportModalBtn");
     const notificationBtn = document.getElementById("openNotificationModalBtn");
+    const allMessagesBtn = document.getElementById("openAllMessagesBtn");
 
     if (supportBtn) {
 
@@ -325,6 +558,14 @@ document.addEventListener("DOMContentLoaded", function () {
         notificationBtn.addEventListener("click", function (event) {
             event.preventDefault();
             openNotificationModal();
+        });
+    }
+
+    if (allMessagesBtn) {
+
+        allMessagesBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            openAllMessagesModal();
         });
     }
 
@@ -357,4 +598,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     initModalNotificationScroll();
+    initAllMessagesScroll();
+    initAllMessagesSearch();
 });

@@ -27,8 +27,8 @@ public interface FeedService {
     int MAX_CONTENT_LENGTH = 1000;
     int MAX_COMMENT_LENGTH = 500;
 
-    /** 피드 목록 (최신순, page는 1부터) */
-    PageResponse<FeedResponse> getFeeds(int userId, int page);
+    /** 피드 목록 (최신순, page는 1부터). category가 null이면 전체, mine이 true면 내가 쓴 글만 */
+    PageResponse<FeedResponse> getFeeds(int userId, int page, String category, boolean mine);
 
     /** 피드 한 건 (없으면 IllegalArgumentException) */
     FeedResponse getFeed(int userId, int feedId);

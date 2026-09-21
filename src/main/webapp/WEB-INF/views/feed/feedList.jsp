@@ -11,20 +11,51 @@
 
 <body>
 
+<header class="app-nav">
+
+    <div class="app-nav-brand">
+        <span class="app-logo">MINGLE</span>
+    </div>
+
+    <nav class="app-nav-tabs">
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
+        <a class="app-nav-tab active" href="${pageContext.request.contextPath}/feeds">피드</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
+    </nav>
+
+    <div class="app-nav-right">
+
+        <div class="app-profile-menu">
+
+            <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>
+
+            <div class="app-profile-dropdown" id="profileMenuDropdown" hidden>
+                <a href="${pageContext.request.contextPath}/profile">내 정보 수정</a>
+                <a href="${pageContext.request.contextPath}/settings">환경설정</a>
+                <a class="logout-action" href="#">로그아웃</a>
+            </div>
+
+        </div>
+
+    </div>
+
+</header>
+
 <div class="feed-container">
 
-    <header class="feed-header">
-        <button type="button" onclick="goUserList()">←</button>
-        <h2>피드</h2>
-        <!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
-        <nav class="header-nav">
-            <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
-            <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
-            <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
-            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
-            <a class="logout-link logout-action" href="#">로그아웃</a>
-        </nav>
-    </header>
+    <div class="feed-title-row">
+        <h1>피드</h1>
+        <button type="button" class="feed-write-btn" id="feedWriteBtn">✏️ 글쓰기</button>
+    </div>
+
+    <!-- 탭 (feed.js가 GET /api/feeds?category=&mine=로 필터링한다) -->
+    <div class="feed-tabs" id="feedTabs">
+        <button type="button" class="feed-tab active" data-category="" data-mine="false">전체 피드</button>
+        <button type="button" class="feed-tab" data-category="" data-mine="true">내가 쓴 글</button>
+        <button type="button" class="feed-tab" data-category="PLACE" data-mine="false">데이트 장소</button>
+        <button type="button" class="feed-tab" data-category="REVIEW" data-mine="false">만남 후기</button>
+    </div>
 
 
     <!-- ================= 관리자: 주간 인기 보상 수동 실행 (GET /api/auth/me의 admin이면 보인다) ================= -->
@@ -35,45 +66,62 @@
     </section>
 
 
-    <!-- ================= 글쓰기 ================= -->
-    <section class="feed-form">
-
-        <input type="text"
-               id="feedTitle"
-               placeholder="제목"
-               maxlength="100">
-
-        <select id="feedCategory">
-            <option value="NORMAL">일상</option>
-            <option value="PLACE">장소</option>
-            <option value="REVIEW">후기</option>
-        </select>
-
-        <textarea id="feedContent"
-                  rows="3"
-                  placeholder="무슨 일이 있었나요?"
-                  maxlength="1000"></textarea>
-
-        <!-- photoUpload.js가 temp에 올리고 미리보기를 붙인다 (사진 1장) -->
-        <input type="file" id="photoInput" accept="image/*">
-
-        <div id="tempPhotoList" class="temp-photo-list"></div>
-
-        <!-- 수정할 때만 보인다 (새 사진을 올리면 교체, 이걸 켜면 사진을 뗀다) -->
-        <label id="removeImageRow" class="remove-image-row" hidden=true>
-            <input type="checkbox" id="removeImage"> 지금 사진 빼기
-        </label>
-
-        <div class="feed-form-buttons">
-            <button type="button" id="feedSubmitBtn">올리기</button>
-            <button type="button" id="feedCancelBtn" hidden>취소</button>
-        </div>
-
-    </section>
-
-
     <!-- ================= 목록 (feed.js가 /api/feeds로 채움) ================= -->
     <section class="feed-list" id="feedList"></section>
+
+</div>
+
+
+<!-- ================= 글쓰기 / 수정 모달 ================= -->
+<div class="app-modal" id="feedWriteModal">
+
+    <div class="app-modal-content">
+
+        <div class="app-modal-header">
+            <h3 id="feedModalTitle">🔥 피드 작성</h3>
+            <button type="button" class="app-modal-close" id="feedWriteCloseBtn">×</button>
+        </div>
+
+        <div class="app-modal-body">
+
+            <section class="feed-form">
+
+                <input type="text"
+                       id="feedTitle"
+                       placeholder="제목"
+                       maxlength="100">
+
+                <select id="feedCategory">
+                    <option value="NORMAL">일상</option>
+                    <option value="PLACE">장소</option>
+                    <option value="REVIEW">후기</option>
+                </select>
+
+                <textarea id="feedContent"
+                          rows="4"
+                          placeholder="어떤 이야기를 나누고 싶으신가요?"
+                          maxlength="1000"></textarea>
+
+                <!-- photoUpload.js가 temp에 올리고 미리보기를 붙인다 (사진 1장) -->
+                <input type="file" id="photoInput" accept="image/*">
+
+                <div id="tempPhotoList" class="temp-photo-list"></div>
+
+                <!-- 수정할 때만 보인다 (새 사진을 올리면 교체, 이걸 켜면 사진을 뗀다) -->
+                <label id="removeImageRow" class="remove-image-row" hidden=true>
+                    <input type="checkbox" id="removeImage"> 지금 사진 빼기
+                </label>
+
+                <div class="feed-form-buttons">
+                    <button type="button" id="feedCancelBtn">취소</button>
+                    <button type="button" id="feedSubmitBtn">게시하기</button>
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
 
 </div>
 

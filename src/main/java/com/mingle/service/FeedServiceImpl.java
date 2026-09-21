@@ -43,16 +43,20 @@ public class FeedServiceImpl implements FeedService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<FeedResponse> getFeeds(int userId, int page) {
+    public PageResponse<FeedResponse> getFeeds(int userId, int page, String category, boolean mine) {
+
+        if (category != null && !CATEGORIES.contains(category)) {
+            throw new IllegalArgumentException("없는 카테고리입니다.");
+        }
 
         int size = FEED_PAGE_SIZE;
         int offset = PageResponse.toOffset(page, size);
 
         return PageResponse.of(
-                feedMapper.selectFeeds(userId, offset, size),
+                feedMapper.selectFeeds(userId, offset, size, category, mine),
                 page,
                 size,
-                feedMapper.countFeeds());
+                feedMapper.countFeeds(userId, category, mine));
     }
 
     @Override

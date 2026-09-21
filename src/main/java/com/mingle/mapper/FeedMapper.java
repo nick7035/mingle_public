@@ -19,13 +19,19 @@ public interface FeedMapper {
 	int insertFeed(FeedVO feed);
 
 	// 피드 목록 (최신순, offset부터 size개, liked는 userId 기준)
+	// category가 있으면 그 카테고리만, mine이 true면 내가 쓴 글만
 	List<FeedResponse> selectFeeds(
 			@Param("userId") int userId,
 			@Param("offset") int offset,
-			@Param("size") int size);
+			@Param("size") int size,
+			@Param("category") String category,
+			@Param("mine") boolean mine);
 
-	// 전체 피드 수 (더 불러올 게 있는지 확인용)
-	int countFeeds();
+	// 전체 피드 수 (더 불러올 게 있는지 확인용, selectFeeds와 같은 필터)
+	int countFeeds(
+			@Param("userId") int userId,
+			@Param("category") String category,
+			@Param("mine") boolean mine);
 
 	// 피드 한 건 (liked는 userId 기준, 없으면 null)
 	FeedResponse selectFeed(
