@@ -14,4 +14,8 @@ public class ChatRoomResponse {
 
     private int matchId;
     private boolean readOnly;   // 상대가 매칭을 취소해 대화 내용만 볼 수 있음
+
+    // 채팅방 헤더에 표시할 상대 정보
+    private String nickname;
+    private String photoUrl;
 }

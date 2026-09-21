@@ -75,9 +75,7 @@ function createSentLikeItem(user) {
     const image =
         document.createElement("img");
 
-    image.src = user.photoUrl
-        ? resolveUrl(user.photoUrl)
-        : contextPath + "/resources/images/default-profile.png";
+    image.src = avatarUrl(user.photoUrl, user.nickname);
 
     image.alt = user.nickname || "프로필";
 

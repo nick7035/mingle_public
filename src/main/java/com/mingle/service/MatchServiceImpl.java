@@ -1,7 +1,6 @@
 package com.mingle.service;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mingle.dto.ChatRoomResponse;
 import com.mingle.dto.MatchChatResponse;
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.UserResponse;
 import com.mingle.exception.MatchAlreadyCancelledException;
 import com.mingle.exception.MatchNotFoundException;
 import com.mingle.mapper.MatchMapper;
@@ -30,6 +30,9 @@ public class MatchServiceImpl implements MatchService {
 
 	@Autowired
 	private SimpMessagingTemplate messagingTemplate;
+
+	@Autowired
+	private UserService userService;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -55,7 +58,13 @@ public class MatchServiceImpl implements MatchService {
 
 		MatchAccessVO access = getReadableAccess(matchId, userId);
 
-		return new ChatRoomResponse(matchId, !isActive(access));
+		UserResponse partner = userService.getUser(access.getPartnerId());
+
+		return new ChatRoomResponse(
+				matchId,
+				!isActive(access),
+				(partner == null) ? null : partner.getNickname(),
+				(partner == null) ? null : partner.getPhotoUrl());
 	}
 
 	@Override

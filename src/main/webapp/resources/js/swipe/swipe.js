@@ -202,5 +202,12 @@ function playSwipeAnimation(card, action, done) {
 
     card.classList.add(SWIPE_ANIMATION_CLASS[action]);
 
-    setTimeout(done, SWIPE_ANIMATION_MS);
+    // 날아가는 애니메이션이 끝나면 지운다 (그대로 두면 옆으로 밀려난 뒤에도
+    // 블러 카드 자리로 못 돌아가고 화면 밖에 고정돼 버린다)
+    setTimeout(function () {
+
+        card.classList.remove(SWIPE_ANIMATION_CLASS[action]);
+        done();
+
+    }, SWIPE_ANIMATION_MS);
 }

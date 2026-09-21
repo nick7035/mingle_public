@@ -12,40 +12,52 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
 </head>
 
-<body class="has-header">
+<body class="chat-page">
 
 <!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
-<header class="page-header">
+<header class="app-nav">
 
-    <button type="button" class="back-btn" onclick="goUserList()">←</button>
-    <h2>채팅방</h2>
+    <div class="app-nav-brand">
+        <span class="app-logo">MINGLE</span>
+    </div>
 
-    <nav class="header-nav">
-        <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
-        <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
-        <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
-        <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
-        <a class="logout-link logout-action" href="#">로그아웃</a>
+    <nav class="app-nav-tabs">
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/feeds">피드</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
     </nav>
+
+    <div class="app-nav-right">
+        <a class="app-icon-btn notification-link" href="${pageContext.request.contextPath}/notifications">
+            🔔<span class="notification-badge" hidden></span>
+        </a>
+        <a class="app-profile-btn" href="${pageContext.request.contextPath}/profile">프로필</a>
+    </div>
 
 </header>
 
 <div class="chat-room-container">
 
-<!-- 채팅방 헤더 -->
+<!-- 채팅방 헤더 (닉네임/사진은 chatRoom.js가 GET /api/chats/{matchId}로 채운다) -->
 <div class="chat-room-header">
-    <a href="${pageContext.request.contextPath}/chats">
-        <button type="button" class="back-btn">←</button>
-    </a>
-    <div class="chat-room-title">채팅</div>
+    <a href="${pageContext.request.contextPath}/chats" class="back-btn">←</a>
+
+    <div class="chat-room-avatar">
+        <img id="chatPartnerPhoto" src="" alt="" hidden>
+    </div>
+
+    <div class="chat-room-title">
+        <span id="chatPartnerName">채팅</span>
+    </div>
 
     <!-- 매칭 나가기 (진행 중인 매칭 / 상대가 먼저 나간 매칭 모두) -->
     <button type="button"
             id="leaveMatchBtn"
             class="leave-match-btn"
-            onclick="leaveMatch()">
-        매칭 나가기
+            onclick="leaveMatch()"
+            title="매칭 나가기">
+        ✕
     </button>
 </div>
 

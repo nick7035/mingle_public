@@ -134,6 +134,8 @@ function loadChatRoom() {
     fetchJson("/api/chats/" + matchId)
         .then(function (room) {
 
+            showChatPartner(room);
+
             if (room.readOnly) {
                 switchToReadOnly(false);
             }
@@ -141,6 +143,23 @@ function loadChatRoom() {
             loadMessages();
         })
         .catch(leaveRoomOnError);
+}
+
+
+/* 헤더의 상대 닉네임 / 사진 */
+function showChatPartner(room) {
+
+    const nameEl = document.getElementById("chatPartnerName");
+    const photoEl = document.getElementById("chatPartnerPhoto");
+
+    if (nameEl && room.nickname) {
+        nameEl.textContent = room.nickname;
+    }
+
+    if (photoEl) {
+        photoEl.src = avatarUrl(room.photoUrl, room.nickname);
+        photoEl.hidden = false;
+    }
 }
 
 

@@ -526,6 +526,48 @@ function resolveUrl(url) {
 }
 
 
+/* =========================================================
+   프로필 사진이 없을 때 쓰는 이니셜 아바타
+   이름으로 색을 정해서 같은 사람은 항상 같은 색이 나온다 (매번 랜덤이면 볼 때마다 바뀌어 이상하다)
+   ========================================================= */
+
+const AVATAR_COLORS = [
+    "#d4af37", "#3b82f6", "#ef4444", "#10b981",
+    "#8b5cf6", "#f59e0b", "#ec4899", "#14b8a6"
+];
+
+function initialsAvatarUrl(name) {
+
+    const letter =
+        (name || "").trim().charAt(0).toUpperCase() || "?";
+
+    let hash = 0;
+
+    for (let i = 0; i < letter.length + (name || "").length; i++) {
+        hash = (hash * 31 + (name || "?").charCodeAt(i % (name || "?").length)) >>> 0;
+    }
+
+    const color =
+        AVATAR_COLORS[hash % AVATAR_COLORS.length];
+
+    const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">' +
+        '<rect width="100" height="100" fill="' + color + '"/>' +
+        '<text x="50" y="53" text-anchor="middle" dominant-baseline="middle" ' +
+        'font-family="sans-serif" font-size="46" font-weight="700" fill="#0b0b10">' +
+        letter + '</text></svg>';
+
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+
+
+/* 프로필 이미지 src (사진 있으면 사진, 없으면 이니셜 아바타) */
+function avatarUrl(photoUrl, name) {
+
+    return photoUrl ? resolveUrl(photoUrl) : initialsAvatarUrl(name);
+}
+
+
 
 
 

@@ -64,23 +64,21 @@ function createUserCard(user) {
     }
 
 
-    /* 프로필 이미지 */
+    /* 프로필 사진 (이름 / 직업 / 태그는 아래쪽 그라데이션 위에 올린다) */
 
-    const imageBox =
+    const photo =
         document.createElement("div");
 
-    imageBox.classList.add("user-image");
+    photo.classList.add("user-card-photo");
 
     const image =
         document.createElement("img");
 
-    image.src = user.photoUrl
-        ? resolveUrl(user.photoUrl)
-        : contextPath + "/resources/images/default-profile.png";
+    image.src = avatarUrl(user.photoUrl, user.nickname);
 
     image.alt = user.nickname || "프로필";
 
-    imageBox.appendChild(image);
+    photo.appendChild(image);
 
     if (user.superLike) {
 
@@ -90,7 +88,7 @@ function createUserCard(user) {
         banner.classList.add("super-like-banner");
         banner.textContent = "★ 회원님에게 슈퍼 좋아요를 보냈어요";
 
-        imageBox.appendChild(banner);
+        photo.appendChild(banner);
     }
 
     // 플래티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
@@ -102,11 +100,11 @@ function createUserCard(user) {
         likeMessage.classList.add("like-message-bubble");
         likeMessage.textContent = "💬 " + user.likeMessage;
 
-        imageBox.appendChild(likeMessage);
+        photo.appendChild(likeMessage);
     }
 
 
-    /* 유저 정보 */
+    /* 유저 정보 (이름, 나이 / 직업 · 지역 / 관심사 태그) */
 
     const info =
         document.createElement("div");
@@ -116,33 +114,55 @@ function createUserCard(user) {
     const nickname =
         document.createElement("h2");
 
-    nickname.textContent = user.nickname || "";
+    nickname.textContent =
+        [user.nickname, user.age ? user.age + "세" : null]
+            .filter(Boolean)
+            .join(", ");
 
     const basicInfo =
         document.createElement("div");
 
     basicInfo.classList.add("user-basic-info");
     basicInfo.textContent =
-        [user.age ? user.age + "세" : null, user.region]
+        [user.job, user.region]
             .filter(Boolean)
             .join(" · ");
 
-    const job =
-        document.createElement("div");
-
-    job.classList.add("user-job");
-    job.textContent = user.job || "";
-
-    const introduction =
-        document.createElement("p");
-
-    introduction.classList.add("user-introduction");
-    introduction.textContent = user.introduction || "";
-
     info.appendChild(nickname);
     info.appendChild(basicInfo);
-    info.appendChild(job);
-    info.appendChild(introduction);
+
+    const tags = splitInterests(user.interests);
+
+    if (tags.length > 0) {
+
+        const tagList =
+            document.createElement("div");
+
+        tagList.classList.add("user-tags");
+
+        tags.forEach(function (tag) {
+
+            const tagEl =
+                document.createElement("span");
+
+            tagEl.classList.add("user-tag");
+            tagEl.textContent = "#" + tag;
+
+            tagList.appendChild(tagEl);
+        });
+
+        info.appendChild(tagList);
+    }
+
+    const hint =
+        document.createElement("p");
+
+    hint.classList.add("user-card-hint");
+    hint.textContent = "👆 카드를 클릭하여 상세 프로필 보기";
+
+    info.appendChild(hint);
+
+    photo.appendChild(info);
 
 
     /* 버튼 (swipe.js가 처리) */
@@ -153,20 +173,34 @@ function createUserCard(user) {
     actions.classList.add("user-actions");
 
     actions.appendChild(createActionButton("swipe-rewind-btn", "↺", user.userId));
-    actions.appendChild(createActionButton("swipe-pass-btn", "✕", user.userId));
+    actions.appendChild(createActionButton("swipe-pass-btn", "✕", user.userId, "스킵"));
     actions.appendChild(createActionButton("swipe-super-like-btn", "★", user.userId));
-    actions.appendChild(createActionButton("swipe-like-btn", "♥", user.userId));
+    actions.appendChild(createActionButton("swipe-like-btn", "♥", user.userId, "좋아요"));
 
 
-    card.appendChild(imageBox);
-    card.appendChild(info);
+    card.appendChild(photo);
     card.appendChild(actions);
 
     return card;
 }
 
 
-function createActionButton(className, text, targetUserId) {
+/* "개발, 고양이" / "개발/고양이" 등을 ["개발", "고양이"]로 (최대 4개) */
+function splitInterests(interests) {
+
+    if (!interests) {
+        return [];
+    }
+
+    return interests
+        .split(/[,、/]+/)
+        .map(function (tag) { return tag.trim(); })
+        .filter(Boolean)
+        .slice(0, 4);
+}
+
+
+function createActionButton(className, iconText, targetUserId, labelText) {
 
     const button =
         document.createElement("button");
@@ -174,17 +208,47 @@ function createActionButton(className, text, targetUserId) {
     button.type = "button";
     button.classList.add(className);
     button.dataset.userId = targetUserId;
-    button.textContent = text;
+
+    const icon =
+        document.createElement("span");
+
+    icon.textContent = iconText;
+
+    button.appendChild(icon);
+
+    if (labelText) {
+
+        const label =
+            document.createElement("span");
+
+        label.classList.add("button-label");
+        label.textContent = labelText;
+
+        button.appendChild(label);
+    }
 
     return button;
 }
 
 
-/* 현재 카드만 보이고, 다 봤으면 안내 문구 */
+/* 현재 카드는 가운데, 바로 전/다음 카드는 옆에서 블러로, 나머지는 숨긴다 */
 function showCurrentCard() {
 
     userCards.forEach(function (card, index) {
-        card.classList.toggle("active", index === currentCardIndex);
+
+        const offset = index - currentCardIndex;
+
+        card.classList.remove("active", "pos-current", "pos-prev", "pos-next", "pos-far");
+
+        if (offset === 0) {
+            card.classList.add("active", "pos-current");
+        } else if (offset === -1) {
+            card.classList.add("pos-prev");
+        } else if (offset === 1) {
+            card.classList.add("pos-next");
+        } else {
+            card.classList.add("pos-far");
+        }
     });
 
     document.querySelector(".user-card-empty").style.display =
@@ -228,6 +292,14 @@ function loadSwipeLimits() {
             updateLikeButtons();
             updateSuperLikeButtons();
             updateRewindButtons();
+
+            const tierPill =
+                document.getElementById("tierPill");
+
+            if (tierPill && data.tierName) {
+                tierPill.textContent = "현재 등급: " + data.tierName;
+                tierPill.hidden = false;
+            }
         })
         .catch(function (error) {
 
@@ -535,11 +607,169 @@ function showUserDetail(user) {
         user.interests || "";
 
     document.getElementById("userDetailPhoto").src =
-        user.photoUrl
-            ? resolveUrl(user.photoUrl)
-            : contextPath + "/resources/images/default-profile.png";
+        avatarUrl(user.photoUrl, user.nickname);
 
     document.getElementById("userDetailModal").classList.add("show");
+}
+
+
+/* =========================================================
+   사이드바 - 최근 채팅 및 매칭내역
+   GET /api/chats?section=MESSAGES&page=1 (PageResponse<MatchChatResponse>)
+   ========================================================= */
+
+const RECENT_CHAT_LIMIT = 6;
+
+
+function loadRecentChats() {
+
+    fetchJson("/api/chats?section=MESSAGES&page=1")
+        .then(renderRecentChats)
+        .catch(function (error) {
+
+            console.error("최근 채팅 조회 오류:", error);
+        });
+}
+
+
+function renderRecentChats(data) {
+
+    const list =
+        document.getElementById("recentChatList");
+
+    const emptyMessage =
+        document.getElementById("recentChatEmpty");
+
+    const countBadge =
+        document.getElementById("recentChatCount");
+
+    const matches =
+        data.items.slice(0, RECENT_CHAT_LIMIT);
+
+    list.querySelectorAll(".sidebar-chat-item").forEach(function (item) {
+        item.remove();
+    });
+
+    matches.forEach(function (match) {
+        list.appendChild(createRecentChatItem(match));
+    });
+
+    emptyMessage.hidden = matches.length > 0;
+
+    const unreadCount =
+        data.items.filter(function (match) { return match.unreadCount > 0 || match.newMatch; }).length;
+
+    countBadge.textContent = unreadCount;
+    countBadge.hidden = unreadCount === 0;
+}
+
+
+function createRecentChatItem(match) {
+
+    const item =
+        document.createElement("a");
+
+    item.classList.add("sidebar-chat-item");
+    item.classList.toggle("unread", match.unreadCount > 0);
+    item.href = chatRoomUrl(match.matchId);
+
+    // 그냥 클릭하면 페이지 이동 없이 옆에 채팅 패널을 연다
+    // (Ctrl/명령키/휠클릭은 새 탭으로 열도록 그대로 둔다)
+    item.addEventListener("click", function (event) {
+
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) {
+            return;
+        }
+
+        event.preventDefault();
+        openChatPanel(match.matchId, match.nickname, match.photoUrl);
+    });
+
+    const avatar =
+        document.createElement("div");
+
+    avatar.classList.add("sidebar-chat-avatar");
+
+    const image =
+        document.createElement("img");
+
+    image.src = avatarUrl(match.photoUrl, match.nickname);
+
+    image.alt = match.nickname || "프로필";
+
+    avatar.appendChild(image);
+
+    if (match.unreadCount > 0 || match.newMatch) {
+
+        const dot =
+            document.createElement("span");
+
+        dot.classList.add("avatar-dot");
+
+        avatar.appendChild(dot);
+    }
+
+    const text =
+        document.createElement("div");
+
+    text.classList.add("sidebar-chat-text");
+
+    const nameRow =
+        document.createElement("div");
+
+    nameRow.classList.add("sidebar-chat-name");
+
+    const name =
+        document.createElement("span");
+
+    name.textContent = match.nickname || "";
+
+    const time =
+        document.createElement("span");
+
+    time.classList.add("sidebar-chat-time");
+    time.textContent = match.lastMessageAt ? formatTime(match.lastMessageAt) : "";
+
+    nameRow.appendChild(name);
+    nameRow.appendChild(time);
+
+    const preview =
+        document.createElement("div");
+
+    preview.classList.add("sidebar-chat-preview");
+    preview.textContent = match.newMatch
+        ? "매칭 성사! 인사를 건네보세요"
+        : (match.lastMessage || "");
+
+    text.appendChild(nameRow);
+    text.appendChild(preview);
+
+    item.appendChild(avatar);
+    item.appendChild(text);
+
+    return item;
+}
+
+
+/* =========================================================
+   사이드바 열기/닫기 (좁은 화면에서 MENU를 누르면 열림)
+   ========================================================= */
+
+function initSidebarToggle() {
+
+    const toggle =
+        document.getElementById("sidebarToggle");
+
+    const sidebar =
+        document.getElementById("discoverSidebar");
+
+    if (!toggle || !sidebar) {
+        return;
+    }
+
+    toggle.addEventListener("click", function () {
+        sidebar.classList.toggle("open");
+    });
 }
 
 
@@ -590,6 +820,8 @@ document.addEventListener("DOMContentLoaded", function () {
     loadRecommendedUsers();
     loadSwipeLimits();
     loadBoostStatus();
+    loadRecentChats();
+    initSidebarToggle();
 
     document.getElementById("boostBtn")
         .addEventListener("click", startBoost);
