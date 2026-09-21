@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Attach to Tomcat (mvnDebug, port 8000)",
+            "request": "attach",
+            "hostName": "localhost",
+            "port": 8000,
+            "preLaunchTask": "Run App (Tomcat, Debug port 8000)"
+        }
+    ]
+}

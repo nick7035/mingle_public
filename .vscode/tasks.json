@@ -1,0 +1,59 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Maven: Compile",
+            "type": "shell",
+            "command": "mvn",
+            "args": ["-q", "compile"],
+            "group": "build",
+            "problemMatcher": ["$tsc"]
+        },
+        {
+            "label": "Run App (Tomcat)",
+            "type": "shell",
+            "command": "mvn",
+            "args": ["package", "cargo:run"],
+            "isBackground": true,
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": "____never____"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^.*Building war.*$",
+                    "endsPattern": "^.*Tomcat .* started on port.*$"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "Run App (Tomcat, Debug port 8000)",
+            "type": "shell",
+            "command": "mvnDebug",
+            "args": ["package", "cargo:run"],
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": "____never____"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^.*Preparing to Execute Maven.*$",
+                    "endsPattern": "^.*Listening for transport dt_socket.*$"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        }
+    ]
+}

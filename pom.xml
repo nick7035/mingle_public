@@ -264,6 +264,36 @@
                     <mainClass>org.test.int1.Main</mainClass>
                 </configuration>
             </plugin>
+            <!-- VS Code 등 IDE 없이 터미널에서 바로 띄우기: mvn cargo:run -->
+            <!-- javax.servlet-api가 3.1이라 Servlet 3.1 API가 필요하다(HttpServletRequest.changeSessionId 등).
+                 tomcat7-maven-plugin은 내장 Tomcat이 7.0.47(Servlet 3.0)이라 NoSuchMethodError가 나서
+                 Servlet 3.1을 지원하는 내장 Tomcat 9로 띄우는 cargo-maven3-plugin을 대신 쓴다. -->
+            <!-- 컨텍스트 경로는 Eclipse WTP 설정(.settings)과 동일하게 /controller로 맞춘다 -->
+            <!-- 8080은 Eclipse가 띄운 Tomcat이 이미 쓰고 있을 수 있어 8081로 분리한다 -->
+            <plugin>
+                <groupId>org.codehaus.cargo</groupId>
+                <artifactId>cargo-maven3-plugin</artifactId>
+                <version>1.10.29</version>
+                <configuration>
+                    <container>
+                        <containerId>tomcat9x</containerId>
+                        <type>embedded</type>
+                    </container>
+                    <configuration>
+                        <type>standalone</type>
+                        <properties>
+                            <cargo.servlet.port>8081</cargo.servlet.port>
+                        </properties>
+                    </configuration>
+                    <deployables>
+                        <deployable>
+                            <properties>
+                                <context>controller</context>
+                            </properties>
+                        </deployable>
+                    </deployables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
