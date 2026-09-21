@@ -94,14 +94,19 @@
 
             <h3>계정</h3>
 
-            <label>이메일</label>
-            <input type="email" id="email" disabled>
-
-            <label for="phone">휴대폰 번호</label>
-            <input type="text"
-                   id="phone"
-                   name="phone"
-                   required>
+            <div class="profile-grid-2">
+                <div>
+                    <label>이메일</label>
+                    <input type="email" id="email" disabled>
+                </div>
+                <div>
+                    <label for="phone">휴대폰 번호</label>
+                    <input type="text"
+                           id="phone"
+                           name="phone"
+                           required>
+                </div>
+            </div>
 
         </section>
 
@@ -122,16 +127,23 @@
             </div>
             <p id="nicknameCheckResult" class="field-result"></p>
 
-            <label>생년월일 / 성별 (바꿀 수 없음)</label>
-            <input type="text" id="birthGender" disabled>
+            <div class="profile-grid-2">
+                <div>
+                    <label>생년월일 / 성별 (바꿀 수 없음)</label>
+                    <input type="text" id="birthGender" disabled>
+                </div>
+                <div>
+                    <label for="region">거주 지역</label>
+                    <input type="text"
+                           id="region"
+                           name="region"
+                           required>
+                </div>
+            </div>
 
-            <label for="region">거주 지역</label>
-            <input type="text"
-                   id="region"
-                   name="region"
-                   required>
-
-            <%@ include file="/WEB-INF/views/include/profileOptionFields.jsp" %>
+            <div class="profile-grid-3">
+                <%@ include file="/WEB-INF/views/include/profileOptionFields.jsp" %>
+            </div>
 
         </section>
 
@@ -154,14 +166,15 @@
 
         <div id="profileResult" hidden></div>
 
-        <button type="submit" id="profileSaveBtn" class="profile-save-btn">저장</button>
+        <div class="profile-save-row">
+            <button type="submit" id="profileSaveBtn" class="profile-save-btn">저장</button>
+        </div>
 
     </form>
 
 
+    <!-- 관리자에게만 보인다 (common.js가 GET /api/auth/me로 확인) -->
     <div class="profile-links">
-        <a href="${pageContext.request.contextPath}/support">고객 문의</a>
-        <!-- 관리자에게만 보인다 (common.js가 GET /api/auth/me로 확인) -->
         <a class="admin-only" href="${pageContext.request.contextPath}/admin/support" hidden>문의 관리</a>
         <a class="admin-only" href="${pageContext.request.contextPath}/admin/users" hidden>회원 관리</a>
     </div>

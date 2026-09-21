@@ -162,10 +162,38 @@ body.profile-page {
 
 .profile-container {
     width: 100%;
-    max-width: 560px;
+    max-width: 760px;
 
     margin: 0 auto;
     padding: 24px 20px 60px;
+}
+
+
+/* =========================================================
+   짧은 항목을 나란히 묶는 그리드 (계정 / 프로필 카드)
+   ========================================================= */
+
+.profile-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.profile-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.profile-grid-3 .field-full {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 560px) {
+    .profile-grid-2,
+    .profile-grid-3 {
+        grid-template-columns: 1fr;
+    }
 }
 
 .profile-title {
@@ -416,8 +444,20 @@ body.profile-page {
     background: rgba(251, 113, 133, 0.12) !important;
 }
 
-.profile-save-btn {
+.profile-save-row {
+    display: flex;
+    justify-content: flex-end;
+
     margin-top: 8px;
+}
+
+.profile-save-btn {
+    width: auto;
+
+    padding: 13px 40px;
+    margin-top: 0;
+
+    border-radius: 999px;
 }
 
 
