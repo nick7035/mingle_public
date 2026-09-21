@@ -32,7 +32,18 @@
         <a class="app-icon-btn notification-link" href="${pageContext.request.contextPath}/notifications">
             🔔<span class="notification-badge" hidden></span>
         </a>
-        <a class="app-profile-btn" href="${pageContext.request.contextPath}/profile">프로필</a>
+
+        <div class="app-profile-menu">
+
+            <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>
+
+            <div class="app-profile-dropdown" id="profileMenuDropdown" hidden>
+                <a href="${pageContext.request.contextPath}/profile">내 정보 수정</a>
+                <a href="${pageContext.request.contextPath}/settings">환경설정</a>
+                <a class="logout-action" href="#">로그아웃</a>
+            </div>
+
+        </div>
     </div>
 
 </header>

@@ -18,4 +18,11 @@ public class ProfileController {
 
         return "user/profile";
     }
+
+    // 환경설정 (탈퇴 / 비밀번호 변경 등, 아직 준비 중)
+    @GetMapping("/settings")
+    public String settingsPage() {
+
+        return "user/settings";
+    }
 }

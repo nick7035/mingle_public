@@ -31,7 +31,17 @@
         <!-- swipe/limits 조회 완료 후 userList.js가 채워 준다 -->
         <span class="tier-pill" id="tierPill" hidden></span>
 
-        <a class="app-profile-btn" href="${pageContext.request.contextPath}/profile">프로필</a>
+        <div class="app-profile-menu">
+
+            <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>
+
+            <div class="app-profile-dropdown" id="profileMenuDropdown" hidden>
+                <a href="${pageContext.request.contextPath}/profile">내 정보 수정</a>
+                <a href="${pageContext.request.contextPath}/settings">환경설정</a>
+                <a class="logout-action" href="#">로그아웃</a>
+            </div>
+
+        </div>
 
     </div>
 
@@ -62,17 +72,17 @@
 
             <div class="sidebar-bottom-links">
 
-                <a class="sidebar-bottom-link" href="${pageContext.request.contextPath}/support">
+                <a class="sidebar-bottom-link" href="${pageContext.request.contextPath}/support" id="openSupportModalBtn">
                     <span class="sidebar-bottom-icon">🎧</span>
                     고객센터
                 </a>
 
-                <a class="sidebar-bottom-link" href="${pageContext.request.contextPath}/notifications">
+                <a class="sidebar-bottom-link" href="${pageContext.request.contextPath}/notifications" id="openNotificationModalBtn">
                     <span class="sidebar-bottom-icon">
                         🔔
                         <span class="notification-badge" hidden></span>
                     </span>
-                    알림
+                    알림 및 공지사항
                 </a>
 
             </div>
@@ -179,6 +189,75 @@
 </div>
 
 
+<!-- ========================= -->
+<!-- 알림 및 공지사항 모달 -->
+<!-- ========================= -->
+<div id="notificationModal" class="app-modal">
+
+    <div class="app-modal-content">
+
+        <div class="app-modal-header">
+            <h3>알림 및 공지사항</h3>
+            <button type="button" class="app-modal-close" data-close-modal="notificationModal">×</button>
+        </div>
+
+        <!-- discoverModals.js가 GET /api/notifications로 채운다 -->
+        <div class="app-modal-body" id="modalNotificationBody">
+            <div id="modalNotificationList" class="modal-notification-list"></div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- 고객센터 모달 -->
+<!-- ========================= -->
+<div id="supportModal" class="app-modal">
+
+    <div class="app-modal-content app-modal-content-wide">
+
+        <div class="app-modal-header">
+            <h3>고객센터</h3>
+            <button type="button" class="app-modal-close" data-close-modal="supportModal">×</button>
+        </div>
+
+        <div class="app-modal-body">
+
+            <!-- 문의 작성 (discoverModals.js가 GET /api/support/categories로 분류를 채운다) -->
+            <form id="modalTicketForm" class="modal-ticket-form">
+
+                <label for="modalCategory">분류</label>
+                <select id="modalCategory" name="category" required>
+                    <option value="" disabled selected>선택해 주세요</option>
+                </select>
+
+                <label for="modalTitle">제목</label>
+                <input type="text" id="modalTitle" name="title" maxlength="100" placeholder="제목을 입력해 주세요" required>
+
+                <label for="modalContent">내용</label>
+                <textarea id="modalContent" name="content" maxlength="1000" rows="4" placeholder="문의하실 내용을 입력해 주세요" required></textarea>
+
+                <div id="modalTicketResult" class="modal-ticket-result" hidden></div>
+
+                <button type="submit" id="modalTicketSubmitBtn">문의 등록</button>
+            </form>
+
+            <div class="modal-ticket-divider">내 문의</div>
+
+            <!-- discoverModals.js가 GET /api/support/tickets로 채운다 -->
+            <div id="modalTicketList" class="modal-ticket-list">
+                <p id="modalTicketEmpty" class="modal-ticket-empty" hidden>아직 등록한 문의가 없어요.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 
@@ -189,6 +268,8 @@
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/swipe/swipe.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverChat.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/userList.js"></script>
 
 </body>

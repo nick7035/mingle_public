@@ -1,81 +1,231 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+
+:root {
+    --bg: #0b0b10;
+    --surface: #16161f;
+    --surface-alt: #1f1f2e;
+    --border: #262638;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --text-dim: #6b7280;
+    --gold: #d4af37;
+    --gold-hover: #f5dd90;
+    --info: #3b82f6;
+}
+
 * {
     box-sizing: border-box;
 }
 
 body {
     margin: 0;
-
-    background: #f5f6f8;
-
-    font-family: Arial, sans-serif;
-    color: #222;
-}
-
-
-/* =========================
-   전체
-   ========================= */
-
-.sent-likes-container {
-    width: 100%;
-    max-width: 560px;
     min-height: 100vh;
 
-    margin: 0 auto;
-    padding-bottom: 40px;
-
-    background: #fff;
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
 }
 
-.sent-likes-header {
-    height: 64px;
 
+/* =========================================================
+   상단 네비게이션 (userList.css의 .app-nav와 톤을 맞춘다)
+   ========================================================= */
+
+.app-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 28px;
+
+    height: 64px;
+    padding: 0 28px;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.app-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    white-space: nowrap;
+}
+
+.app-nav-tabs {
     display: flex;
     align-items: center;
-    gap: 10px;
-
-    padding: 0 20px;
-
-    border-bottom: 1px solid #eee;
+    gap: 26px;
 }
 
-.sent-likes-header h2 {
-    margin: 0;
+.app-nav-tab {
+    padding: 8px 2px;
 
-    font-size: 21px;
+    border-bottom: 2px solid transparent;
+
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
-.sent-likes-header button {
-    width: 32px;
-    height: 32px;
+.app-nav-tab:hover {
+    color: var(--text);
+}
+
+.app-nav-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+}
+
+.app-nav-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.app-profile-menu {
+    position: relative;
+}
+
+.app-profile-btn {
+    padding: 8px 18px;
 
     border: none;
-    background: transparent;
+    border-radius: 999px;
 
-    font-size: 20px;
+    background: var(--gold);
+    color: var(--bg);
+
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.app-profile-btn:hover {
+    background: var(--gold-hover);
+}
+
+.app-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+
+    display: flex;
+    flex-direction: column;
+
+    min-width: 170px;
+    padding: 6px;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.app-profile-dropdown a {
+    padding: 10px 12px;
+
+    border-radius: 9px;
+
+    color: var(--text);
+    font-size: 13px;
+    text-decoration: none;
+
     cursor: pointer;
 }
 
-.sent-likes-guide {
-    margin: 0;
-    padding: 12px 20px;
+.app-profile-dropdown a:hover {
+    background: var(--surface-alt);
+    color: var(--gold);
+}
 
-    color: #888;
+@media (max-width: 720px) {
+    .app-nav-tabs {
+        display: none;
+    }
+}
+
+
+/* =========================================================
+   전체
+   ========================================================= */
+
+.sent-likes-container {
+    width: 100%;
+    max-width: 720px;
+
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+}
+
+.sent-likes-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sent-likes-title .back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    border-radius: 50%;
+
+    color: var(--text-dim);
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.sent-likes-title .back-btn:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+.sent-likes-title h2 {
+    margin: 0;
+
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--gold);
+}
+
+.sent-likes-guide {
+    margin: 10px 0 20px;
+
+    color: var(--text-dim);
     font-size: 12px;
 }
 
 
-/* =========================
+/* =========================================================
    플래티넘이 아닐 때
-   ========================= */
+   ========================================================= */
 
 .sent-likes-locked {
-    margin: 30px 20px;
-    padding: 30px 20px;
+    margin: 30px 0;
+    padding: 34px 20px;
 
-    border-radius: 14px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
 
-    background: #f5f3ff;
+    background: var(--surface);
 
     text-align: center;
 }
@@ -89,59 +239,62 @@ body {
 }
 
 .sent-likes-locked p {
-    color: #555;
+    color: var(--text-muted);
     font-size: 14px;
 }
 
 .sent-likes-locked a {
     display: inline-block;
 
-    padding: 10px 18px;
+    padding: 11px 20px;
 
     border-radius: 999px;
 
-    background: #6d28d9;
-    color: #fff;
+    background: var(--gold);
+    color: var(--bg);
 
     font-size: 13px;
-    font-weight: bold;
+    font-weight: 700;
     text-decoration: none;
 }
 
+.sent-likes-locked a:hover {
+    background: var(--gold-hover);
+}
 
-/* =========================
-   목록 (2열)
-   ========================= */
+
+/* =========================================================
+   목록
+   ========================================================= */
 
 .sent-likes-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-
-    padding: 0 20px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
 }
 
 .sent-likes-grid.empty {
     display: block;
 
-    padding: 40px 20px;
+    padding: 60px 20px;
 
-    color: #aaa;
+    color: var(--text-dim);
     font-size: 13px;
     text-align: center;
 }
 
 .sent-like-item {
+    position: relative;
     overflow: hidden;
 
-    border: 1px solid #eee;
-    border-radius: 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
 
-    background: #fff;
+    background: var(--surface);
 }
 
 .sent-like-item.super-like {
-    border: 2px solid #3b82f6;
+    border: 2px solid var(--info);
 }
 
 .sent-like-item img {
@@ -152,16 +305,16 @@ body {
 
     object-fit: cover;
 
-    background: #eee;
+    background: var(--surface-alt);
 }
 
 .sent-like-info {
-    padding: 8px 10px 10px;
+    padding: 10px 12px 12px;
 }
 
 .sent-like-name {
     font-size: 14px;
-    font-weight: bold;
+    font-weight: 700;
 
     white-space: nowrap;
     overflow: hidden;
@@ -169,24 +322,24 @@ body {
 }
 
 .sent-like-item.super-like .sent-like-name {
-    color: #3b82f6;
+    color: var(--info);
 }
 
 .sent-like-date {
-    margin-top: 2px;
+    margin-top: 3px;
 
-    color: #aaa;
+    color: var(--text-dim);
     font-size: 11px;
 }
 
 .sent-like-message {
-    margin-top: 6px;
-    padding: 6px 8px;
+    margin-top: 8px;
+    padding: 7px 9px;
 
-    border-radius: 8px;
+    border-radius: 9px;
 
-    background: #eef5ff;
-    color: #1e3a8a;
+    background: var(--surface-alt);
+    color: var(--text-muted);
 
     font-size: 12px;
     line-height: 1.4;

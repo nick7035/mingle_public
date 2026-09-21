@@ -110,9 +110,14 @@ body {
     border-color: var(--gold);
 }
 
+.app-profile-menu {
+    position: relative;
+}
+
 .app-profile-btn {
     padding: 8px 18px;
 
+    border: none;
     border-radius: 999px;
 
     background: var(--gold);
@@ -122,10 +127,49 @@ body {
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
+
+    cursor: pointer;
+    font-family: inherit;
 }
 
 .app-profile-btn:hover {
     background: var(--gold-hover);
+}
+
+.app-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+
+    display: flex;
+    flex-direction: column;
+
+    min-width: 170px;
+    padding: 6px;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.app-profile-dropdown a {
+    padding: 10px 12px;
+
+    border-radius: 9px;
+
+    color: var(--text);
+    font-size: 13px;
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.app-profile-dropdown a:hover {
+    background: var(--surface-alt);
+    color: var(--gold);
 }
 
 @media (max-width: 720px) {

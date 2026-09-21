@@ -875,5 +875,45 @@ document.addEventListener(
         if (document.querySelector(".admin-only")) {
             showAdminOnly();
         }
+
+        initProfileMenu();
     }
 );
+
+
+/* =========================================================
+   상단 "프로필" 버튼 드롭다운 (내 정보 수정 / 환경설정 / 로그아웃)
+   .app-profile-menu > .app-profile-btn + .app-profile-dropdown 구조가 있는
+   화면이면 어디서든 동작한다 (없으면 그냥 아무 일도 안 함)
+   ========================================================= */
+
+function initProfileMenu() {
+
+    const menu = document.querySelector(".app-profile-menu");
+    const button = document.getElementById("profileMenuBtn");
+    const dropdown = document.getElementById("profileMenuDropdown");
+
+    if (!menu || !button || !dropdown) {
+        return;
+    }
+
+    button.addEventListener("click", function (event) {
+
+        event.stopPropagation();
+        dropdown.hidden = !dropdown.hidden;
+    });
+
+    document.addEventListener("click", function (event) {
+
+        if (!dropdown.hidden && !menu.contains(event.target)) {
+            dropdown.hidden = true;
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+            dropdown.hidden = true;
+        }
+    });
+}
