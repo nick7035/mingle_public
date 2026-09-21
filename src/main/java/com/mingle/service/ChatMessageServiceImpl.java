@@ -35,6 +35,9 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 	private ChatMessageMapper chatMessageMapper;
 
 	@Autowired
+	private BadWordFilterService badWordFilterService;
+
+	@Autowired
 	private MatchMapper matchMapper;
 
 	@Autowired
@@ -153,7 +156,7 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 			if (content.length() > MAX_CONTENT_LENGTH) {
 				throw new IllegalArgumentException("메시지는 " + MAX_CONTENT_LENGTH + "자까지 보낼 수 있습니다.");
 			}
-			message.setContent(content);
+			message.setContent(badWordFilterService.filterText(content));
 			break;
 
 		case "IMAGE":

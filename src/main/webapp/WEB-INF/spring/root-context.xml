@@ -37,7 +37,12 @@
 	<bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
 		<property name="dataSource" ref="dataSource"/>
 	</bean>
-	
+
+	<!-- BadWordFilterServiceImpl 전용 (비속어는 MyBatis 매퍼 없이 JdbcTemplate로 직접 조회) -->
+	<bean id="jdbcTemplate" class="org.springframework.jdbc.core.JdbcTemplate">
+		<constructor-arg ref="dataSource"/>
+	</bean>
+
 	<!-- Transaction Manager -->
 	<bean id="transactionManager" 
 	      class="org.springframework.jdbc.datasource.DataSourceTransactionManager">

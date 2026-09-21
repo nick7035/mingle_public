@@ -28,6 +28,9 @@ public class FeedServiceImpl implements FeedService {
     private FeedMapper feedMapper;
 
     @Autowired
+    private BadWordFilterService badWordFilterService;
+
+    @Autowired
     private FileStorageService fileStorageService;
 
     /** 댓글 / 좋아요 알림 */
@@ -297,7 +300,7 @@ public class FeedServiceImpl implements FeedService {
         if (content.length() > MAX_COMMENT_LENGTH) {
             throw new IllegalArgumentException("댓글은 " + MAX_COMMENT_LENGTH + "자까지 쓸 수 있습니다.");
         }
-        return content;
+        return badWordFilterService.filterText(content);
     }
 
     private void validate(String title, String content, String category) {
@@ -316,6 +319,9 @@ public class FeedServiceImpl implements FeedService {
         }
         if (!CATEGORIES.contains(category)) {
             throw new IllegalArgumentException("카테고리를 선택해 주세요.");
+        }
+        if (badWordFilterService.hasBadWord(title) || badWordFilterService.hasBadWord(content)) {
+            throw new IllegalArgumentException("제목 또는 내용에 부적절한 단어가 포함되어 있습니다.");
         }
     }
 
