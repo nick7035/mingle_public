@@ -29,9 +29,6 @@
     </nav>
 
     <div class="app-nav-right">
-        <a class="app-icon-btn notification-link" href="${pageContext.request.contextPath}/notifications">
-            🔔<span class="notification-badge" hidden></span>
-        </a>
 
         <div class="app-profile-menu">
 
@@ -62,13 +59,13 @@
         <span id="chatPartnerName">채팅</span>
     </div>
 
-    <!-- 매칭 나가기 (진행 중인 매칭 / 상대가 먼저 나간 매칭 모두) -->
+    <!-- 매칭 나가기 (진행 중인 매칭 / 상대가 먼저 나간 매칭 모두, 사이드바 채팅과 같은 문 아이콘) -->
     <button type="button"
             id="leaveMatchBtn"
             class="leave-match-btn"
             onclick="leaveMatch()"
             title="매칭 나가기">
-        ✕
+        🚪
     </button>
 </div>
 
@@ -83,6 +80,9 @@
 <div id="readOnlyNotice" class="chat-input-area read-only-notice" hidden>
     상대방이 매칭을 취소했습니다. 대화 내용만 볼 수 있어요.
 </div>
+
+<!-- 사진/동영상을 고르면 여기에 미리보기가 뜨고, 전송을 눌러야 실제로 보낸다 (chatRoom.js) -->
+<div id="pendingFilePreview" class="pending-file-preview" hidden></div>
 
 <div id="chatInputArea" class="chat-input-area">
     <button type="button" id="attachBtn" class="attach-btn">📎</button>

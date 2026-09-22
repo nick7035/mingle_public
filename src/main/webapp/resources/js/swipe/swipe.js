@@ -139,7 +139,7 @@ document.addEventListener("click", function (event) {
 
 
 /* =========================================================
-   되돌리기 POST /api/swipes/rewind { targetId }
+   되돌리기 DELETE /api/swipes/{targetId} (SwipeRestController.rewind)
    ========================================================= */
 
 function rewindLastSwipe() {
@@ -158,7 +158,7 @@ function rewindLastSwipe() {
 
     swiping = true;
 
-    sendJson("POST", "/api/swipes/rewind", { targetId: rewound.targetId })
+    sendJson("DELETE", "/api/swipes/" + rewound.targetId)
         .then(function () {
 
             // 지운 스와이프만큼 개수가 돌아온다

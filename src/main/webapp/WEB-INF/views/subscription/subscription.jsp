@@ -7,6 +7,7 @@
     <title>구독</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/subscription.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
 </head>
 
 <body>
@@ -81,6 +82,9 @@
 </div>
 
 
+<%@ include file="/WEB-INF/views/include/appModals.jsp" %>
+
+
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 
@@ -90,6 +94,8 @@
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/subscription/subscription.js"></script>
 
 </body>

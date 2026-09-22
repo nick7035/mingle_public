@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/chat/chatList.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
 </head>
 
 <body class="chat-list-page">
@@ -100,6 +101,9 @@
 </div>
 
 
+<%@ include file="/WEB-INF/views/include/appModals.jsp" %>
+
+
 <script>
     const contextPath =
         '${pageContext.request.contextPath}';
@@ -110,6 +114,8 @@
 </script>
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
 
 <script src="${pageContext.request.contextPath}/resources/js/chat/chatList.js"></script>
 

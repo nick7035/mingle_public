@@ -13,6 +13,9 @@ let firstPageLoaded = false;
 // 상대가 매칭을 취소해 대화 내용만 볼 수 있는 상태
 let readOnly = false;
 
+// 첨부한 사진/동영상 (업로드는 바로 하지만, 전송 버튼을 눌러야 실제로 보낸다)
+let pendingUpload = null;
+
 
 /* =========================================================
    Chat Room WebSocket 초기화 (common.js가 연결 후 호출)
@@ -548,25 +551,31 @@ function sendMessage() {
     const input =
         document.getElementById("messageInput");
 
-    if (!input) {
+    if (!input || readOnly || !ensureConnected()) {
         return;
     }
 
     const content =
         input.value.trim();
 
-    if (readOnly || content === "" || !ensureConnected()) {
-        return;
+    // 첨부해 둔 사진/동영상이 있으면 먼저 보내고, 미리보기를 지운다
+    if (pendingUpload) {
+
+        sendFileMessage(pendingUpload.url, pendingUpload.messageType);
+        clearPendingUpload();
     }
 
-    stompClient.publish({
-        destination: "/app/chat/send",
-        body: JSON.stringify({
-            matchId: matchId,
-            messageType: "TEXT",
-            content: content
-        })
-    });
+    if (content !== "") {
+
+        stompClient.publish({
+            destination: "/app/chat/send",
+            body: JSON.stringify({
+                matchId: matchId,
+                messageType: "TEXT",
+                content: content
+            })
+        });
+    }
 
     input.value = "";
     input.focus();
@@ -574,7 +583,8 @@ function sendMessage() {
 
 
 /* =========================================================
-   파일 첨부 버튼
+   파일 첨부 버튼 (고르면 바로 업로드하지만, 미리보기만 띄우고
+   실제 전송은 전송 버튼을 눌러야 한다)
    ========================================================= */
 
 function initAttachButton() {
@@ -598,20 +608,27 @@ function initAttachButton() {
             return;
         }
 
-        uploadAndSendFile(file);
+        stageFile(file);
 
         fileInput.value = "";
     });
+
+    document.getElementById("pendingFilePreview")
+        .addEventListener("click", function (event) {
+
+            if (event.target.closest(".pending-file-remove")) {
+                clearPendingUpload();
+            }
+        });
 }
 
 
 /* =========================================================
-   파일 업로드 후 전송
-   POST /api/chats/{matchId}/files (file) → { url, messageType }
-   실패하면 서버가 { message }로 이유를 알려준다
+   파일 업로드 (POST /api/chats/{matchId}/files (file) → { url, messageType })
+   실패하면 서버가 { message }로 이유를 알려준다. 전송은 sendMessage()가 한다.
    ========================================================= */
 
-function uploadAndSendFile(file) {
+function stageFile(file) {
 
     const formData = new FormData();
     formData.append("file", file);
@@ -619,13 +636,54 @@ function uploadAndSendFile(file) {
     sendJson("POST", "/api/chats/" + matchId + "/files", formData)
     .then(function (data) {
 
-        sendFileMessage(data.url, data.messageType);
+        pendingUpload = { url: data.url, messageType: data.messageType };
+        renderPendingFilePreview();
     })
     .catch(function (error) {
 
         console.error("파일 업로드 오류:", error);
         alert(error.message);
     });
+}
+
+
+/* 첨부 미리보기 (사진/동영상 + 취소 버튼) */
+function renderPendingFilePreview() {
+
+    const box = document.getElementById("pendingFilePreview");
+
+    box.innerHTML = "";
+    box.hidden = !pendingUpload;
+
+    if (!pendingUpload) {
+        return;
+    }
+
+    const media = (pendingUpload.messageType === "VIDEO")
+        ? document.createElement("video")
+        : document.createElement("img");
+
+    media.src = resolveUrl(pendingUpload.url);
+
+    if (pendingUpload.messageType === "VIDEO") {
+        media.muted = true;
+    }
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "pending-file-remove";
+    removeBtn.setAttribute("aria-label", "첨부 취소");
+    removeBtn.textContent = "✕";
+
+    box.appendChild(media);
+    box.appendChild(removeBtn);
+}
+
+
+function clearPendingUpload() {
+
+    pendingUpload = null;
+    renderPendingFilePreview();
 }
 
 

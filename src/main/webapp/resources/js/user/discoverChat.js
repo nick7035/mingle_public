@@ -16,6 +16,9 @@ let discoverFirstPageLoaded = false;
 // 상대가 매칭을 취소해 대화 내용만 볼 수 있는 상태
 let discoverChatReadOnly = false;
 
+// 첨부한 사진/동영상 (업로드는 바로 하지만, 전송 버튼을 눌러야 실제로 보낸다)
+let discoverPendingUpload = null;
+
 
 /* =========================================================
    패널 열기 / 닫기
@@ -31,11 +34,13 @@ function openChatPanel(matchId, nickname, photoUrl) {
     discoverHasMoreMessages = true;
     discoverFirstPageLoaded = false;
     discoverChatReadOnly = false;
+    discoverPendingUpload = null;
 
     document.getElementById("discoverChatMessages").innerHTML = "";
     document.getElementById("discoverChatInputArea").hidden = false;
     document.getElementById("discoverReadOnlyNotice").hidden = true;
     document.getElementById("discoverMessageInput").value = "";
+    renderDiscoverPendingFilePreview();
 
     // 목록에서 클릭한 즉시 알던 정보로 먼저 보여주고, 상세는 서버 응답으로 갱신
     setChatPanelHeader(nickname, photoUrl);
@@ -175,6 +180,10 @@ function loadDiscoverChatRoom() {
             }
 
             loadDiscoverMessages();
+
+            // 대화를 열었으니 기존 안 읽은 메시지를 읽음 처리 (chat/chatRoom.js와 동일)
+            // → 상대방 화면의 "1" 표시가 실시간으로 사라진다
+            readDiscoverMessages();
         })
         .catch(function (error) {
 
@@ -482,30 +491,45 @@ function sendDiscoverMessage() {
     const input =
         document.getElementById("discoverMessageInput");
 
-    if (!input || !activeChatMatchId) {
+    if (!input || !activeChatMatchId || discoverChatReadOnly || !ensureDiscoverConnected()) {
         return;
     }
 
     const content = input.value.trim();
 
-    if (discoverChatReadOnly || content === "" || !ensureDiscoverConnected()) {
-        return;
+    // 첨부해 둔 사진/동영상이 있으면 먼저 보내고, 미리보기를 지운다
+    if (discoverPendingUpload) {
+
+        stompClient.publish({
+            destination: "/app/chat/send",
+            body: JSON.stringify({
+                matchId: activeChatMatchId,
+                messageType: discoverPendingUpload.messageType,
+                fileUrl: discoverPendingUpload.url
+            })
+        });
+
+        clearDiscoverPendingUpload();
     }
 
-    stompClient.publish({
-        destination: "/app/chat/send",
-        body: JSON.stringify({
-            matchId: activeChatMatchId,
-            messageType: "TEXT",
-            content: content
-        })
-    });
+    if (content !== "") {
+
+        stompClient.publish({
+            destination: "/app/chat/send",
+            body: JSON.stringify({
+                matchId: activeChatMatchId,
+                messageType: "TEXT",
+                content: content
+            })
+        });
+    }
 
     input.value = "";
     input.focus();
 }
 
 
+/* 사진/동영상을 고르면 바로 업로드하지만, 미리보기만 띄우고 실제 전송은 전송 버튼을 눌러야 한다 */
 function initDiscoverAttachButton() {
 
     const attachBtn = document.getElementById("discoverAttachBtn");
@@ -527,13 +551,21 @@ function initDiscoverAttachButton() {
             return;
         }
 
-        uploadAndSendDiscoverFile(file);
+        stageDiscoverFile(file);
         fileInput.value = "";
     });
+
+    document.getElementById("discoverPendingFilePreview")
+        .addEventListener("click", function (event) {
+
+            if (event.target.closest(".pending-file-remove")) {
+                clearDiscoverPendingUpload();
+            }
+        });
 }
 
 
-function uploadAndSendDiscoverFile(file) {
+function stageDiscoverFile(file) {
 
     const matchId = activeChatMatchId;
 
@@ -543,24 +575,63 @@ function uploadAndSendDiscoverFile(file) {
     sendJson("POST", "/api/chats/" + matchId + "/files", formData)
         .then(function (data) {
 
-            if (!ensureDiscoverConnected()) {
+            // 그 사이에 다른 대화를 열었으면 무시
+            if (activeChatMatchId !== matchId) {
                 return;
             }
 
-            stompClient.publish({
-                destination: "/app/chat/send",
-                body: JSON.stringify({
-                    matchId: matchId,
-                    messageType: data.messageType,
-                    fileUrl: data.url
-                })
-            });
+            discoverPendingUpload = { url: data.url, messageType: data.messageType };
+            renderDiscoverPendingFilePreview();
         })
         .catch(function (error) {
 
             console.error("파일 업로드 오류:", error);
             alert(error.message);
         });
+}
+
+
+/* 첨부 미리보기 (사진/동영상 + 취소 버튼) */
+function renderDiscoverPendingFilePreview() {
+
+    const box = document.getElementById("discoverPendingFilePreview");
+
+    if (!box) {
+        return;
+    }
+
+    box.innerHTML = "";
+    box.hidden = !discoverPendingUpload;
+
+    if (!discoverPendingUpload) {
+        return;
+    }
+
+    const media = (discoverPendingUpload.messageType === "VIDEO")
+        ? document.createElement("video")
+        : document.createElement("img");
+
+    media.src = resolveUrl(discoverPendingUpload.url);
+
+    if (discoverPendingUpload.messageType === "VIDEO") {
+        media.muted = true;
+    }
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "pending-file-remove";
+    removeBtn.setAttribute("aria-label", "첨부 취소");
+    removeBtn.textContent = "✕";
+
+    box.appendChild(media);
+    box.appendChild(removeBtn);
+}
+
+
+function clearDiscoverPendingUpload() {
+
+    discoverPendingUpload = null;
+    renderDiscoverPendingFilePreview();
 }
 
 

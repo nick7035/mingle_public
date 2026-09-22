@@ -142,6 +142,28 @@ function initCustomInterestAdd() {
             return;
         }
 
+        // 이미 목록에 있는 이름(체크박스든 직접 입력했던 것이든)이면 새로 만들지 않고 그것만 체크한다
+        const normalized = name.toLowerCase();
+
+        const existing = Array.prototype.find.call(
+            list.querySelectorAll(".interest-item"),
+            function (item) {
+                const span = item.querySelector("span");
+                return span && span.textContent.trim().toLowerCase() === normalized;
+            }
+        );
+
+        if (existing) {
+
+            const existingCheckbox = existing.querySelector("input");
+            existingCheckbox.checked = true;
+
+            input.value = "";
+            input.focus();
+            updateInterestCountHint();
+            return;
+        }
+
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.name = "customInterestNames"; // interestIds가 아니라 이름으로 보낸다 (service.InterestService가 ID로 바꾼다)

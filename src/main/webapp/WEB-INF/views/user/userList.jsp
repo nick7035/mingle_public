@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/resources/css/user/userList.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
 </head>
 
 <body class="discover-page">
@@ -76,6 +77,9 @@
         <div id="discoverReadOnlyNotice" class="chat-input-area read-only-notice" hidden>
             상대방이 매칭을 취소했습니다. 대화 내용만 볼 수 있어요.
         </div>
+
+        <!-- 사진/동영상을 고르면 여기에 미리보기가 뜨고, 전송을 눌러야 실제로 보낸다 (discoverChat.js) -->
+        <div id="discoverPendingFilePreview" class="pending-file-preview" hidden></div>
 
         <div id="discoverChatInputArea" class="chat-input-area">
             <button type="button" id="discoverAttachBtn" class="attach-btn">📎</button>
@@ -157,73 +161,7 @@
 </div>
 
 
-<!-- ========================= -->
-<!-- 알림 및 공지사항 모달 -->
-<!-- ========================= -->
-<div id="notificationModal" class="app-modal">
-
-    <div class="app-modal-content">
-
-        <div class="app-modal-header">
-            <h3>알림 및 공지사항</h3>
-            <button type="button" class="app-modal-close" data-close-modal="notificationModal">×</button>
-        </div>
-
-        <!-- discoverModals.js가 GET /api/notifications로 채운다 -->
-        <div class="app-modal-body" id="modalNotificationBody">
-            <div id="modalNotificationList" class="modal-notification-list"></div>
-        </div>
-
-    </div>
-
-</div>
-
-
-<!-- ========================= -->
-<!-- 고객센터 모달 -->
-<!-- ========================= -->
-<div id="supportModal" class="app-modal">
-
-    <div class="app-modal-content app-modal-content-wide">
-
-        <div class="app-modal-header">
-            <h3>고객센터</h3>
-            <button type="button" class="app-modal-close" data-close-modal="supportModal">×</button>
-        </div>
-
-        <div class="app-modal-body">
-
-            <!-- 문의 작성 (discoverModals.js가 GET /api/support/categories로 분류를 채운다) -->
-            <form id="modalTicketForm" class="modal-ticket-form">
-
-                <label for="modalCategory">분류</label>
-                <select id="modalCategory" name="category" required>
-                    <option value="" disabled selected>선택해 주세요</option>
-                </select>
-
-                <label for="modalTitle">제목</label>
-                <input type="text" id="modalTitle" name="title" maxlength="100" placeholder="제목을 입력해 주세요" required>
-
-                <label for="modalContent">내용</label>
-                <textarea id="modalContent" name="content" maxlength="1000" rows="4" placeholder="문의하실 내용을 입력해 주세요" required></textarea>
-
-                <div id="modalTicketResult" class="modal-ticket-result" hidden></div>
-
-                <button type="submit" id="modalTicketSubmitBtn">문의 등록</button>
-            </form>
-
-            <div class="modal-ticket-divider">내 문의</div>
-
-            <!-- discoverModals.js가 GET /api/support/tickets로 채운다 -->
-            <div id="modalTicketList" class="modal-ticket-list">
-                <p id="modalTicketEmpty" class="modal-ticket-empty" hidden>아직 등록한 문의가 없어요.</p>
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
+<%@ include file="/WEB-INF/views/include/appModals.jsp" %>
 
 
 <script>
