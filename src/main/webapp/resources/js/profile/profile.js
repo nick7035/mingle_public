@@ -62,7 +62,32 @@ function renderProfile(profile) {
     document.getElementById("birthGender").value =
         formatDateKey(profile.birthDate) + " / " + (profile.gender === "MALE" ? "남성" : "여성");
 
+    renderCustomInterests(profile.customInterestNames || []);
+
     renderPhotos(profile.photos || []);
+}
+
+
+/* 예전에 직접 입력해서 만든 관심사는 목록에 없으므로 체크된 칩으로 따로 그린다 (저장하면 이름으로 다시 보낸다) */
+function renderCustomInterests(names) {
+
+    const list = document.getElementById("interestList");
+
+    names.forEach(function (name) {
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "customInterestNames";
+        checkbox.value = name;
+        checkbox.checked = true;
+
+        const chip = buildInterestChip(checkbox, name);
+        chip.classList.add("interest-item-custom");
+
+        list.appendChild(chip);
+    });
+
+    updateInterestCountHint();
 }
 
 

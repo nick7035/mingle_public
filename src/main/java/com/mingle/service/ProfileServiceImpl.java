@@ -1,5 +1,10 @@
 package com.mingle.service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +26,9 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Autowired
     private ProfilePhotoService profilePhotoService;
+
+    @Autowired
+    private InterestService interestService;
 
     @Override
     @Transactional(readOnly = true)
@@ -57,6 +65,7 @@ public class ProfileServiceImpl implements ProfileService {
         response.setIdealType(profile.getIdealType());
 
         response.setInterestIds(userMapper.selectUserInterestIds(userId));
+        response.setCustomInterestNames(userMapper.selectUserCustomInterestNames(userId));
         response.setPhotos(userMapper.selectPhotos(userId));
 
         return response;
@@ -76,7 +85,17 @@ public class ProfileServiceImpl implements ProfileService {
         profile.setRegion(ProfileValidator.region(request.getRegion()));
 
         ProfileValidator.fillOptions(profile, request);
-        ProfileValidator.interests(request.getInterestIds());
+
+        // 목록에서 고른 것 + 직접 입력한 것을 합쳐서 개수를 센다
+        Set<Integer> interestIds = new LinkedHashSet<>();
+
+        if (request.getInterestIds() != null) {
+            interestIds.addAll(request.getInterestIds());
+        }
+        interestIds.addAll(interestService.resolveCustomInterestIds(request.getCustomInterestNames()));
+
+        List<Integer> mergedInterestIds = new ArrayList<>(interestIds);
+        ProfileValidator.interests(mergedInterestIds);
 
         String phone = ProfileValidator.phone(request.getPhone());
 
@@ -93,7 +112,7 @@ public class ProfileServiceImpl implements ProfileService {
 
         // 관심사는 지우고 다시 넣는다 (고른 것만 남기기)
         userMapper.deleteUserInterests(userId);
-        userMapper.insertUserInterests(userId, request.getInterestIds());
+        userMapper.insertUserInterests(userId, mergedInterestIds);
 
         // 새로 올린 사진은 temp에서 옮겨 온다 (없으면 아무것도 하지 않음)
         profilePhotoService.addPhotos(userId, request.getTempFileNames());

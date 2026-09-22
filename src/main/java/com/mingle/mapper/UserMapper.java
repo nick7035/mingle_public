@@ -104,6 +104,9 @@ public interface UserMapper {
 	// 내가 고른 관심사 ID
 	List<Integer> selectUserInterestIds(int userId);
 
+	// 내가 고른 관심사 중 직접 입력해서 만든 것의 이름 (목록에 없어 체크박스로 안 그려지는 것)
+	List<String> selectUserCustomInterestNames(int userId);
+
 	// 회원이 고른 관심사 INSERT (여러 건)
 	int insertUserInterests(
 			@Param("userId") int userId,

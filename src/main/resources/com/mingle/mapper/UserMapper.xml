@@ -336,6 +336,18 @@
     </select>
 
 
+    <!-- 내가 고른 관심사 중 직접 입력해서 만든 것 (is_custom = 1) -->
+    <select id="selectUserCustomInterestNames" parameterType="int" resultType="java.lang.String">
+        SELECT i.name
+        FROM mingle_user_interests ui
+        JOIN mingle_interests i
+          ON i.id = ui.interest_id
+        WHERE ui.user_id = #{userId}
+          AND i.is_custom = 1
+        ORDER BY i.id
+    </select>
+
+
     <!-- 관심사 전체 삭제 (수정 시 지우고 다시 넣는다) -->
     <delete id="deleteUserInterests" parameterType="int">
         DELETE FROM mingle_user_interests

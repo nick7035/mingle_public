@@ -47,6 +47,9 @@ public class ProfileResponse implements ProfileOptionFields {
     /** 고른 관심사 ID (체크박스 표시용) */
     private List<Integer> interestIds;
 
+    /** 직접 입력해서 만든 관심사 이름 (목록에 없어서 체크박스로 그려지지 않는 것) */
+    private List<String> customInterestNames;
+
     /** 등록한 사진 (대표 사진이 먼저) */
     private List<UserPhotoVO> photos;
 }
