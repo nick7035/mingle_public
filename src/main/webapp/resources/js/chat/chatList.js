@@ -147,27 +147,14 @@ function createNewMatchItem(data) {
 
     profile.classList.add("new-match-profile");
 
-    if (data.photoUrl) {
+    const image =
+        document.createElement("img");
 
-        const image =
-            document.createElement("img");
+    image.src = avatarUrl(data.photoUrl, data.nickname);
+    image.alt = "프로필";
+    image.classList.add("new-match-image");
 
-        image.src = resolveUrl(data.photoUrl);
-        image.alt = "프로필";
-        image.classList.add("new-match-image");
-
-        profile.appendChild(image);
-
-    } else {
-
-        const placeholder =
-            document.createElement("div");
-
-        placeholder.classList.add("new-match-image", "new-match-placeholder");
-        placeholder.textContent = "?";
-
-        profile.appendChild(placeholder);
-    }
+    profile.appendChild(image);
 
     const dot =
         document.createElement("span");
@@ -441,27 +428,14 @@ function createChatItem(data) {
 
     chatProfile.classList.add("chat-profile");
 
-    if (data.photoUrl) {
+    const image =
+        document.createElement("img");
 
-        const image =
-            document.createElement("img");
+    image.src = avatarUrl(data.photoUrl, data.nickname);
+    image.alt = "프로필";
+    image.classList.add("chat-profile-image");
 
-        image.src = resolveUrl(data.photoUrl);
-        image.alt = "프로필";
-        image.classList.add("chat-profile-image");
-
-        chatProfile.appendChild(image);
-
-    } else {
-
-        const placeholder =
-            document.createElement("div");
-
-        placeholder.classList.add("chat-profile-placeholder");
-        placeholder.textContent = "?";
-
-        chatProfile.appendChild(placeholder);
-    }
+    chatProfile.appendChild(image);
 
 
     /* -------------------------------------------------
@@ -598,27 +572,14 @@ function addReceivedLike(user, atEnd) {
 
     profile.classList.add("like-profile");
 
-    if (user.photoUrl) {
+    const image =
+        document.createElement("img");
 
-        const image =
-            document.createElement("img");
+    image.src = avatarUrl(user.photoUrl, user.nickname);
+    image.alt = "프로필";
+    image.classList.add("like-image");
 
-        image.src = resolveUrl(user.photoUrl);
-        image.alt = "프로필";
-        image.classList.add("like-image");
-
-        profile.appendChild(image);
-
-    } else {
-
-        const placeholder =
-            document.createElement("div");
-
-        placeholder.classList.add("like-image", "like-placeholder");
-        placeholder.textContent = "?";
-
-        profile.appendChild(placeholder);
-    }
+    profile.appendChild(image);
 
 
     /* 이름 */
