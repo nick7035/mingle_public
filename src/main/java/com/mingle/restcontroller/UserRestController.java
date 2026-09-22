@@ -56,7 +56,7 @@ public class UserRestController {
         return ResponseEntity.ok(userService.getReceivedLikes(userId, page));
     }
 
-    // 최근 7일 동안 보낸 좋아요 (플래티넘만, 아니면 403)
+    // 최근 7일 동안 보낸 좋아요 (플레티넘만, 아니면 403)
     @GetMapping("/likes/sent")
     public ResponseEntity<PageResponse<UserResponse>> getSentLikes(
             @RequestParam(defaultValue = "1") int page,

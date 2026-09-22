@@ -571,7 +571,7 @@ function addReceivedLike(user, atEnd) {
     likeItem.appendChild(profile);
     likeItem.appendChild(name);
 
-    // 플래티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
+    // 플레티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
     if (user.likeMessage) {
 
         const likeMessage =

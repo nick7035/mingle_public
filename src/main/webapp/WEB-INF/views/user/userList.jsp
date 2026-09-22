@@ -17,7 +17,7 @@
 <header class="app-nav">
 
     <div class="app-nav-brand">
-        <span class="app-logo">MINGLE</span>
+        <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
     </div>
 
     <nav class="app-nav-tabs">
@@ -130,21 +130,28 @@
             ×
         </button>
 
-        <!-- 프로필 이미지 -->
-        <div class="user-detail-image">
-            <img id="userDetailPhoto"
-                 src=""
-                 alt="프로필 사진">
-        </div>
+        <!-- 사진 갤러리 (1~3장, userList.js의 renderUserDetailPhotos가 대표 사진을 가장 크게 채운다) -->
+        <div id="userDetailPhotos" class="user-detail-photos count-1"></div>
 
         <!-- 유저 정보 -->
         <div class="user-detail-info">
+
             <h2 id="userDetailNickname"></h2>
-            <div id="userDetailBasicInfo"></div>
-            <div id="userDetailJob"></div>
-            <div id="userDetailRegion"></div>
-            <p id="userDetailIntroduction"></p>
-            <div id="userDetailInterests"></div>
+            <div id="userDetailJobRegion" class="user-detail-subtext"></div>
+
+            <!-- 학력 / 신장 / 흡연 / 음주 / 종교 / MBTI (값이 있는 항목만 보인다) -->
+            <div id="userDetailInfoGrid" class="user-detail-info-grid"></div>
+
+            <div id="userDetailInterestsSection" class="user-detail-interests-section">
+                <div class="user-detail-section-label">관심사 태그</div>
+                <div id="userDetailInterests" class="user-detail-interests"></div>
+            </div>
+
+            <div id="userDetailIntroBox" class="user-detail-intro-box">
+                <div class="user-detail-section-label gold">자기소개 및 이상형</div>
+                <p id="userDetailIntroduction"></p>
+            </div>
+
         </div>
     </div>
 </div>

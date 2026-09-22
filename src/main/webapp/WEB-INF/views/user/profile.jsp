@@ -16,7 +16,7 @@
 <header class="app-nav">
 
     <div class="app-nav-brand">
-        <span class="app-logo">MINGLE</span>
+        <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
     </div>
 
     <nav class="app-nav-tabs">
@@ -100,11 +100,11 @@
                     <input type="email" id="email" disabled>
                 </div>
                 <div>
-                    <label for="phone">휴대폰 번호</label>
+                    <label for="phone">휴대폰 번호 (바꿀 수 없음)</label>
                     <input type="text"
                            id="phone"
                            name="phone"
-                           required>
+                           disabled>
                 </div>
             </div>
 

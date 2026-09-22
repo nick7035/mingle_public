@@ -14,7 +14,7 @@ public interface SwipeService {
      * 스와이프 (LIKE / PASS / SUPER_LIKE)
      * - 좋아요 : 최근 12시간 개수 제한 (무료 회원만) → LikeLimitExceededException (429)
      * - 슈퍼 좋아요 : 최근 7일 개수 제한 → SuperLikeLimitExceededException (429)
-     * - 메시지 첨부 : 플래티넘 + 슈퍼 좋아요만 → 아니면 SubscriptionRequiredException (403)
+     * - 메시지 첨부 : 플레티넘 + 슈퍼 좋아요만 → 아니면 SubscriptionRequiredException (403)
      * 결과에 맞는 실시간 알림(매칭 / 좋아요)도 커밋 후 보낸다.
      */
     SwipeResult swipe(int swiperId, SwipeRequest request);

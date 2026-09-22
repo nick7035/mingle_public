@@ -22,7 +22,7 @@ public interface UserService {
 
 	/**
 	 * 추천 회원 RECOMMEND_BATCH_SIZE명 (이성, 아직 스와이프하지 않은 회원)
-	 * 슈퍼 좋아요 보낸 회원 → 부스트 → 플래티넘 → 점수 순 (점수 규칙은 RecommendScorer)
+	 * 슈퍼 좋아요 보낸 회원 → 부스트 → 플레티넘 → 점수 순 (점수 규칙은 RecommendScorer)
 	 */
 	List<UserResponse> getRecommendedUsers(int userId);
 
@@ -40,8 +40,8 @@ public interface UserService {
 	UserResponse getReceivedLikeCard(int viewerId, int senderId, boolean superLike, String message);
 
 	/**
-	 * 최근 7일 동안 내가 좋아요 / 슈퍼 좋아요를 보냈고 아직 매칭되지 않은 회원 (플래티넘)
-	 * 플래티넘이 아니면 SubscriptionRequiredException (403)
+	 * 최근 7일 동안 내가 좋아요 / 슈퍼 좋아요를 보냈고 아직 매칭되지 않은 회원 (플레티넘)
+	 * 플레티넘이 아니면 SubscriptionRequiredException (403)
 	 */
 	PageResponse<UserResponse> getSentLikes(int userId, int page);
 }

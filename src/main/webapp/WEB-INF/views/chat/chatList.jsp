@@ -16,7 +16,7 @@
 <header class="app-nav">
 
     <div class="app-nav-brand">
-        <span class="app-logo">MINGLE</span>
+        <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
     </div>
 
     <nav class="app-nav-tabs">
@@ -68,7 +68,7 @@
                 <div class="section-header">
                     <h3>받은 좋아요 <span class="section-count" id="likeCount"></span></h3>
 
-                    <!-- 플래티넘 전용 (아니면 그 화면에서 구독 안내) -->
+                    <!-- 플레티넘 전용 (아니면 그 화면에서 구독 안내) -->
                     <a class="section-link" href="${pageContext.request.contextPath}/users/likes/sent">보낸 좋아요 ›</a>
                 </div>
 

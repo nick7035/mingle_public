@@ -16,7 +16,7 @@ public class SwipeVO {
     private int targetId;
     private String action;
 
-    /** 매칭 전 메시지 (플래티넘의 슈퍼 좋아요에만, 없으면 null) */
+    /** 매칭 전 메시지 (플레티넘의 슈퍼 좋아요에만, 없으면 null) */
     private String message;
 
     private Date createdAt;

@@ -61,7 +61,7 @@ document.addEventListener("click", function (event) {
         return;
     }
 
-    // 플래티넘은 슈퍼 좋아요에 메시지를 붙일 수 있다 (매칭 전 메시지)
+    // 플레티넘은 슈퍼 좋아요에 메시지를 붙일 수 있다 (매칭 전 메시지)
     let message = null;
 
     if (action === "SUPER_LIKE" && swipeLimits && swipeLimits.canMessageBeforeMatch) {

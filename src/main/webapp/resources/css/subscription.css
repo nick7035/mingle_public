@@ -53,6 +53,7 @@ body {
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--gold);
+    text-decoration: none;
     white-space: nowrap;
 }
 
@@ -305,7 +306,7 @@ body {
     font-weight: 700;
 }
 
-/* "남은 20일을 플래티넘으로 바꿉니다" 같은 안내 */
+/* "남은 20일을 플레티넘으로 바꿉니다" 같은 안내 */
 .product-note {
     margin-top: 6px;
 

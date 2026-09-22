@@ -186,7 +186,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             return Purchase.no(currentTier.getDisplayName() + " 이용이 끝난 뒤에 구매할 수 있어요.");
         }
 
-        // 3. 업그레이드는 이용 중인 상품과 같은 기간만 (골드 1개월 → 플래티넘 1개월, 골드 3개월 → 플래티넘 3개월)
+        // 3. 업그레이드는 이용 중인 상품과 같은 기간만 (골드 1개월 → 플레티넘 1개월, 골드 3개월 → 플레티넘 3개월)
         if (durationDays != current.getDurationDays()) {
             return Purchase.no(current.getProductName() + " 이용 중에는 같은 기간 상품으로만 올릴 수 있어요.");
         }

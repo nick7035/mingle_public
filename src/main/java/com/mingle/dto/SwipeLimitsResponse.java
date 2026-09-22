@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 public class SwipeLimitsResponse {
 
     private String tier;                  // BASIC / GOLD / PLATINUM
-    private String tierName;              // 무료 회원 / 골드 / 플래티넘
+    private String tierName;              // 무료 회원 / 골드 / 플레티넘
 
     private Quota like;                   // 좋아요 (12시간마다 충전)
     private Quota superLike;              // 슈퍼 좋아요 (7일마다 충전)

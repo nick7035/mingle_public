@@ -18,6 +18,12 @@
         <result column="introduction" property="introduction"/>
         <result column="interests"    property="interests"/>
         <result column="photo_url"    property="photoUrl"/>
+        <result column="photo_urls"   property="photoUrls"/>
+        <result column="smoke_status" property="smokeStatus"/>
+        <result column="drink_status" property="drinkStatus"/>
+        <result column="religion"     property="religion"/>
+        <result column="mbti"         property="mbti"/>
+        <result column="education"    property="education"/>
         <!-- 추천 목록 / 받은 좋아요 목록에서만 조회 (나머지 쿼리는 false) -->
         <result column="super_like"   property="superLike"/>
         <!-- 매칭 전 메시지 (받은 좋아요 / 추천 카드 / 보낸 좋아요에서만) -->
@@ -46,10 +52,21 @@
                 WHERE ui.user_id = u.id
             )                                                 AS interests,
             photo.photo_url,
-            p.ideal_type                                      AS introduction
+            (
+                <!-- 회원 상세 모달의 사진 갤러리용 (대표 사진 먼저, "||"로 이어 붙인다) -->
+                SELECT LISTAGG(ph.photo_url, '||') WITHIN GROUP (ORDER BY ph.is_primary DESC, ph.display_order)
+                FROM mingle_profile_photos ph
+                WHERE ph.user_id = u.id
+            )                                                 AS photo_urls,
+            p.ideal_type                                      AS introduction,
+            p.smoke_status,
+            p.drink_status,
+            p.religion,
+            p.mbti,
+            p.education
     </sql>
 
-    <!-- 지금 플래티넘 구독 중인 회원 id (해지 예약 CANCELLED도 종료일까지는 플래티넘) -->
+    <!-- 지금 플레티넘 구독 중인 회원 id (해지 예약 CANCELLED도 종료일까지는 플레티넘) -->
     <sql id="platinumUserIds">
         SELECT ps.user_id
         FROM mingle_subscriptions ps
@@ -62,7 +79,7 @@
 
     <!--
         우선 좋아요 (틴더의 Priority Likes)
-        플래티넘 회원이 보낸 좋아요는 상대 목록에서 앞쪽에 보여 준다.
+        플레티넘 회원이 보낸 좋아요는 상대 목록에서 앞쪽에 보여 준다.
         u = 상대 회원 (받은 좋아요에서는 보낸 사람)
         받는 사람에게는 표시하지 않는다 (정렬에만 쓴다)
     -->
@@ -515,7 +532,7 @@
                 (스와이프한 회원이 빠지므로 같은 요청을 다시 보내면 다음 후보들이 나온다)
 
          후보를 limit명으로 자를 때 순서
-           나에게 슈퍼 좋아요 / 부스트 / 플래티넘 회원은 항상 먼저 들어오고,
+           나에게 슈퍼 좋아요 / 부스트 / 플레티넘 회원은 항상 먼저 들어오고,
            나머지는 최근 접속한 회원부터 넣는다
 
          sl     = 이 회원이 나에게 보낸 슈퍼 좋아요 (+ 매칭 전 메시지)
@@ -651,7 +668,7 @@
 
                 <include refid="receivedLikeWhere"/>
 
-                <!-- 슈퍼 좋아요 → 플래티넘 회원의 좋아요 → 최신순 -->
+                <!-- 슈퍼 좋아요 → 플레티넘 회원의 좋아요 → 최신순 -->
                 ORDER BY
                     CASE WHEN s.action = 'SUPER_LIKE' THEN 0 ELSE 1 END,
                     priority_like DESC,
@@ -677,7 +694,7 @@
 
 
     <!-- ================================================================
-         보낸 좋아요 (플래티넘, Tinder의 "보낸 좋아요")
+         보낸 좋아요 (플레티넘, Tinder의 "보낸 좋아요")
          - 최근 7일 동안 내가 LIKE / SUPER_LIKE를 보낸 회원
          - 이미 매칭된 회원은 채팅 목록에 있으므로 제외, ACTIVE 회원만
          ================================================================ -->

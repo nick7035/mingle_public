@@ -1,8 +1,8 @@
 /* =========================================================
-   보낸 좋아요 (플래티넘, Tinder의 "보낸 좋아요")
+   보낸 좋아요 (플레티넘, Tinder의 "보낸 좋아요")
 
    GET /api/users/likes/sent?page= → { items, page, size, totalCount, hasNext }
-   플래티넘이 아니면 403 { message } → 구독 안내
+   플레티넘이 아니면 403 { message } → 구독 안내
    아래로 스크롤하면 이어서 받는다.
    ========================================================= */
 
@@ -40,7 +40,7 @@ const loadSentLikes = createPagedLoader({
         }
     },
 
-    // 플래티넘이 아니면 구독 안내를 보여 주고 더 부르지 않는다
+    // 플레티넘이 아니면 구독 안내를 보여 주고 더 부르지 않는다
     onError: function (error) {
 
         if (error.status !== 403) {

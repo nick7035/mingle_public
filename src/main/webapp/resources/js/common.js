@@ -575,7 +575,7 @@ function avatarUrl(photoUrl, name) {
 /* =========================================================
    스와이프 POST /api/swipes → { result, matched }
    result  : MATCHED / LIKED / PASSED / DUPLICATE, matched : 매칭 성사면 true
-   message : 매칭 전 메시지 (플래티넘 슈퍼 좋아요만)
+   message : 매칭 전 메시지 (플레티넘 슈퍼 좋아요만)
    ========================================================= */
 
 function sendSwipe(targetId, action, message) {

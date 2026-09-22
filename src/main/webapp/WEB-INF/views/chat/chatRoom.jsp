@@ -18,7 +18,7 @@
 <header class="app-nav">
 
     <div class="app-nav-brand">
-        <span class="app-logo">MINGLE</span>
+        <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
     </div>
 
     <nav class="app-nav-tabs">

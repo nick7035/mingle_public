@@ -8,7 +8,7 @@
 const TIER_NAMES = {
     BASIC: "무료 회원",
     GOLD: "골드",
-    PLATINUM: "플래티넘"
+    PLATINUM: "플레티넘"
 };
 
 // 등급별 혜택 (서버의 type.SubscriptionTier와 같은 값, Tinder 기준)
@@ -146,7 +146,7 @@ function createProductCard(product) {
     card.appendChild(description);
     card.appendChild(price);
 
-    // "남은 20일을 플래티넘으로 바꿉니다" 같은 안내
+    // "남은 20일을 플레티넘으로 바꿉니다" 같은 안내
     if (product.buyable && product.note) {
 
         const note = document.createElement("div");

@@ -13,7 +13,7 @@
 <header class="app-nav">
 
     <div class="app-nav-brand">
-        <span class="app-logo">MINGLE</span>
+        <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
     </div>
 
     <nav class="app-nav-tabs">
@@ -51,11 +51,11 @@
     <p class="sent-likes-guide">최근 7일 동안 좋아요를 보냈고 아직 매칭되지 않은 회원이에요.</p>
 
 
-    <!-- 플래티넘이 아니면 서버가 403 → 구독 안내 (sentLikes.js) -->
+    <!-- 플레티넘이 아니면 서버가 403 → 구독 안내 (sentLikes.js) -->
     <section class="sent-likes-locked" id="sentLikesLocked" hidden>
         <div class="sent-likes-locked-icon">💎</div>
         <p id="sentLikesLockedMessage"></p>
-        <a href="${pageContext.request.contextPath}/subscription">플래티넘 알아보기</a>
+        <a href="${pageContext.request.contextPath}/subscription">플레티넘 알아보기</a>
     </section>
 
 

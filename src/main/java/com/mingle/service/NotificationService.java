@@ -27,7 +27,7 @@ public interface NotificationService {
 
     /**
      * 좋아요 / 슈퍼 좋아요 받음 → 받은 좋아요 목록 갱신 + 알림함 저장 + 토스트 (보낸 사람은 밝히지 않음)
-     * message : 플래티넘의 매칭 전 메시지 (없으면 null, 받은 좋아요 카드에 보인다)
+     * message : 플레티넘의 매칭 전 메시지 (없으면 null, 받은 좋아요 카드에 보인다)
      */
     void notifyLike(int userId, int targetId, boolean superLike, String message);
 

@@ -53,6 +53,7 @@ body {
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--gold);
+    text-decoration: none;
     white-space: nowrap;
 }
 
@@ -512,7 +513,7 @@ body {
     gap: 10px;
 
     width: 100%;
-    max-width: 440px;
+    max-width: 920px;
     margin-bottom: 16px;
 }
 
@@ -556,20 +557,39 @@ body {
     position: relative;
     overflow: hidden;
 
+    /* 이전/다음 카드가 거의 원래 크기로, 확실한 간격을 두고 보이도록 하는 값들
+       (좁아지는 상황 - 채팅 열림 / 모바일 - 에서는 아래에서 이 값들만 좁게 덮어쓴다) */
+    --card-width: 30%;
+    --peek-gap: 28px;
+    --peek-scale: 0.9;
+
     width: 100%;
-    max-width: 480px;
+    max-width: 920px;
     height: 610px;
 
     transition: max-width 0.25s ease, height 0.25s ease;
 }
 
-/* 채팅 패널이 열려 있으면 그만큼 좁아진 공간에 맞춰 카드도 축소한다 */
+/* 화면이 넓으면 스테이지도 넓혀서 양옆 빈 공간을 줄이고, 그만큼 옆 카드도 더 크게 보인다 */
+@media (min-width: 1100px) {
+
+    .boost-bar,
+    .swipe-stage {
+        max-width: 1040px;
+    }
+}
+
+/* 채팅 패널이 열려 있으면 그만큼 좁아진 공간에 맞춰 카드도 축소한다 (옆 카드는 다시 살짝 보이는 정도로) */
 .discover-layout.chat-open .boost-bar,
 .discover-layout.chat-open .swipe-stage {
     max-width: 340px;
 }
 
 .discover-layout.chat-open .swipe-stage {
+    --card-width: 72%;
+    --peek-gap: 10px;
+    --peek-scale: 0.86;
+
     height: 480px;
 }
 
@@ -596,8 +616,8 @@ body {
     align-items: center;
     gap: 16px;
 
-    /* 스테이지보다 좁게 잡아야 옆으로 밀린 이전/다음 카드가 살짝 보인다 */
-    width: 78%;
+    /* 스테이지의 --card-width 만큼만 차지해야 이전/다음 카드가 --peek-gap 만큼 떨어져서 보인다 */
+    width: var(--card-width);
 
     transition:
         transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1),
@@ -611,18 +631,19 @@ body {
     transform: translate(-50%, 0) scale(1);
 }
 
+/* 현재 카드 바로 옆에, 간격(--peek-gap)을 두고 거의 원래 크기(--peek-scale)로 보인다 */
 .user-card.pos-prev {
     z-index: 2;
-    opacity: 0.5;
+    opacity: 0.7;
     pointer-events: none;
-    transform: translate(-112%, 0) scale(0.86);
+    transform: translate(calc(-150% - var(--peek-gap)), 0) scale(var(--peek-scale));
 }
 
 .user-card.pos-next {
     z-index: 2;
-    opacity: 0.5;
+    opacity: 0.7;
     pointer-events: none;
-    transform: translate(12%, 0) scale(0.86);
+    transform: translate(calc(50% + var(--peek-gap)), 0) scale(var(--peek-scale));
 }
 
 .user-card.pos-far {
@@ -756,7 +777,7 @@ body {
     font-weight: 700;
 }
 
-/* 매칭 전 메시지 (플래티넘의 슈퍼 좋아요) */
+/* 매칭 전 메시지 (플레티넘의 슈퍼 좋아요) */
 .like-message-bubble {
     position: absolute;
     left: 20px;
@@ -1118,11 +1139,12 @@ body {
 .user-detail-content {
     position: relative;
 
-    width: 400px;
+    width: 440px;
     max-width: 90%;
+    max-height: 86vh;
 
     box-sizing: border-box;
-    padding: 25px;
+    overflow-y: auto;
 
     border: 1px solid var(--border);
     border-radius: 24px;
@@ -1133,56 +1155,175 @@ body {
 
 .user-detail-close-btn {
     position: absolute;
-    top: 10px;
-    right: 15px;
+    top: 12px;
+    right: 14px;
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
 
     border: none;
-    background: none;
+    border-radius: 50%;
 
-    color: var(--text-muted);
-    font-size: 30px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #fff;
+
+    font-size: 22px;
+    line-height: 1;
 
     cursor: pointer;
 }
 
 .user-detail-close-btn:hover {
-    color: var(--text);
+    background: rgba(0, 0, 0, 0.6);
 }
 
-.user-detail-image img {
-    width: 100%;
-    height: 400px;
 
-    border-radius: 16px;
+/* 사진 갤러리 (1~3장, 대표 사진이 가장 크게 보이도록 renderUserDetailPhotos가 count-1/2/3 클래스를 붙인다) */
+
+.user-detail-photos {
+    display: grid;
+    grid-template-rows: 1fr;
+    gap: 4px;
+
+    height: 320px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.user-detail-photos.count-1 {
+    grid-template-columns: 1fr;
+}
+
+.user-detail-photos.count-2 {
+    grid-template-columns: 2fr 1fr;
+}
+
+.user-detail-photos.count-3 {
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: 1fr 1fr;
+}
+
+/* 대표 사진 (항상 첫 번째) : 2장이면 왼쪽 전체, 3장이면 왼쪽에서 두 줄을 차지해 가장 크게 보인다 */
+.user-detail-photos.count-3 .user-detail-photo:first-child {
+    grid-row: 1 / span 2;
+}
+
+.user-detail-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
 
     object-fit: cover;
 }
 
 .user-detail-info {
-    margin-top: 20px;
+    padding: 20px 22px 25px;
 }
 
 .user-detail-info h2 {
-    margin-bottom: 10px;
+    margin: 0 0 4px;
     color: var(--text);
+    font-size: 24px;
+    font-weight: 700;
 }
 
-#userDetailBasicInfo,
-#userDetailJob,
-#userDetailRegion {
-    margin-bottom: 8px;
+.user-detail-subtext {
+    margin-bottom: 16px;
     color: var(--text-muted);
+    font-size: 14px;
+}
+
+
+/* 학력 / 신장 / 흡연 여부 / 음주 빈도 / 종교 / MBTI (입력된 항목만 렌더링된다) */
+
+.user-detail-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    margin-bottom: 16px;
+}
+
+.user-detail-info-box {
+    padding: 11px 13px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: var(--surface-alt);
+}
+
+.user-detail-info-label {
+    margin-bottom: 5px;
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.user-detail-info-value {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.user-detail-info-value.gold {
+    color: var(--gold);
+}
+
+.user-detail-section-label {
+    margin-bottom: 8px;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-detail-section-label.gold {
+    color: var(--gold);
+}
+
+.user-detail-interests-section {
+    margin-bottom: 16px;
+}
+
+.user-detail-interests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.user-detail-interests .user-tag-chip {
+    padding: 6px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.user-detail-intro-box {
+    padding: 15px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: var(--surface-alt);
 }
 
 #userDetailIntroduction {
-    margin-top: 15px;
+    margin: 0;
     color: var(--text);
+    font-size: 14px;
     line-height: 1.6;
-}
-
-#userDetailInterests {
-    margin-top: 15px;
-    color: var(--text-muted);
 }
 
 
@@ -1621,12 +1762,12 @@ body {
 @media (max-width: 480px) {
 
     .swipe-stage {
-        height: 540px;
-    }
+        /* 화면이 좁으니 카드 3장을 나란히 둘 자리가 없다 - 다시 살짝 보이는 정도로 */
+        --card-width: 68%;
+        --peek-gap: 10px;
+        --peek-scale: 0.86;
 
-    /* 좁은 화면은 카드 폭을 넓혀서(=피크는 줄어들지만) 버튼이 들어갈 자리를 확보한다 */
-    .user-card {
-        width: 90%;
+        height: 540px;
     }
 
     .user-card-photo {

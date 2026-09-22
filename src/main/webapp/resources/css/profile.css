@@ -50,6 +50,7 @@ body.profile-page {
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--gold);
+    text-decoration: none;
     white-space: nowrap;
 }
 
