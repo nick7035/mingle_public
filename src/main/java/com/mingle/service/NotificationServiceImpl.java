@@ -14,6 +14,7 @@ import com.mingle.dto.NotificationResponse;
 import com.mingle.dto.NotificationSummary;
 import com.mingle.dto.UserResponse;
 import com.mingle.mapper.NotificationMapper;
+import com.mingle.mapper.UserMapper;
 import com.mingle.type.NotificationType;
 import com.mingle.util.TransactionUtils;
 import com.mingle.websocket.StompDestinations;
@@ -49,6 +50,9 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Autowired
 	private NotificationMapper notificationMapper;
+
+	@Autowired
+	private UserMapper userMapper;
 
 
 	/* ================================================================
@@ -215,6 +219,30 @@ public class NotificationServiceImpl implements NotificationService {
 				sendToUser(userId, StompDestinations.NOTIFICATION, notification));
 
 		log.info("System notification - userId: " + userId + ", content: " + content);
+	}
+
+	@Override
+	@Transactional
+	public int broadcastNotice(String content) {
+
+		String text = (content == null) ? "" : content.trim();
+
+		if (text.isEmpty()) {
+			throw new IllegalArgumentException("공지 내용을 입력해 주세요.");
+		}
+		if (text.length() > MAX_CONTENT_LENGTH) {
+			throw new IllegalArgumentException("공지 내용은 " + MAX_CONTENT_LENGTH + "자까지 쓸 수 있습니다.");
+		}
+
+		List<Integer> userIds = userMapper.selectActiveUserIds();
+
+		for (int userId : userIds) {
+			notifySystem(userId, text, null);
+		}
+
+		log.info("공지사항 전체 발송 - 대상: " + userIds.size() + "명, content: " + text);
+
+		return userIds.size();
 	}
 
 

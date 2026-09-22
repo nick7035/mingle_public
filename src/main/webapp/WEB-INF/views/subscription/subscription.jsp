@@ -16,6 +16,7 @@
 
     <div class="app-nav-brand">
         <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
+        <a class="app-admin-btn admin-only" href="${pageContext.request.contextPath}/admin" hidden>관리자 페이지</a>
     </div>
 
     <nav class="app-nav-tabs">

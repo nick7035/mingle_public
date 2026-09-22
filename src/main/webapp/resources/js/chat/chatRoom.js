@@ -16,6 +16,9 @@ let readOnly = false;
 // 첨부한 사진/동영상 (업로드는 바로 하지만, 전송 버튼을 눌러야 실제로 보낸다)
 let pendingUpload = null;
 
+// 상대 회원 ID (GET /api/chats/{matchId}로 채운다, 신고하기에 쓴다)
+let partnerId = null;
+
 
 /* =========================================================
    Chat Room WebSocket 초기화 (common.js가 연결 후 호출)
@@ -136,6 +139,8 @@ function loadChatRoom() {
 
     fetchJson("/api/chats/" + matchId)
         .then(function (room) {
+
+            partnerId = room.partnerId;
 
             showChatPartner(room);
 
@@ -829,4 +834,13 @@ document.addEventListener("DOMContentLoaded", function () {
     initSendButton();
     initMessageInput();
     initAttachButton();
+
+    const reportBtn = document.getElementById("reportBtn");
+
+    if (reportBtn) {
+
+        reportBtn.addEventListener("click", function () {
+            openReportModal(partnerId, matchId);
+        });
+    }
 });

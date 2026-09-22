@@ -47,6 +47,12 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
+.app-nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .app-logo {
     font-family: 'Playfair Display', serif;
     font-size: 21px;
@@ -55,6 +61,24 @@ body {
     color: var(--gold);
     text-decoration: none;
     white-space: nowrap;
+}
+
+/* 관리자 계정에게만 보인다 (common.js의 showAdminOnly) */
+.app-admin-btn {
+    padding: 4px 10px;
+
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-admin-btn:hover {
+    background: rgba(212, 175, 55, 0.12);
 }
 
 .app-nav-tabs {
@@ -236,6 +260,7 @@ body {
     white-space: nowrap;
 }
 
+.discover-chat-panel .report-trigger-btn,
 .discover-chat-panel .leave-match-btn,
 .discover-chat-panel .close-chat-btn {
     flex-shrink: 0;
@@ -257,6 +282,7 @@ body {
     cursor: pointer;
 }
 
+.discover-chat-panel .report-trigger-btn:hover,
 .discover-chat-panel .leave-match-btn:hover {
     border-color: var(--danger);
     color: var(--danger);
@@ -808,6 +834,39 @@ body {
 
 
 /* 나에게 슈퍼 좋아요를 보낸 회원 배너 */
+
+/* 신고하기 (report.js의 openReportModal, 사진 오른쪽 위) */
+.card-report-btn {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.4);
+    color: #fff;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.card-report-btn:hover {
+    background: rgba(251, 113, 133, 0.55);
+}
+
+/* 옆으로 밀린(블러 처리된) 카드에서는 신고 버튼도 함께 숨긴다 */
+.user-card:not(.pos-current) .card-report-btn {
+    display: none;
+}
 
 .super-like-banner {
     position: absolute;

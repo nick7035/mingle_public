@@ -11,6 +11,7 @@
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/resources/css/user/userList.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/report.css">
 </head>
 
 <body class="discover-page">
@@ -19,6 +20,7 @@
 
     <div class="app-nav-brand">
         <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
+        <a class="app-admin-btn admin-only" href="${pageContext.request.contextPath}/admin" hidden>관리자 페이지</a>
     </div>
 
     <nav class="app-nav-tabs">
@@ -66,6 +68,7 @@
                 <span id="discoverChatName">채팅</span>
             </div>
 
+            <button type="button" id="discoverReportBtn" class="report-trigger-btn" title="신고하기">🚩</button>
             <button type="button" id="discoverLeaveBtn" class="leave-match-btn" title="매칭 나가기">🚪</button>
             <button type="button" id="discoverCloseChatBtn" class="close-chat-btn" title="닫기">✕</button>
 
@@ -162,6 +165,7 @@
 
 
 <%@ include file="/WEB-INF/views/include/appModals.jsp" %>
+<%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
 
 
 <script>
@@ -173,6 +177,7 @@
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/report.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/swipe/swipe.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverChat.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>

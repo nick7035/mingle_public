@@ -63,6 +63,7 @@ public class MatchServiceImpl implements MatchService {
 		return new ChatRoomResponse(
 				matchId,
 				!isActive(access),
+				access.getPartnerId(),
 				(partner == null) ? null : partner.getNickname(),
 				(partner == null) ? null : partner.getPhotoUrl());
 	}

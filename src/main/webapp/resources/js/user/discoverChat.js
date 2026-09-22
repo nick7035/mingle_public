@@ -19,6 +19,9 @@ let discoverChatReadOnly = false;
 // 첨부한 사진/동영상 (업로드는 바로 하지만, 전송 버튼을 눌러야 실제로 보낸다)
 let discoverPendingUpload = null;
 
+// 상대 회원 ID (GET /api/chats/{matchId}로 채운다, 신고하기에 쓴다)
+let discoverPartnerId = null;
+
 
 /* =========================================================
    패널 열기 / 닫기
@@ -35,6 +38,7 @@ function openChatPanel(matchId, nickname, photoUrl) {
     discoverFirstPageLoaded = false;
     discoverChatReadOnly = false;
     discoverPendingUpload = null;
+    discoverPartnerId = null;
 
     document.getElementById("discoverChatMessages").innerHTML = "";
     document.getElementById("discoverChatInputArea").hidden = false;
@@ -172,6 +176,8 @@ function loadDiscoverChatRoom() {
             if (activeChatMatchId !== matchId) {
                 return;
             }
+
+            discoverPartnerId = room.partnerId;
 
             setChatPanelHeader(room.nickname, room.photoUrl);
 
@@ -737,6 +743,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const closeBtn = document.getElementById("discoverCloseChatBtn");
     const leaveBtn = document.getElementById("discoverLeaveBtn");
+    const reportBtn = document.getElementById("discoverReportBtn");
 
     if (closeBtn) {
         closeBtn.addEventListener("click", closeChatPanel);
@@ -744,6 +751,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (leaveBtn) {
         leaveBtn.addEventListener("click", leaveDiscoverMatch);
+    }
+
+    if (reportBtn) {
+
+        reportBtn.addEventListener("click", function () {
+            openReportModal(discoverPartnerId, activeChatMatchId);
+        });
     }
 
     initDiscoverChatScroll();

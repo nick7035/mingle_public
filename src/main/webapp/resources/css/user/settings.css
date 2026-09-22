@@ -48,6 +48,12 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
+.app-nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .app-logo {
     font-family: 'Playfair Display', serif;
     font-size: 21px;
@@ -56,6 +62,24 @@ body {
     color: var(--gold);
     text-decoration: none;
     white-space: nowrap;
+}
+
+/* 관리자 계정에게만 보인다 (common.js의 showAdminOnly) */
+.app-admin-btn {
+    padding: 4px 10px;
+
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-admin-btn:hover {
+    background: rgba(212, 175, 55, 0.12);
 }
 
 .app-nav-tabs {

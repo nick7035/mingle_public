@@ -497,6 +497,14 @@
           AND email NOT LIKE '%@withdrawn.local'
     </select>
 
+
+    <!-- 관리자 공지사항 전체 발송 대상 (휴면 회원도 다시 볼 수 있으니 함께 포함) -->
+    <select id="selectActiveUserIds" resultType="java.lang.Integer">
+        SELECT id
+        FROM mingle_users
+        WHERE status IN ('ACTIVE', 'PAUSED')
+    </select>
+
     <update id="updateMaskedAccount">
         UPDATE mingle_users
         SET email      = 'withdrawn_' || id || '@withdrawn.local',

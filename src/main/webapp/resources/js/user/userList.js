@@ -130,6 +130,18 @@ function createUserCard(user) {
 
     photo.appendChild(image);
 
+    // 신고하기 (report.js의 openReportModal, 오른쪽 위)
+    const reportBtn =
+        document.createElement("button");
+
+    reportBtn.type = "button";
+    reportBtn.classList.add("card-report-btn");
+    reportBtn.title = "신고하기";
+    reportBtn.textContent = "🚩";
+    reportBtn.dataset.userId = user.userId;
+
+    photo.appendChild(reportBtn);
+
     if (user.superLike) {
 
         const banner =
@@ -787,6 +799,14 @@ document.addEventListener("DOMContentLoaded", function () {
         .addEventListener("click", function (event) {
 
             if (event.target.closest(".user-actions")) {
+                return;
+            }
+
+            const reportBtn =
+                event.target.closest(".card-report-btn");
+
+            if (reportBtn) {
+                openReportModal(reportBtn.dataset.userId);
                 return;
             }
 

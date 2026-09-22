@@ -49,6 +49,12 @@ public interface NotificationService {
     /** 운영 알림 (SYSTEM) → 알림함 저장 + 커밋 후 토스트. 호출한 쪽 트랜잭션에 묶인다. */
     void notifySystem(int userId, String content, Integer targetId);
 
+    /**
+     * 관리자 공지사항 → 모든 활성 회원에게 운영 알림(SYSTEM)으로 보낸다
+     * @return 보낸 회원 수
+     */
+    int broadcastNotice(String content);
+
 
     /** 화면 표시용 요약 (채팅 아이콘 점 / 알림함 배지) */
     NotificationSummary getSummary(int userId);

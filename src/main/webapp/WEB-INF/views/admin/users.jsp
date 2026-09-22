@@ -74,6 +74,8 @@
     </div>
 
     <div class="auth-links">
+        <a href="${pageContext.request.contextPath}/admin">관리자 홈</a>
+        <a href="${pageContext.request.contextPath}/admin/reports">신고 관리</a>
         <a href="${pageContext.request.contextPath}/admin/support">문의 관리</a>
     </div>
 

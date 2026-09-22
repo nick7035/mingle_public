@@ -173,6 +173,9 @@ public interface UserMapper {
 	// 탈퇴 후 days일이 지났는데 아직 이메일을 가리지 않은 회원 ID
 	List<Integer> selectExpiredWithdrawnUserIds(@Param("days") int days);
 
+	// 활성 회원 ID 전체 (관리자 공지사항 전체 발송용)
+	List<Integer> selectActiveUserIds();
+
 	// 탈퇴 계정의 이메일 / 카카오 ID / 휴대폰을 가린다 (같은 이메일 / 카카오 계정으로 재가입 가능)
 	int updateMaskedAccount(@Param("userId") int userId);
 

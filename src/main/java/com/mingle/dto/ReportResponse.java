@@ -1,0 +1,54 @@
+package com.mingle.dto;
+
+import java.util.Date;
+
+import com.mingle.type.ReportReason;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * 신고 (회원이 보낸 신고 / 관리자 목록·상세에서 함께 쓴다)
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ReportResponse {
+
+    private int id;
+
+    private int reporterId;
+    private String reporterNickname;
+
+    private int targetUserId;
+    private String targetNickname;
+
+    private String reason;    // type.ReportReason
+    private String detail;
+
+    private String status;    // PENDING / RESOLVED / REJECTED
+
+    private Date createdAt;
+    private Date processedAt;
+
+    /** 사유 이름 (화면 표시용) */
+    public String getReasonName() {
+
+        ReportReason reportReason = ReportReason.of(this.reason);
+
+        return (reportReason == null) ? this.reason : reportReason.getDisplayName();
+    }
+
+    public boolean isPending() {
+        return "PENDING".equals(status);
+    }
+
+    public boolean isResolved() {
+        return "RESOLVED".equals(status);
+    }
+
+    public boolean isRejected() {
+        return "REJECTED".equals(status);
+    }
+}

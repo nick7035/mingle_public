@@ -10,6 +10,7 @@
 <link rel="stylesheet"
       href="${pageContext.request.contextPath}/resources/css/chat/chatRoom.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/report.css">
 </head>
 
 <body class="chat-page">
@@ -19,6 +20,7 @@
 
     <div class="app-nav-brand">
         <a class="app-logo" href="${pageContext.request.contextPath}/users/list">MINGLE</a>
+        <a class="app-admin-btn admin-only" href="${pageContext.request.contextPath}/admin" hidden>관리자 페이지</a>
     </div>
 
     <nav class="app-nav-tabs">
@@ -59,6 +61,14 @@
         <span id="chatPartnerName">채팅</span>
     </div>
 
+    <!-- 신고하기 (report.js의 openReportModal) -->
+    <button type="button"
+            id="reportBtn"
+            class="report-trigger-btn"
+            title="신고하기">
+        🚩
+    </button>
+
     <!-- 매칭 나가기 (진행 중인 매칭 / 상대가 먼저 나간 매칭 모두, 사이드바 채팅과 같은 문 아이콘) -->
     <button type="button"
             id="leaveMatchBtn"
@@ -94,6 +104,9 @@
 
 </div>
 
+<%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
+
+
 <script>
 
     // Context Path
@@ -112,6 +125,7 @@
 
 <!-- 채팅 JS -->
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/report.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/chat/chatRoom.js"></script>
 
 </body>

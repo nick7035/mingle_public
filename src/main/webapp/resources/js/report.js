@@ -1,0 +1,129 @@
+/* =========================================================
+   신고하기 (공용 모달)
+
+   채팅 나가기 옆 / 스와이프 프로필 오른쪽 위 신고 버튼에서
+       openReportModal(targetUserId)             매칭 밖(스와이프)에서 신고
+       openReportModal(targetUserId, matchId)    채팅에서 신고 (신고 내역에 대화가 남는다)
+   마크업은 include/reportModal.jsp, 스타일은 resources/css/report.css
+   ========================================================= */
+
+let reportTargetUserId = null;
+let reportMatchId = null;
+let reportReasonsLoaded = false;
+
+
+function openReportModal(targetUserId, matchId) {
+
+    reportTargetUserId = targetUserId;
+    reportMatchId = matchId || null;
+
+    document.getElementById("reportForm").reset();
+
+    const result = document.getElementById("reportResult");
+    result.hidden = true;
+
+    if (!reportReasonsLoaded) {
+        loadReportReasons();
+    }
+
+    document.getElementById("reportModal").classList.add("show");
+}
+
+
+function closeReportModal() {
+    document.getElementById("reportModal").classList.remove("show");
+}
+
+
+function loadReportReasons() {
+
+    fetchJson("/api/reports/reasons")
+        .then(function (reasons) {
+
+            reportReasonsLoaded = true;
+
+            const select = document.getElementById("reportReason");
+
+            reasons.forEach(function (reason) {
+
+                const option = document.createElement("option");
+                option.value = reason.code;
+                option.textContent = reason.name;
+
+                select.appendChild(option);
+            });
+        })
+        .catch(function (error) {
+            console.error("신고 사유 조회 오류:", error);
+        });
+}
+
+
+function submitReport(form) {
+
+    const button = document.getElementById("reportSubmitBtn");
+    button.disabled = true;
+
+    sendJson("POST", "/api/reports", {
+        targetUserId: reportTargetUserId,
+        reason: form.elements["reason"].value,
+        detail: form.elements["detail"].value.trim(),
+        matchId: reportMatchId
+    })
+        .then(function () {
+
+            showReportResult("신고가 접수되었습니다. 확인 후 조치할게요.", true);
+
+            setTimeout(closeReportModal, 1200);
+        })
+        .catch(function (error) {
+
+            showReportResult(error.message, false);
+        })
+        .finally(function () {
+            button.disabled = false;
+        });
+}
+
+
+function showReportResult(message, success) {
+
+    const box = document.getElementById("reportResult");
+
+    box.textContent = message;
+    box.classList.toggle("success", success);
+    box.classList.toggle("error", !success);
+    box.hidden = false;
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("reportForm");
+
+    if (form) {
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            submitReport(form);
+        });
+    }
+
+    const closeBtn = document.getElementById("reportModalCloseBtn");
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", closeReportModal);
+    }
+
+    const modal = document.getElementById("reportModal");
+
+    if (modal) {
+
+        modal.addEventListener("click", function (event) {
+
+            if (event.target === modal) {
+                closeReportModal();
+            }
+        });
+    }
+});
