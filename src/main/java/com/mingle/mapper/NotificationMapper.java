@@ -46,6 +46,11 @@ public interface NotificationMapper {
 			@Param("userId") int userId,
 			@Param("notificationId") int notificationId);
 
+	// 알림함에서 × 로 지운 알림 하나 (내 알림만, 읽음 여부 무관)
+	int deleteNotification(
+			@Param("userId") int userId,
+			@Param("notificationId") int notificationId);
+
 	// 화면 표시용 요약 (채팅 점 / 알림함 배지)
 	NotificationSummary selectSummary(@Param("userId") int userId);
 

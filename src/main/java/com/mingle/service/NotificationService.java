@@ -1,8 +1,6 @@
 package com.mingle.service;
 
 import java.util.List;
-
-import com.mingle.dto.NotificationMessage;
 import com.mingle.dto.NotificationResponse;
 import com.mingle.dto.NotificationSummary;
 
@@ -63,6 +61,9 @@ public interface NotificationService {
 
     /** 알림함에서 누른 알림 읽음 (종류 무관, 내 알림만) */
     void readNotification(int userId, int notificationId);
+
+    /** 알림함에서 × 로 지운 알림 (내 알림만, 읽음 여부 무관) */
+    void deleteNotification(int userId, int notificationId);
 
     /** 받은 좋아요 목록을 봤을 때 - 좋아요 알림 읽음 */
     void readLikeNotifications(int userId);

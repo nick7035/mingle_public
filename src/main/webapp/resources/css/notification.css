@@ -116,6 +116,36 @@ body {
     font-size: 11px;
 }
 
+.notification-item.read {
+    opacity: 0.55;
+}
+
+.notification-item-delete {
+    flex-shrink: 0;
+
+    width: 22px;
+    height: 22px;
+
+    margin: 0;
+    padding: 0;
+
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    color: #aaa;
+
+    font-size: 12px;
+    line-height: 22px;
+
+    cursor: pointer;
+}
+
+.notification-item-delete:hover {
+    background: #ffeef1;
+    color: #d32f52;
+}
+
 .notification-item.clickable {
     cursor: pointer;
 }

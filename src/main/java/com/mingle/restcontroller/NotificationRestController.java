@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -55,6 +56,18 @@ public class NotificationRestController {
             @LoginUserId int userId) {
 
         notificationService.readNotification(userId, notificationId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+
+    // 알림함에서 × 로 지운 알림 (종류 무관, 내 알림만)
+    @DeleteMapping("/{notificationId:\\d+}")
+    public ResponseEntity<Void> deleteNotification(
+            @PathVariable int notificationId,
+            @LoginUserId int userId) {
+
+        notificationService.deleteNotification(userId, notificationId);
 
         return ResponseEntity.noContent().build();
     }

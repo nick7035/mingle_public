@@ -109,14 +109,59 @@ function createModalNotificationItem(notification) {
     body.appendChild(content);
     body.appendChild(time);
 
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.classList.add("modal-notification-delete");
+    deleteBtn.setAttribute("aria-label", "알림 삭제");
+    deleteBtn.textContent = "✕";
+
+    deleteBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        deleteModalNotification(notification, item);
+    });
+
     item.appendChild(icon);
     item.appendChild(body);
+    item.appendChild(deleteBtn);
 
     item.addEventListener("click", function () {
         openModalNotification(notification, item);
     });
 
     return item;
+}
+
+
+function showModalNotificationEmpty() {
+
+    const list = document.getElementById("modalNotificationList");
+
+    if (list.querySelector(".modal-notification-item")) {
+        return;
+    }
+
+    const empty = document.createElement("p");
+    empty.classList.add("modal-notification-empty");
+    empty.textContent = "새 알림이 없습니다.";
+
+    list.appendChild(empty);
+}
+
+
+/* × 버튼: 알림을 완전히 지운다 (DELETE /api/notifications/{id}) */
+function deleteModalNotification(notification, item) {
+
+    sendJson("DELETE", "/api/notifications/" + notification.id)
+        .then(function () {
+
+            item.remove();
+            showModalNotificationEmpty();
+            loadNotificationSummary();
+        })
+        .catch(function (error) {
+
+            console.error("알림 삭제 오류:", error);
+        });
 }
 
 
@@ -158,17 +203,11 @@ function openModalNotification(notification, item) {
                 return;
             }
 
-            item.remove();
+            // 읽어도 목록에서 빼지 않고 읽음 표시만 한다 (지우려면 × 버튼)
+            if (!item.classList.contains("read")) {
 
-            const list = document.getElementById("modalNotificationList");
-
-            if (!list.querySelector(".modal-notification-item")) {
-
-                const empty = document.createElement("p");
-                empty.classList.add("modal-notification-empty");
-                empty.textContent = "새 알림이 없습니다.";
-
-                list.appendChild(empty);
+                item.classList.add("read");
+                item.querySelector(".modal-notification-time").textContent += " · 읽음";
             }
 
             loadNotificationSummary();

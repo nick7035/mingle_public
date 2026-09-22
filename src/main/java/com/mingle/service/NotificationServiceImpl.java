@@ -242,6 +242,12 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional
+	public void deleteNotification(int userId, int notificationId) {
+		notificationMapper.deleteNotification(userId, notificationId);
+	}
+
+	@Override
+	@Transactional
 	public void readLikeNotifications(int userId) {
 		notificationMapper.updateLikeNotificationsRead(userId);
 	}

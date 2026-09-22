@@ -115,8 +115,22 @@ function createNotificationItem(notification) {
     body.appendChild(content);
     body.appendChild(time);
 
+    const deleteBtn =
+        document.createElement("button");
+
+    deleteBtn.type = "button";
+    deleteBtn.classList.add("notification-item-delete");
+    deleteBtn.setAttribute("aria-label", "알림 삭제");
+    deleteBtn.textContent = "✕";
+
+    deleteBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        deleteNotification(notification, item);
+    });
+
     item.appendChild(icon);
     item.appendChild(body);
+    item.appendChild(deleteBtn);
 
     item.classList.add("clickable");
 
@@ -175,7 +189,24 @@ function openNotification(notification, item) {
                 return;
             }
 
-            // 갈 곳이 없는 알림(운영 알림)은 목록에서 빼고 표시만 갱신한다
+            // 읽어도 목록에서 빼지 않고 읽음 표시만 한다 (지우려면 × 버튼)
+            if (!item.classList.contains("read")) {
+
+                item.classList.add("read");
+                item.querySelector(".notification-item-time").textContent += " · 읽음";
+            }
+
+            loadNotificationSummary();
+        });
+}
+
+
+/* × 버튼: 알림을 완전히 지운다 (DELETE /api/notifications/{id}) */
+function deleteNotification(notification, item) {
+
+    sendJson("DELETE", "/api/notifications/" + notification.id)
+        .then(function () {
+
             item.remove();
 
             const list = document.getElementById("notificationList");
@@ -185,5 +216,9 @@ function openNotification(notification, item) {
             }
 
             loadNotificationSummary();
+        })
+        .catch(function (error) {
+
+            console.error("알림 삭제 오류:", error);
         });
 }
