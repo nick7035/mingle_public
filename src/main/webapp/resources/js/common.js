@@ -756,6 +756,26 @@ function goUserList() {
 }
 
 
+/* 뒤로가기 화살표 (data-back): 같은 사이트에서 온 경우 이전 화면으로, 아니면(주소 직접 입력 등) 디스커버리로 */
+document.addEventListener("click", function (event) {
+
+    const backButton = event.target.closest("[data-back]");
+
+    if (!backButton) {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) {
+        history.back();
+        return;
+    }
+
+    goUserList();
+});
+
+
 /* 채팅 목록 / 채팅방 주소 (/chats, /chats/{matchId}) */
 function chatListUrl() {
     return contextPath + "/chats";

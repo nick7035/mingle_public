@@ -15,7 +15,7 @@
 <!-- 상단 메뉴 (채팅 빨간 점 / 알림 배지는 common.js가 채운다) -->
 <header class="page-header">
 
-    <button type="button" class="back-btn" onclick="goUserList()">←</button>
+    <button type="button" class="back-btn" data-back>←</button>
     <h2>고객 문의</h2>
 
     <nav class="header-nav">

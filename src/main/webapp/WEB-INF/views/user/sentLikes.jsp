@@ -44,7 +44,7 @@
 <div class="sent-likes-container">
 
     <header class="sent-likes-title">
-        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
+        <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
         <h2>보낸 좋아요</h2>
     </header>
 

@@ -19,21 +19,8 @@ const UNLIMITED_COUNT = -1;
 /* 추천 회원 조회 GET /api/users */
 function loadRecommendedUsers() {
 
-    fetchJson("/api/users")
-        .then(function (users) {
-
-            const container =
-                document.getElementById("userCardList");
-
-            const emptyMessage =
-                container.querySelector(".user-card-empty");
-
-            users.forEach(function (user) {
-                container.insertBefore(createUserCard(user), emptyMessage);
-            });
-
-            userCards =
-                Array.prototype.slice.call(container.querySelectorAll(".user-card"));
+    fetchRecommendedUsers()
+        .then(function () {
 
             currentCardIndex = 0;
             showCurrentCard();
@@ -45,6 +32,69 @@ function loadRecommendedUsers() {
 
             console.error("유저 목록 조회 오류:", error);
             alert("추천 회원을 불러오지 못했습니다.");
+        });
+}
+
+
+// 다음 회원을 받아오는 중인지 (남은 카드가 적어지면 미리 이어서 받는다)
+let loadingMoreUsers = false;
+
+// 남은 카드가 이 장수 이하가 되면 다음 회원들을 받아온다
+const LOAD_MORE_THRESHOLD = 3;
+
+
+/* 서버가 준 회원 중 아직 없는 카드만 뒤에 붙인다 (이미 스와이프한 회원은 서버가 빼고 준다) */
+function fetchRecommendedUsers() {
+
+    return fetchJson("/api/users")
+        .then(function (users) {
+
+            const container =
+                document.getElementById("userCardList");
+
+            const emptyMessage =
+                container.querySelector(".user-card-empty");
+
+            users.forEach(function (user) {
+
+                const exists = userCards.some(function (card) {
+                    return Number(card.dataset.userId) === Number(user.userId);
+                });
+
+                if (!exists) {
+                    container.insertBefore(createUserCard(user), emptyMessage);
+                }
+            });
+
+            userCards =
+                Array.prototype.slice.call(container.querySelectorAll(".user-card"));
+        });
+}
+
+
+function loadMoreUsersIfNeeded() {
+
+    if (loadingMoreUsers || userCards.length - currentCardIndex > LOAD_MORE_THRESHOLD) {
+        return;
+    }
+
+    loadingMoreUsers = true;
+
+    fetchRecommendedUsers()
+        .then(function () {
+
+            showCurrentCard();
+            updateLikeButtons();
+            updateSuperLikeButtons();
+            updateRewindButtons();
+        })
+        .catch(function (error) {
+
+            console.error("추천 회원 추가 조회 오류:", error);
+        })
+        .finally(function () {
+
+            loadingMoreUsers = false;
         });
 }
 
@@ -261,6 +311,7 @@ function showNextCard() {
 
     currentCardIndex++;
     showCurrentCard();
+    loadMoreUsersIfNeeded();
 }
 
 

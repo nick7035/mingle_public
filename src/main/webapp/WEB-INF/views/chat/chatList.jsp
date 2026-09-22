@@ -46,7 +46,7 @@
 <div class="chat-list-container">
 
     <header class="chat-list-header">
-        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
+        <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
         <h2>메시지</h2>
     </header>
 

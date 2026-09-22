@@ -47,7 +47,7 @@
 <div class="profile-container">
 
     <header class="profile-title">
-        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
+        <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
         <h2>내 프로필 수정</h2>
     </header>
 

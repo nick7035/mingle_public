@@ -52,7 +52,7 @@
 
 <!-- 채팅방 헤더 (닉네임/사진은 chatRoom.js가 GET /api/chats/{matchId}로 채운다) -->
 <div class="chat-room-header">
-    <a href="${pageContext.request.contextPath}/chats" class="back-btn">←</a>
+    <a href="${pageContext.request.contextPath}/chats" class="back-btn" data-back>←</a>
 
     <div class="chat-room-avatar">
         <img id="chatPartnerPhoto" src="" alt="" hidden>

@@ -44,7 +44,7 @@
 <div class="subscription-container">
 
     <header class="subscription-title">
-        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
+        <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
         <h2>구독</h2>
     </header>
 

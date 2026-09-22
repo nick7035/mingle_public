@@ -13,7 +13,7 @@
 <div class="notification-container">
 
     <header class="notification-header">
-        <button type="button" onclick="goUserList()">←</button>
+        <button type="button" data-back>←</button>
         <h2>알림</h2>
 
         <!-- 상단 메뉴 (채팅 빨간 점은 common.js가 채운다) -->

@@ -44,7 +44,7 @@
 <div class="settings-container">
 
     <header class="settings-title">
-        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
+        <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
         <h2>환경설정</h2>
     </header>
 

@@ -53,6 +53,7 @@
     <div class="feed-tabs" id="feedTabs">
         <button type="button" class="feed-tab active" data-category="" data-mine="false">전체 피드</button>
         <button type="button" class="feed-tab" data-category="" data-mine="true">내가 쓴 글</button>
+        <button type="button" class="feed-tab" data-category="NORMAL" data-mine="false">일상</button>
         <button type="button" class="feed-tab" data-category="PLACE" data-mine="false">데이트 장소</button>
         <button type="button" class="feed-tab" data-category="REVIEW" data-mine="false">만남 후기</button>
     </div>
