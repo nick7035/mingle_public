@@ -6,31 +6,48 @@
     <meta charset="UTF-8">
     <title>메시지</title>
 
-    <link rel="stylesheet"
-          href="${pageContext.request.contextPath}/resources/css/chat/chatList.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/chat/chatList.css">
 </head>
 
-<body>
+<body class="chat-list-page">
+
+<header class="app-nav">
+
+    <div class="app-nav-brand">
+        <span class="app-logo">MINGLE</span>
+    </div>
+
+    <nav class="app-nav-tabs">
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/feeds">피드</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
+    </nav>
+
+    <div class="app-nav-right">
+
+        <div class="app-profile-menu">
+
+            <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>
+
+            <div class="app-profile-dropdown" id="profileMenuDropdown" hidden>
+                <a href="${pageContext.request.contextPath}/profile">내 정보 수정</a>
+                <a href="${pageContext.request.contextPath}/settings">환경설정</a>
+                <a class="logout-action" href="#">로그아웃</a>
+            </div>
+
+        </div>
+
+    </div>
+
+</header>
 
 <div class="chat-list-container">
 
-    <!-- =========================
-         헤더
-         ========================= -->
-
     <header class="chat-list-header">
-        <button type="button" onclick="goUserList()">←</button>
+        <a class="back-btn" href="${pageContext.request.contextPath}/users/list">←</a>
         <h2>메시지</h2>
-
-        <!-- 상단 메뉴 (알림 배지는 common.js가 채운다) -->
-        <nav class="header-nav">
-            <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
-            <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
-            <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
-            <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
-            <a class="logout-link logout-action" href="#">로그아웃</a>
-        </nav>
     </header>
 
 
