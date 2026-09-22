@@ -1,5 +1,5 @@
 /* =========================================================
-   고객 문의 / 문의 관리 (auth.css 위에 얹는다)
+   고객 문의 / 문의 관리 (auth.css 위에 얹는다, 같은 다크 + 골드 톤)
    ========================================================= */
 
 .auth-container-admin {
@@ -20,13 +20,15 @@
 .ticket {
     padding: 14px;
 
-    border: 1px solid #eee;
-    border-left: 4px solid #ff4f81;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--gold);
     border-radius: 10px;
+
+    background: var(--surface-alt);
 }
 
 .ticket.resolved {
-    border-left-color: #cbd5e0;
+    border-left-color: var(--text-dim);
 }
 
 .ticket-head {
@@ -39,21 +41,22 @@
 }
 
 .ticket-category {
-    color: #888;
+    color: var(--text-dim);
 }
 
 .ticket-status {
-    color: #ff4f81;
+    color: var(--gold);
     font-weight: bold;
 }
 
 .ticket.resolved .ticket-status {
-    color: #718096;
+    color: var(--text-dim);
 }
 
 .ticket-title {
     margin-bottom: 6px;
 
+    color: var(--text);
     font-size: 15px;
     font-weight: bold;
 }
@@ -62,14 +65,14 @@
 .ticket-date {
     margin-bottom: 6px;
 
-    color: #aaa;
+    color: var(--text-dim);
     font-size: 12px;
 }
 
 .ticket-content {
     margin-bottom: 6px;
 
-    color: #444;
+    color: var(--text-muted);
     font-size: 14px;
     line-height: 1.5;
 
@@ -83,8 +86,8 @@
 
     border-radius: 8px;
 
-    background: #f7fafc;
-    color: #2d3748;
+    background: var(--bg);
+    color: var(--text);
 
     font-size: 14px;
     line-height: 1.5;
@@ -96,7 +99,7 @@
 .ticket-answer-label {
     margin-bottom: 4px;
 
-    color: #718096;
+    color: var(--gold);
     font-size: 12px;
 }
 
@@ -122,20 +125,20 @@
 }
 
 .ticket-filter a {
-    color: #888;
+    color: var(--text-dim);
     font-size: 13px;
     text-decoration: none;
 }
 
 .ticket-filter a.active {
-    color: #ff4f81;
+    color: var(--gold);
     font-weight: bold;
 }
 
 .ticket-count {
     margin-left: auto;
 
-    color: #aaa;
+    color: var(--text-dim);
     font-size: 12px;
 }
 
@@ -150,7 +153,7 @@
 }
 
 .ticket-pages a {
-    color: #ff4f81;
+    color: var(--gold);
     text-decoration: none;
 }
 

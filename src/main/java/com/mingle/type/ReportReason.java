@@ -1,14 +1,15 @@
 package com.mingle.type;
 
 /**
- * 신고 사유 (mingle_reports.reason, ck_reports_reason)
+ * 신고 사유 (mingle_reports.reason_type)
+ * 기존 mingle_reports에 이미 쓰이던 코드(FAKE_PROFILE / INAPPROPRIATE / ABUSE / SPAM / ETC)와 맞춘다
  */
 public enum ReportReason {
 
     FAKE_PROFILE("가짜 프로필 / 도용 사진"),
-    INAPPROPRIATE_CONTENT("부적절한 사진 · 메시지"),
-    HARASSMENT("욕설 · 희롱"),
-    SPAM_AD("스팸 · 광고"),
+    INAPPROPRIATE("부적절한 사진 · 메시지"),
+    ABUSE("욕설 · 희롱"),
+    SPAM("스팸 · 광고"),
     UNDERAGE("미성년자로 의심"),
     ETC("기타");
 
