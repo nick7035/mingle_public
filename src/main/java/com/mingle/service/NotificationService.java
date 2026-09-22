@@ -54,10 +54,10 @@ public interface NotificationService {
     NotificationSummary getSummary(int userId);
 
     /**
-     * 내 알림함 - 안 읽은 알림만 (최근 순, NOTIFICATION_PAGE_SIZE개씩)
+     * 내 알림함 - 읽은 알림 포함, 지우기 전까지 남는다 (최근 순, NOTIFICATION_PAGE_SIZE개씩)
      * lastId보다 오래된 것을 준다 (처음은 0)
      */
-    List<NotificationResponse> getUnreadNotifications(int userId, int lastId);
+    List<NotificationResponse> getNotifications(int userId, int lastId);
 
     /** 알림함에서 누른 알림 읽음 (종류 무관, 내 알림만) */
     void readNotification(int userId, int notificationId);

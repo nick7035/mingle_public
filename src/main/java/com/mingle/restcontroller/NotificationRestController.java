@@ -29,14 +29,14 @@ public class NotificationRestController {
     private NotificationService notificationService;
 
 
-    // 내 알림함 - 안 읽은 알림만 (NotificationService.NOTIFICATION_PAGE_SIZE개씩)
+    // 내 알림함 - 읽은 알림 포함 (NotificationService.NOTIFICATION_PAGE_SIZE개씩)
     // lastId: 마지막으로 받은 알림 id (처음은 0), 받은 개수가 페이지 크기보다 적으면 끝
     @GetMapping
     public ResponseEntity<List<NotificationResponse>> getNotifications(
             @RequestParam(defaultValue = "0") int lastId,
             @LoginUserId int userId) {
 
-        return ResponseEntity.ok(notificationService.getUnreadNotifications(userId, lastId));
+        return ResponseEntity.ok(notificationService.getNotifications(userId, lastId));
     }
 
 

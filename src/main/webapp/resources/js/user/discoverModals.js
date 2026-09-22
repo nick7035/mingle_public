@@ -106,6 +106,11 @@ function createModalNotificationItem(notification) {
     time.classList.add("modal-notification-time");
     time.textContent = formatDate(notification.createdAt) + " " + formatTime(notification.createdAt);
 
+    if (notification.read) {
+        item.classList.add("read");
+        time.textContent += " · 읽음";
+    }
+
     body.appendChild(content);
     body.appendChild(time);
 
@@ -604,7 +609,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         allMessagesBtn.addEventListener("click", function (event) {
             event.preventDefault();
-            openAllMessagesModal();
+            location.href = chatListUrl();
         });
     }
 

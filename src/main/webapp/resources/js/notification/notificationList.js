@@ -112,6 +112,11 @@ function createNotificationItem(notification) {
     time.classList.add("notification-item-time");
     time.textContent = formatDate(notification.createdAt) + " " + formatTime(notification.createdAt);
 
+    if (notification.read) {
+        item.classList.add("read");
+        time.textContent += " · 읽음";
+    }
+
     body.appendChild(content);
     body.appendChild(time);
 

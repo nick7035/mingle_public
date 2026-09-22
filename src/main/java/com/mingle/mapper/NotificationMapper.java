@@ -28,8 +28,8 @@ public interface NotificationMapper {
 			@Param("targetId") Integer targetId,
 			@Param("actorId") Integer actorId);
 
-	// 안 읽은 내 알림 (최근 순, lastId보다 오래된 것 size개, lastId가 0이면 처음부터)
-	List<NotificationResponse> selectUnreadNotifications(
+	// 내 알림 - 읽은 것 포함 (최근 순, lastId보다 오래된 것 size개, lastId가 0이면 처음부터)
+	List<NotificationResponse> selectNotifications(
 			@Param("userId") int userId,
 			@Param("lastId") int lastId,
 			@Param("size") int size);

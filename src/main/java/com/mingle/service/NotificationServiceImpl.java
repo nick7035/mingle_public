@@ -230,8 +230,8 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<NotificationResponse> getUnreadNotifications(int userId, int lastId) {
-		return notificationMapper.selectUnreadNotifications(userId, Math.max(lastId, 0), NOTIFICATION_PAGE_SIZE);
+	public List<NotificationResponse> getNotifications(int userId, int lastId) {
+		return notificationMapper.selectNotifications(userId, Math.max(lastId, 0), NOTIFICATION_PAGE_SIZE);
 	}
 
 	@Override
