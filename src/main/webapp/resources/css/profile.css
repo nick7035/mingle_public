@@ -364,20 +364,20 @@ body.profile-page {
     gap: 8px;
 }
 
-.inline-field input {
+.profile-container .inline-field input {
     flex: 1;
 }
 
-.inline-field input {
+.profile-container .inline-field input {
     min-width: 0;
-    height: 40px;
+    height: 44px;
 
     padding: 0 12px;
 }
 
-.inline-field button {
+.profile-container .inline-field button {
     width: auto;
-    height: 40px;
+    height: 44px;
     flex-shrink: 0;
 
     margin-top: 0;
@@ -557,12 +557,12 @@ body.profile-page {
     margin-bottom: 10px;
 }
 
-.interest-add input {
+.profile-container .interest-add input {
     flex: 1;
     margin-bottom: 0 !important;
 }
 
-.interest-add button {
+.profile-container .interest-add button {
     width: auto;
     flex-shrink: 0;
 
@@ -621,4 +621,36 @@ body.profile-page {
     background: var(--surface-alt);
     color: var(--text);
     border: 1px solid var(--border);
+}
+
+
+/* =========================================================
+   크기 계산 / 높이 통일 (auth.css의 box-sizing 없이 쓰므로 여기서 잡는다)
+   ========================================================= */
+
+.profile-page *,
+.profile-page *::before,
+.profile-page *::after {
+    box-sizing: border-box;
+}
+
+.profile-container input,
+.profile-container select {
+    height: 44px;
+}
+
+.profile-container input[type="file"] {
+    height: auto;
+}
+
+.profile-page .interest-item input {
+    width: auto;
+    height: auto;
+
+    margin: 0;
+    padding: 0;
+}
+
+.profile-container .interest-add button {
+    height: 44px;
 }
