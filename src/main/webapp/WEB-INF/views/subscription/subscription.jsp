@@ -5,6 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <title>구독</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/subscription.css">
 </head>
 
@@ -20,7 +21,7 @@
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
         <a class="app-nav-tab active" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/chats">메시지 · 좋아요</a>
     </nav>
 
     <div class="app-nav-right">
@@ -41,31 +42,41 @@
 
 </header>
 
-<div class="subscription-container">
+<div class="discover-layout">
 
-    <header class="subscription-title">
-        <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
-        <h2>구독</h2>
-    </header>
+    <%@ include file="/WEB-INF/views/include/sidebar.jsp" %>
 
+    <main class="page-main">
 
-    <!-- 현재 등급 (subscription.js가 /api/subscriptions/me로 채움) -->
-    <section class="tier-box" id="tierBox">
-        <div class="tier-name" id="tierName">불러오는 중...</div>
-        <div class="tier-period" id="tierPeriod"></div>
-    </section>
+        <div class="subscription-container">
 
-
-    <section>
-        <h3>구독 상품</h3>
-        <div class="product-list" id="productList"></div>
-    </section>
+            <header class="subscription-title">
+                <a class="back-btn" data-back href="${pageContext.request.contextPath}/users/list">←</a>
+                <h2>구독</h2>
+            </header>
 
 
-    <section>
-        <h3>결제 내역</h3>
-        <div class="history-list" id="historyList"></div>
-    </section>
+            <!-- 현재 등급 (subscription.js가 /api/subscriptions/me로 채움) -->
+            <section class="tier-box" id="tierBox">
+                <div class="tier-name" id="tierName">불러오는 중...</div>
+                <div class="tier-period" id="tierPeriod"></div>
+            </section>
+
+
+            <section>
+                <h3>구독 상품</h3>
+                <div class="product-list" id="productList"></div>
+            </section>
+
+
+            <section>
+                <h3>결제 내역</h3>
+                <div class="history-list" id="historyList"></div>
+            </section>
+
+        </div>
+
+    </main>
 
 </div>
 
@@ -78,6 +89,7 @@
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/subscription/subscription.js"></script>
 
 </body>

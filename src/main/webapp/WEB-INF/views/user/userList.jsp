@@ -7,6 +7,7 @@
     <meta charset="UTF-8">
     <title>Mingle</title>
 
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/resources/css/user/userList.css">
 </head>
@@ -23,7 +24,7 @@
         <a class="app-nav-tab active" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/chats">메시지 · 좋아요</a>
     </nav>
 
     <div class="app-nav-right">
@@ -49,49 +50,7 @@
 
 <div class="discover-layout" id="discoverLayout">
 
-    <aside class="discover-sidebar" id="discoverSidebar">
-
-        <!-- 좁은 화면에서만 보이는 사이드바 여닫기 버튼 -->
-        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="메뉴 열기">☰</button>
-
-        <div class="sidebar-body">
-
-            <div class="sidebar-section">
-
-                <div class="sidebar-section-header">
-                    <span>최근 채팅 및 매칭내역</span>
-                    <span class="sidebar-count" id="recentChatCount" hidden>0</span>
-                </div>
-
-                <!-- userList.js가 GET /api/chats?section=MESSAGES 로 채운다 -->
-                <div class="sidebar-chat-list" id="recentChatList">
-                    <p class="sidebar-empty" id="recentChatEmpty" hidden>아직 대화가 없어요.</p>
-                </div>
-
-                <button type="button" class="sidebar-all-messages-btn" id="openAllMessagesBtn">전체 메시지 보기 →</button>
-
-            </div>
-
-            <div class="sidebar-bottom-links">
-
-                <a class="sidebar-bottom-link" href="${pageContext.request.contextPath}/support" id="openSupportModalBtn">
-                    <span class="sidebar-bottom-icon">🎧</span>
-                    고객센터
-                </a>
-
-                <a class="sidebar-bottom-link" href="${pageContext.request.contextPath}/notifications" id="openNotificationModalBtn">
-                    <span class="sidebar-bottom-icon">
-                        🔔
-                        <span class="notification-badge" hidden></span>
-                    </span>
-                    알림 및 공지사항
-                </a>
-
-            </div>
-
-        </div>
-
-    </aside>
+    <%@ include file="/WEB-INF/views/include/sidebar.jsp" %>
 
     <!-- 사이드바에서 대화를 클릭하면 discoverChat.js가 여기를 채워서 연다 (/chats/{matchId}로 이동하지 않는다) -->
     <section class="discover-chat-panel" id="discoverChatPanel" hidden>
@@ -260,42 +219,6 @@
 </div>
 
 
-<!-- ========================= -->
-<!-- 전체 메시지 보기 모달 -->
-<!-- ========================= -->
-<div id="allMessagesModal" class="app-modal">
-
-    <div class="app-modal-content app-modal-content-wide">
-
-        <div class="app-modal-header">
-            <h3>전체 메시지</h3>
-            <button type="button" class="app-modal-close" data-close-modal="allMessagesModal">×</button>
-        </div>
-
-        <div class="app-modal-body">
-
-            <input type="text"
-                   id="allMessagesSearch"
-                   class="all-messages-search"
-                   placeholder="🔍 이름으로 검색">
-
-            <!-- discoverModals.js가 GET /api/chats?section=MESSAGES로 채운다 -->
-            <div id="allMessagesList" class="all-messages-list">
-                <p id="allMessagesEmpty" class="all-messages-empty" hidden>아직 대화가 없어요.</p>
-            </div>
-
-            <div class="all-messages-divider" id="newMatchesDivider" hidden>새로운 매칭</div>
-
-            <!-- discoverModals.js가 GET /api/chats?section=NEW로 채운다 -->
-            <div id="newMatchesList" class="new-matches-list"></div>
-
-        </div>
-
-    </div>
-
-</div>
-
-
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 
@@ -304,6 +227,7 @@
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/swipe/swipe.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverChat.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>

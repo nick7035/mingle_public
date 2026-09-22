@@ -20,7 +20,7 @@
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/chats">메시지 · 좋아요</a>
     </nav>
 
     <div class="app-nav-right">

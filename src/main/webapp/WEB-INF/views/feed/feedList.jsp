@@ -5,6 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <title>피드</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/feed.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
 </head>
@@ -21,7 +22,7 @@
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/list">디스커버리</a>
         <a class="app-nav-tab" href="${pageContext.request.contextPath}/subscription">구독 관리</a>
         <a class="app-nav-tab active" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="app-nav-tab" href="${pageContext.request.contextPath}/users/likes/sent">좋아요 내역</a>
+        <a class="app-nav-tab" href="${pageContext.request.contextPath}/chats">메시지 · 좋아요</a>
     </nav>
 
     <div class="app-nav-right">
@@ -42,33 +43,43 @@
 
 </header>
 
-<div class="feed-container">
+<div class="discover-layout">
 
-    <div class="feed-title-row">
-        <h1>피드</h1>
-        <button type="button" class="feed-write-btn" id="feedWriteBtn">✏️ 글쓰기</button>
-    </div>
+    <%@ include file="/WEB-INF/views/include/sidebar.jsp" %>
 
-    <!-- 탭 (feed.js가 GET /api/feeds?category=&mine=로 필터링한다) -->
-    <div class="feed-tabs" id="feedTabs">
-        <button type="button" class="feed-tab active" data-category="" data-mine="false">전체 피드</button>
-        <button type="button" class="feed-tab" data-category="" data-mine="true">내가 쓴 글</button>
-        <button type="button" class="feed-tab" data-category="NORMAL" data-mine="false">일상</button>
-        <button type="button" class="feed-tab" data-category="PLACE" data-mine="false">데이트 장소</button>
-        <button type="button" class="feed-tab" data-category="REVIEW" data-mine="false">만남 후기</button>
-    </div>
+    <main class="page-main">
 
+        <div class="feed-container">
 
-    <!-- ================= 관리자: 주간 인기 보상 수동 실행 (GET /api/auth/me의 admin이면 보인다) ================= -->
-    <section class="admin-reward-bar admin-only" hidden>
-        <span>주간 인기 보상</span>
-        <button type="button" class="admin-reward-btn" data-week="last">지난주 지급</button>
-        <button type="button" class="admin-reward-btn" data-week="current">이번 주(테스트) 지급</button>
-    </section>
+            <div class="feed-title-row">
+                <h1>피드</h1>
+                <button type="button" class="feed-write-btn" id="feedWriteBtn">✏️ 글쓰기</button>
+            </div>
+
+            <!-- 탭 (feed.js가 GET /api/feeds?category=&mine=로 필터링한다) -->
+            <div class="feed-tabs" id="feedTabs">
+                <button type="button" class="feed-tab active" data-category="" data-mine="false">전체 피드</button>
+                <button type="button" class="feed-tab" data-category="" data-mine="true">내가 쓴 글</button>
+                <button type="button" class="feed-tab" data-category="NORMAL" data-mine="false">일상</button>
+                <button type="button" class="feed-tab" data-category="PLACE" data-mine="false">데이트 장소</button>
+                <button type="button" class="feed-tab" data-category="REVIEW" data-mine="false">만남 후기</button>
+            </div>
 
 
-    <!-- ================= 목록 (feed.js가 /api/feeds로 채움) ================= -->
-    <section class="feed-list" id="feedList"></section>
+            <!-- ================= 관리자: 주간 인기 보상 수동 실행 (GET /api/auth/me의 admin이면 보인다) ================= -->
+            <section class="admin-reward-bar admin-only" hidden>
+                <span>주간 인기 보상</span>
+                <button type="button" class="admin-reward-btn" data-week="last">지난주 지급</button>
+                <button type="button" class="admin-reward-btn" data-week="current">이번 주(테스트) 지급</button>
+            </section>
+
+
+            <!-- ================= 목록 (feed.js가 /api/feeds로 채움) ================= -->
+            <section class="feed-list" id="feedList"></section>
+
+        </div>
+
+    </main>
 
 </div>
 
@@ -141,6 +152,7 @@
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/photoUpload.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/feed/feed.js"></script>
 
