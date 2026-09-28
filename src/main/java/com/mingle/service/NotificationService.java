@@ -27,7 +27,7 @@ public interface NotificationService {
 
     /**
      * 좋아요 / 슈퍼 좋아요 받음 → 받은 좋아요 목록 갱신 + 알림함 저장 + 토스트 (보낸 사람은 밝히지 않음)
-     * message : 플레티넘의 매칭 전 메시지 (없으면 null, 받은 좋아요 카드에 보인다)
+     * message : 플래티넘의 매칭 전 메시지 (없으면 null, 받은 좋아요 카드에 보인다)
      */
     void notifyLike(int userId, int targetId, boolean superLike, String message);
 
@@ -50,10 +50,11 @@ public interface NotificationService {
     void notifySystem(int userId, String content, Integer targetId);
 
     /**
-     * 관리자 공지사항 → 모든 활성 회원에게 운영 알림(SYSTEM)으로 보낸다
-     * @return 보낸 회원 수
+     * 관리자 공지사항 (NOTICE) → 알림함 저장 + 커밋 후 토스트. 호출한 쪽 트랜잭션에 묶인다.
+     * 알림 문구는 공지 제목, 누르면 화면이 GET /api/notices/{noticeId}로 내용을 팝업한다.
+     * 전체 발송은 NoticeService.createNotice
      */
-    int broadcastNotice(String content);
+    void notifyNotice(int userId, int noticeId, String title);
 
 
     /** 화면 표시용 요약 (채팅 아이콘 점 / 알림함 배지) */

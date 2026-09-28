@@ -73,4 +73,7 @@ public interface NotificationMapper {
 			@Param("userId") int userId,
 			@Param("type") String type,
 			@Param("targetId") int targetId);
+
+	// 공지를 지웠을 때: 회원 알림함에 들어간 그 공지 알림도 지운다 (지운 수)
+	int deleteNoticeNotifications(@Param("noticeId") int noticeId);
 }

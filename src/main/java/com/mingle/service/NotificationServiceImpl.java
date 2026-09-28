@@ -14,7 +14,6 @@ import com.mingle.dto.NotificationResponse;
 import com.mingle.dto.NotificationSummary;
 import com.mingle.dto.UserResponse;
 import com.mingle.mapper.NotificationMapper;
-import com.mingle.mapper.UserMapper;
 import com.mingle.type.NotificationType;
 import com.mingle.util.TransactionUtils;
 import com.mingle.websocket.StompDestinations;
@@ -50,9 +49,6 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Autowired
 	private NotificationMapper notificationMapper;
-
-	@Autowired
-	private UserMapper userMapper;
 
 
 	/* ================================================================
@@ -223,26 +219,20 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional
-	public int broadcastNotice(String content) {
+	public void notifyNotice(int userId, int noticeId, String title) {
 
-		String text = (content == null) ? "" : content.trim();
+		NotificationMessage notification = new NotificationMessage(
+				NotificationType.NOTICE,
+				0,      // 공지는 보낸 회원을 밝히지 않는다
+				null,
+				title,
+				noticeId);
 
-		if (text.isEmpty()) {
-			throw new IllegalArgumentException("공지 내용을 입력해 주세요.");
-		}
-		if (text.length() > MAX_CONTENT_LENGTH) {
-			throw new IllegalArgumentException("공지 내용은 " + MAX_CONTENT_LENGTH + "자까지 쓸 수 있습니다.");
-		}
+		save(userId, notification);
 
-		List<Integer> userIds = userMapper.selectActiveUserIds();
-
-		for (int userId : userIds) {
-			notifySystem(userId, text, null);
-		}
-
-		log.info("공지사항 전체 발송 - 대상: " + userIds.size() + "명, content: " + text);
-
-		return userIds.size();
+		// 저장이 커밋된 뒤에 보낸다 (롤백되면 토스트도 가지 않는다)
+		TransactionUtils.afterCommit(() ->
+				sendToUser(userId, StompDestinations.NOTIFICATION, notification));
 	}
 
 

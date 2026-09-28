@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 공지사항 (docs/sql/2026-09-28_notices.sql) -->
+<mapper namespace="com.mingle.mapper.NoticeMapper">
+
+    <insert id="insertNotice" parameterType="com.mingle.vo.NoticeVO">
+        <selectKey keyProperty="id" resultType="int" order="BEFORE">
+            SELECT seq_mingle_notices.NEXTVAL FROM dual
+        </selectKey>
+
+        INSERT INTO mingle_notices (id, admin_id, title, content, sent_count, created_at)
+        VALUES (#{id}, #{adminId}, #{title}, #{content}, 0, SYSDATE)
+    </insert>
+
+
+    <update id="updateSentCount">
+        UPDATE mingle_notices
+        SET sent_count = #{sentCount}
+        WHERE id = #{noticeId}
+    </update>
+
+
+    <sql id="noticeColumns">
+            id,
+            title,
+            content,
+            sent_count AS sentCount,
+            created_at AS createdAt
+    </sql>
+
+
+    <!-- 관리자 목록 (최신순) -->
+    <select id="selectNotices" resultType="com.mingle.dto.NoticeResponse">
+        SELECT *
+        FROM (
+            SELECT paged.*, ROWNUM AS rn
+            FROM (
+                SELECT <include refid="noticeColumns"/>
+                FROM mingle_notices
+                ORDER BY id DESC
+            ) paged
+            WHERE ROWNUM &lt;= #{offset} + #{size}
+        )
+        WHERE rn &gt; #{offset}
+        ORDER BY rn
+    </select>
+
+
+    <select id="countNotices" resultType="int">
+        SELECT COUNT(*) FROM mingle_notices
+    </select>
+
+
+    <select id="selectNotice" resultType="com.mingle.dto.NoticeResponse">
+        SELECT <include refid="noticeColumns"/>
+        FROM mingle_notices
+        WHERE id = #{noticeId}
+    </select>
+
+
+    <delete id="deleteNotice">
+        DELETE FROM mingle_notices
+        WHERE id = #{noticeId}
+    </delete>
+
+</mapper>

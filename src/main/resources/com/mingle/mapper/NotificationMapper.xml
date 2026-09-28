@@ -93,7 +93,7 @@
                          (안 읽은 메시지 자체를 기준으로 본다)
          unseenMatches : 메시지가 아직 없는 ACTIVE 매칭 중 채팅방을 한 번도 안 연 것
          newLikes      : 채팅 목록(받은 좋아요)을 연 뒤로 받은 좋아요
-         unreadNotifications : 알림함 배지 (운영 알림 SYSTEM + 피드 댓글 FEED + 피드 좋아요 FEED_LIKE)
+         unreadNotifications : 알림함 배지 (운영 알림 SYSTEM + 공지 NOTICE + 피드 댓글 FEED + 피드 좋아요 FEED_LIKE)
          ================================================================ -->
     <select id="selectSummary" resultType="com.mingle.dto.NotificationSummary">
         SELECT
@@ -132,7 +132,7 @@
                 SELECT COUNT(*)
                 FROM mingle_notifications n
                 WHERE n.user_id   = #{userId}
-                  AND n.noti_type IN ('SYSTEM', 'FEED', 'FEED_LIKE')
+                  AND n.noti_type IN ('SYSTEM', 'NOTICE', 'FEED', 'FEED_LIKE')
                   AND n.is_read   = 0
             ) AS unreadNotifications
         FROM dual
@@ -200,6 +200,14 @@
           AND target_id = #{targetId}
           AND is_read   = 0
     </update>
+
+
+    <!-- 공지를 지웠을 때 그 공지 알림도 지운다 (NoticeService.deleteNotice) -->
+    <delete id="deleteNoticeNotifications">
+        DELETE FROM mingle_notifications
+        WHERE noti_type = 'NOTICE'
+          AND target_id = #{noticeId}
+    </delete>
 
 
 </mapper>
