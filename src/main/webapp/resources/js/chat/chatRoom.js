@@ -566,7 +566,7 @@ function sendMessage() {
     // 첨부해 둔 사진/동영상이 있으면 먼저 보내고, 미리보기를 지운다
     if (pendingUpload) {
 
-        sendFileMessage(pendingUpload.url, pendingUpload.messageType);
+        sendFileMessage(pendingUpload.tempFileName, pendingUpload.messageType);
         clearPendingUpload();
     }
 
@@ -629,8 +629,9 @@ function initAttachButton() {
 
 
 /* =========================================================
-   파일 업로드 (POST /api/chats/{matchId}/files (file) → { url, messageType })
-   실패하면 서버가 { message }로 이유를 알려준다. 전송은 sendMessage()가 한다.
+   파일 업로드 (POST /api/chats/{matchId}/files (file) → { tempFileName, url, messageType })
+   temp 폴더에 올려 두고 미리보기만 보여 준다. 실패하면 서버가 { message }로 이유를 알려준다.
+   실제 전송(chat 폴더로 옮기는 것 포함)은 sendMessage()가 한다.
    ========================================================= */
 
 function stageFile(file) {
@@ -641,7 +642,11 @@ function stageFile(file) {
     sendJson("POST", "/api/chats/" + matchId + "/files", formData)
     .then(function (data) {
 
-        pendingUpload = { url: data.url, messageType: data.messageType };
+        pendingUpload = {
+            tempFileName: data.tempFileName,
+            url: data.url,
+            messageType: data.messageType
+        };
         renderPendingFilePreview();
     })
     .catch(function (error) {
@@ -692,7 +697,7 @@ function clearPendingUpload() {
 }
 
 
-function sendFileMessage(fileUrl, messageType) {
+function sendFileMessage(tempFileName, messageType) {
 
     if (!ensureConnected()) {
         return;
@@ -703,7 +708,7 @@ function sendFileMessage(fileUrl, messageType) {
         body: JSON.stringify({
             matchId: matchId,
             messageType: messageType,
-            fileUrl: fileUrl
+            tempFileName: tempFileName
         })
     });
 }

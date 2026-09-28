@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.mingle.dto.ChatFileUploadResponse;
-import com.mingle.type.UploadDir;
 import com.mingle.type.UploadFileType;
 import com.mingle.util.StoredFile;
 
@@ -29,17 +28,16 @@ public class ChatFileServiceImpl implements ChatFileService {
         // 참여 중인 ACTIVE 채팅방만 (아니면 404 / 409)
         matchService.checkActiveParticipant(matchId, userId);
 
-        // 채팅 첨부는 올리는 즉시 메시지로 전송되므로 temp를 거치지 않는다
-        StoredFile stored = fileStorageService.save(
+        // 전송 버튼을 눌러야 실제로 보내지므로 temp에 두고, 보낼 때 chat 폴더로 옮긴다
+        StoredFile stored = fileStorageService.saveTemp(
                 file,
-                UploadDir.CHAT,
                 Arrays.asList(UploadFileType.IMAGE, UploadFileType.VIDEO));
 
-        log.info("채팅 파일 업로드 - matchId: " + matchId
+        log.info("채팅 파일 임시 업로드 - matchId: " + matchId
                 + ", userId: " + userId
                 + ", file: " + stored.getFileName());
 
         // 메시지 종류는 파일 종류를 그대로 쓴다 (IMAGE / VIDEO)
-        return new ChatFileUploadResponse(stored.getUrl(), stored.getType().name());
+        return new ChatFileUploadResponse(stored.getFileName(), stored.getUrl(), stored.getType().name());
     }
 }

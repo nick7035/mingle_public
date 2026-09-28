@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 public class ChatMessageSendRequest {
 
     private int matchId;
-    private String messageType;  // TEXT / IMAGE / VIDEO (없으면 TEXT)
-    private String content;      // TEXT일 때
-    private String fileUrl;      // IMAGE / VIDEO일 때 (POST /api/chats/{matchId}/files가 발급한 주소)
+    private String messageType;    // TEXT / IMAGE / VIDEO (없으면 TEXT)
+    private String content;        // TEXT일 때
+    private String tempFileName;   // IMAGE / VIDEO일 때 (POST /api/chats/{matchId}/files가 발급한 이름, chat 폴더로 옮긴다)
 }

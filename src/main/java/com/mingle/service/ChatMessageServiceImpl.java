@@ -2,7 +2,6 @@ package com.mingle.service;
 
 import java.util.Date;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -17,6 +16,7 @@ import com.mingle.dto.NotificationMessage;
 import com.mingle.mapper.ChatMessageMapper;
 import com.mingle.mapper.MatchMapper;
 import com.mingle.type.NotificationType;
+import com.mingle.type.UploadDir;
 import com.mingle.util.TransactionUtils;
 import com.mingle.vo.ChatMessageVO;
 import com.mingle.websocket.StompDestinations;
@@ -26,10 +26,6 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 
 	/** 텍스트 메시지 최대 길이 */
 	private static final int MAX_CONTENT_LENGTH = 1000;
-
-	/** ChatFileServiceImpl이 발급하는 파일 URL 형식 (/uploads/chat/{UUID 32자리}.{확장자}) */
-	private static final Pattern CHAT_FILE_URL =
-			Pattern.compile("^/uploads/chat/[0-9a-f]{32}\\.[a-z0-9]{2,5}$");
 
 	@Autowired
 	private ChatMessageMapper chatMessageMapper;
@@ -48,6 +44,9 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 
 	@Autowired
 	private NotificationService notificationService;
+
+	@Autowired
+	private FileStorageService fileStorageService;
 
 	@Override
     @Transactional(readOnly = true)
@@ -161,12 +160,12 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 
 		case "IMAGE":
 		case "VIDEO":
-			// 업로드 API가 발급한 경로만 허용 (외부 URL, 임의 경로 차단)
-			String fileUrl = request.getFileUrl();
-			if (fileUrl == null || !CHAT_FILE_URL.matcher(fileUrl).matches()) {
-				throw new IllegalArgumentException("잘못된 파일 주소입니다.");
+			// temp에 올려 둔 파일을 chat 폴더로 옮긴다 (이름 형식이 아니거나 없으면 IllegalArgumentException)
+			String tempFileName = request.getTempFileName();
+			if (tempFileName == null || tempFileName.isEmpty()) {
+				throw new IllegalArgumentException("첨부한 파일이 없습니다.");
 			}
-			message.setFileUrl(fileUrl);
+			message.setFileUrl(fileStorageService.moveFromTemp(tempFileName, UploadDir.CHAT));
 			break;
 
 		default:
