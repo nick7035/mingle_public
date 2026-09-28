@@ -34,6 +34,9 @@ public interface SubscriptionMapper {
 	// 결제 INSERT (selectKey로 payment.id가 채워짐)
 	int insertPayment(PaymentVO payment);
 
+	// 이미 처리한 PortOne 결제인지 (같은 결제로 구독을 두 번 만들지 않게)
+	PaymentVO selectPaymentByPortonePaymentId(String portonePaymentId);
+
 	// 구독 INSERT (결제와 같은 트랜잭션)
 	int insertSubscription(SubscriptionVO subscription);
 

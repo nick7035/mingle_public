@@ -1,8 +1,8 @@
 /* =========================================================
    구독 (상품 목록 / 결제 / 내역)
 
-   실제 결제 연동은 없다. 결제 버튼을 누르면 서버가 결제 내역과
-   구독을 함께 만들고, 등급은 기간이 남은 구독으로 계산된다.
+   결제는 카카오페이(PortOne). 결제가 끝나면 서버가 결제 금액을 확인하고
+   결제 내역과 구독을 함께 만들며, 등급은 기간이 남은 구독으로 계산된다.
    ========================================================= */
 
 // TIER_NAMES는 common.js에 있다 (네비게이션의 등급 표시와 값을 맞춘다)
@@ -28,6 +28,8 @@ document.addEventListener("DOMContentLoaded", function () {
     loadMySubscription();
     loadProducts();
     loadHistory();
+
+    resumeRedirectedPayment();
 });
 
 
@@ -142,7 +144,7 @@ function createProductCard(product) {
     card.appendChild(description);
     card.appendChild(price);
 
-    // "남은 20일을 플레티넘으로 바꿉니다" 같은 안내
+    // "남은 20일을 플래티넘으로 바꿉니다" 같은 안내
     if (product.buyable && product.note) {
 
         const note = document.createElement("div");
@@ -161,7 +163,12 @@ function createProductCard(product) {
 
 
 /* =========================================================
-   결제 (금액과 기간은 서버가 상품에서 읽는다)
+   결제 (카카오페이, PortOne V2)
+
+   1. PortOne 결제창으로 결제 (금액은 서버가 상품마다 계산해 준 payAmount)
+   2. POST /api/subscriptions { productId, paymentId }
+      → 서버가 PortOne에 결제 금액을 직접 확인한 뒤 결제 내역 + 구독 생성
+   0원 업그레이드는 결제창 없이 바로 2번만 한다.
    ========================================================= */
 
 function pay(product, button) {
@@ -171,21 +178,92 @@ function pay(product, button) {
         return;
     }
 
+    if (product.payAmount === 0) {
+        button.disabled = true;
+        completePayment(product.productId, null, button);
+        return;
+    }
+
+    if (typeof PortOne === "undefined" || !PORTONE_STORE_ID || !PORTONE_CHANNEL_KEY) {
+        alert("결제 설정이 되어 있지 않습니다. 관리자에게 문의해 주세요.");
+        return;
+    }
+
     button.disabled = true;
 
-    sendJson("POST", "/api/subscriptions", { productId: product.productId })
+    // 서버가 이 번호로 PortOne에 결제를 조회한다 (회원/상품이 맞는지도 이 번호로 확인)
+    const paymentId = "mingle-" + userId + "-" + product.productId + "-" + Date.now();
+
+    PortOne.requestPayment({
+        storeId: PORTONE_STORE_ID,
+        channelKey: PORTONE_CHANNEL_KEY,
+        paymentId: paymentId,
+        orderName: product.name,
+        totalAmount: product.payAmount,
+        currency: "CURRENCY_KRW",
+        payMethod: "EASY_PAY",
+        // 모바일은 결제창이 페이지를 옮겨 가므로 끝나면 이 화면으로 돌아와 이어서 처리한다
+        redirectUrl: location.origin + contextPath + "/subscription?productId=" + product.productId
+    })
+    .then(function (response) {
+
+        // 취소하거나 실패하면 code가 온다
+        if (!response || response.code) {
+            button.disabled = false;
+            alert((response && response.message) || "결제가 취소되었습니다.");
+            return;
+        }
+
+        completePayment(product.productId, response.paymentId, button);
+    })
+    .catch(function (error) {
+
+        console.error("결제창 오류:", error);
+
+        button.disabled = false;
+        alert("결제창을 열지 못했습니다.");
+    });
+}
+
+
+/* 결제가 끝난 뒤 서버에 구독 생성을 요청한다 (button은 모바일에서 돌아왔을 때 없다) */
+function completePayment(productId, paymentId, button) {
+
+    sendJson("POST", "/api/subscriptions", { productId: productId, paymentId: paymentId })
     .then(function () {
 
         alert("결제가 완료되었습니다.");
-        location.reload();
+        location.replace(contextPath + "/subscription");
     })
     .catch(function (error) {
 
         console.error("결제 오류:", error);
 
-        button.disabled = false;
+        if (button) {
+            button.disabled = false;
+        }
         alert(error.message);
     });
+}
+
+
+/* 모바일 결제창에서 돌아왔을 때 (/subscription?productId=..&paymentId=..&code=..) */
+function resumeRedirectedPayment() {
+
+    const params = new URLSearchParams(location.search);
+    const paymentId = params.get("paymentId");
+
+    if (!paymentId) {
+        return;
+    }
+
+    if (params.get("code")) {
+        alert(params.get("message") || "결제가 취소되었습니다.");
+        history.replaceState(null, "", contextPath + "/subscription");
+        return;
+    }
+
+    completePayment(Number(params.get("productId")), paymentId, null);
 }
 
 
@@ -222,7 +300,7 @@ function createHistoryItem(item) {
     row.classList.add("history-item");
 
     const name = document.createElement("div");
-    name.classList.add("history-name");
+    name.classList.add("history-name"); 
     name.textContent = item.productName;
 
     const period = document.createElement("div");

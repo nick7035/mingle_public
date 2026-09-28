@@ -72,7 +72,7 @@
 
 
     <!-- ================================================================
-         결제 / 구독 (가짜 결제라 INSERT 시 바로 PAID / ACTIVE)
+         결제 / 구독 (PortOne 결제를 서버가 확인한 뒤 INSERT 하므로 바로 PAID / ACTIVE)
          ================================================================ -->
 
     <!-- 상품명과 금액은 결제 시점 값을 남긴다 (나중에 상품이 바뀌어도 내역은 그대로) -->
@@ -82,7 +82,7 @@
         </selectKey>
 
         INSERT INTO mingle_payments (
-            id, user_id, product_id, product_name, amount, status, paid_at
+            id, user_id, product_id, product_name, amount, portone_payment_id, status, paid_at
         )
         VALUES (
             #{id},
@@ -90,10 +90,24 @@
             #{productId},
             #{productName},
             #{amount},
+            #{portonePaymentId, jdbcType=VARCHAR},
             'PAID',
             SYSDATE
         )
     </insert>
+
+
+    <select id="selectPaymentByPortonePaymentId" parameterType="string" resultType="com.mingle.vo.PaymentVO">
+        SELECT
+            id,
+            user_id            AS userId,
+            product_id         AS productId,
+            product_name       AS productName,
+            amount,
+            portone_payment_id AS portonePaymentId
+        FROM mingle_payments
+        WHERE portone_payment_id = #{portonePaymentId}
+    </select>
 
 
     <!--
@@ -145,7 +159,7 @@
     <!--
         지금 유효한 구독 (없으면 null → 서비스가 BASIC으로 본다)
         CANCELLED(해지 예약)도 종료일까지는 이용할 수 있으므로 포함한다.
-        기간이 겹치면 높은 등급을 먼저 본다 (골드가 남아 있어도 플레티넘을 샀으면 플레티넘).
+        기간이 겹치면 높은 등급을 먼저 본다 (골드가 남아 있어도 플래티넘을 샀으면 플래티넘).
         같은 등급끼리는 늦게 끝나는 것을 쓴다.
     -->
     <select id="selectCurrentSubscription" parameterType="int"

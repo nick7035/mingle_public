@@ -52,8 +52,10 @@
 	<!-- @Transactional 애노테이션 활성화 -->
 	<tx:annotation-driven transaction-manager="transactionManager"/>
 
-	<!-- 카카오 로그인 키 (service.KakaoApiClient의 ${kakao.*}), 옥토모 문자 인증 키 (service.OctomoApiClient의 ${octomo.*}) -->
-	<context:property-placeholder location="classpath:kakao.properties,classpath:octomo.properties"/>
+	<!-- 카카오 로그인 키 (service.KakaoApiClient의 ${kakao.*}), 옥토모 문자 인증 키 (service.OctomoApiClient의 ${octomo.*}),
+	     PortOne 결제 키 (service.PortOneApiClient의 ${portone.*}, git에 올리지 않으므로 파일이 없어도 서버는 뜬다) -->
+	<context:property-placeholder location="classpath:kakao.properties,classpath:octomo.properties,classpath:portone.properties"
+	                              ignore-resource-not-found="true"/>
 	
 	<mybatis-spring:scan base-package="com.mingle.mapper"/>
 	<context:component-scan base-package="com.mingle.service"/>

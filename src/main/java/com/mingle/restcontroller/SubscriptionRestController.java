@@ -43,7 +43,8 @@ public class SubscriptionRestController {
     }
 
 
-    // 구독 결제 = 구독 만들기 { productId } → 201 새 구독 (실제 결제 연동 없음, 결제 내역 + 구독 생성)
+    // 구독 결제 { productId, paymentId } → 201 새 구독
+    // PortOne 결제창에서 결제가 끝난 뒤 부른다. 서버가 PortOne에 결제 금액을 확인하고 결제 내역 + 구독 생성
     @PostMapping
     public ResponseEntity<SubscriptionResponse> pay(
             @RequestBody PaymentRequest request,

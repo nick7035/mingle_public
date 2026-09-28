@@ -20,4 +20,5 @@ public class PaymentVO {
     private int productId;
     private String productName;
     private int amount;
+    private String portonePaymentId;   // PortOne 결제 번호 (보상 지급 / 0원 결제는 null)
 }

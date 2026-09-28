@@ -93,6 +93,10 @@
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 
+    // PortOne 결제창 설정 (SubscriptionController가 portone.properties에서 넣어 준다)
+    const PORTONE_STORE_ID = '${portoneStoreId}';
+    const PORTONE_CHANNEL_KEY = '${portoneChannelKey}';
+
     // 로그인 회원 (세션의 userId, 없으면 null → common.js가 로그인 화면으로 보냄)
     const userId = Number('${sessionScope.userId}') || null;
 </script>
@@ -101,6 +105,7 @@
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
+<script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/subscription/subscription.js"></script>
 
 </body>

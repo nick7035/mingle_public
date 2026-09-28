@@ -5,6 +5,7 @@ import java.util.Date;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,9 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
     @Autowired
     private SubscriptionMapper subscriptionMapper;
+
+    @Autowired
+    private PortOneApiClient portOneApiClient;
 
     @Override
     @Transactional(readOnly = true)
@@ -86,24 +90,64 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             throw new IllegalArgumentException("판매 중인 상품이 아닙니다.");
         }
 
+        String paymentId = request.getPaymentId();
+
+        if (paymentId != null) {
+
+            // 화면이 만든 결제 번호라 다른 회원 / 다른 상품의 결제를 가져다 쓰지 못하게 막는다
+            if (!paymentId.startsWith("mingle-" + userId + "-" + product.getId() + "-")) {
+                throw new IllegalArgumentException("주문 정보가 올바르지 않습니다.");
+            }
+
+            // 이미 구독을 만든 결제면 다시 만들지 않는다 (새로고침 / 중복 요청)
+            if (subscriptionMapper.selectPaymentByPortonePaymentId(paymentId) != null) {
+                return getMySubscription(userId);
+            }
+        }
+
         SubscriptionResponse current = getMySubscription(userId);
 
         Purchase purchase = plan(current, product.getTier(), product.getPrice(), product.getDurationDays());
 
-        if (!purchase.buyable) {
-            throw new IllegalArgumentException(purchase.note);
+        // 낼 돈이 있으면 PortOne에서 실제로 그 금액이 결제됐는지 확인한다
+        // (0원 업그레이드는 결제창 없이 바로 처리)
+        int paidAmount = (paymentId == null) ? 0 : portOneApiClient.getPaidAmount(paymentId);
+
+        if (!purchase.buyable || paidAmount != purchase.amount) {
+
+            // 돈은 나갔는데 구독을 만들 수 없으면 결제를 되돌린다
+            if (paidAmount > 0) {
+                portOneApiClient.cancel(paymentId, purchase.buyable ? "결제 금액 불일치" : purchase.note);
+            }
+
+            throw new IllegalArgumentException(
+                    purchase.buyable ? "결제 금액이 상품 금액과 맞지 않습니다." : purchase.note);
         }
 
-        // 업그레이드는 남은 기간을 새 등급으로 옮기므로 옛 구독을 여기서 끝낸다
-        if (purchase.endCurrent) {
-            subscriptionMapper.updateSubscriptionEnded(userId);
-        }
+        try {
+            // 업그레이드는 남은 기간을 새 등급으로 옮기므로 옛 구독을 여기서 끝낸다
+            if (purchase.endCurrent) {
+                subscriptionMapper.updateSubscriptionEnded(userId);
+            }
 
-        insertPaymentAndSubscription(userId, product, purchase.amount, purchase.startDate, purchase.endDate);
+            insertPaymentAndSubscription(userId, product, purchase.amount, paymentId, purchase.startDate, purchase.endDate);
+
+        } catch (DuplicateKeyException e) {
+            // 같은 결제로 동시에 두 번 들어와 다른 요청이 먼저 처리했다 (그 결제는 살아 있어야 한다)
+            throw new IllegalStateException("이미 처리된 결제입니다.");
+
+        } catch (RuntimeException e) {
+
+            if (paidAmount > 0) {
+                portOneApiClient.cancel(paymentId, "구독 생성 실패");
+            }
+            throw e;
+        }
 
         log.info("구독 결제 - userId: " + userId
                 + ", product: " + product.getName()
                 + ", amount: " + purchase.amount
+                + ", paymentId: " + paymentId
                 + ", 기간: " + purchase.startDate + " ~ " + purchase.endDate);
 
         return getMySubscription(userId);
@@ -124,7 +168,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         Date startDate = (lastEndDate == null) ? new Date() : lastEndDate;
         Date endDate = plusDays(startDate, product.getDurationDays());
 
-        insertPaymentAndSubscription(userId, product, 0, startDate, endDate);
+        insertPaymentAndSubscription(userId, product, 0, null, startDate, endDate);
 
         log.info("보상 구독 지급 - userId: " + userId
                 + ", product: " + product.getName()
@@ -144,13 +188,15 @@ public class SubscriptionServiceImpl implements SubscriptionService {
      * 결제 내역 + 구독 (항상 같은 트랜잭션 안에서 부른다)
      * 결제만 남고 구독이 없는 상태가 생기지 않는다.
      */
-    private void insertPaymentAndSubscription(int userId, ProductVO product, int amount, Date startDate, Date endDate) {
+    private void insertPaymentAndSubscription(int userId, ProductVO product, int amount, String portonePaymentId,
+            Date startDate, Date endDate) {
 
         PaymentVO payment = new PaymentVO();
         payment.setUserId(userId);
         payment.setProductId(product.getId());
         payment.setProductName(product.getName());
         payment.setAmount(amount);
+        payment.setPortonePaymentId(portonePaymentId);
 
         subscriptionMapper.insertPayment(payment);   // selectKey로 payment.id가 채워진다
 
@@ -186,7 +232,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             return Purchase.no(currentTier.getDisplayName() + " 이용이 끝난 뒤에 구매할 수 있어요.");
         }
 
-        // 3. 업그레이드는 이용 중인 상품과 같은 기간만 (골드 1개월 → 플레티넘 1개월, 골드 3개월 → 플레티넘 3개월)
+        // 3. 업그레이드는 이용 중인 상품과 같은 기간만 (골드 1개월 → 플래티넘 1개월, 골드 3개월 → 플래티넘 3개월)
         if (durationDays != current.getDurationDays()) {
             return Purchase.no(current.getProductName() + " 이용 중에는 같은 기간 상품으로만 올릴 수 있어요.");
         }
