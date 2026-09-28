@@ -31,9 +31,19 @@ let modalHasMoreNotifications = true;
 let modalNotificationsLoadedOnce = false;
 
 
-function openNotificationModal() {
+/* refresh : 새 알림이 왔을 때(토스트 클릭) 목록을 처음부터 다시 불러온다 */
+function openNotificationModal(refresh) {
 
     openModal("notificationModal");
+
+    if (refresh && modalNotificationsLoadedOnce && !modalLoadingNotifications) {
+
+        document.getElementById("modalNotificationList").innerHTML = "";
+
+        modalLastNotificationId = 0;
+        modalHasMoreNotifications = true;
+        modalNotificationsLoadedOnce = false;
+    }
 
     // 한 번 불러온 뒤로는 다시 열 때마다 새로 불러오지 않는다 (읽어서 빠진 목록이 유지됨)
     if (!modalNotificationsLoadedOnce) {
@@ -197,10 +207,6 @@ function getModalNotificationLink(notification) {
         return feedUrl(notification.targetId);
     }
 
-    if (notification.type === "SYSTEM" && notification.targetId) {
-        return contextPath + "/support";
-    }
-
     return null;
 }
 
@@ -233,6 +239,12 @@ function openModalNotification(notification, item) {
             // 공지는 제목 / 내용을 팝업으로 (common.js, 알림 모달 위에 뜬다)
             if (notification.type === "NOTICE") {
                 openNoticePopup(notification.targetId);
+            }
+
+            // 문의 답변 알림(targetId = 문의 id) → 고객센터 모달의 내 문의
+            if (notification.type === "SYSTEM" && notification.targetId) {
+                closeModal("notificationModal");
+                openSupportModal();
             }
         });
 }
@@ -389,6 +401,21 @@ document.addEventListener("DOMContentLoaded", function () {
             event.preventDefault();
             openNotificationModal();
         });
+    }
+
+    // 옛 /notifications, /support 주소나 모달이 없는 화면의 토스트에서 오면
+    // ?openNotifications / ?openSupport 가 붙어 온다 (NotificationController / SupportController / common.js)
+    const params = new URLSearchParams(location.search);
+
+    if (params.has("openNotifications") && document.getElementById("notificationModal")) {
+
+        history.replaceState(null, "", location.pathname);
+        openNotificationModal();
+
+    } else if (params.has("openSupport") && document.getElementById("supportModal")) {
+
+        history.replaceState(null, "", location.pathname);
+        openSupportModal();
     }
 
     document.querySelectorAll("[data-close-modal]").forEach(function (button) {

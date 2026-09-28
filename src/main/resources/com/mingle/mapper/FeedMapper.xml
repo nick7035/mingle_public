@@ -197,6 +197,88 @@
 
 
     <!-- ================================================================
+         모임글 (mingle_feed_meetups / mingle_feed_meetup_members)
+         글이 지워지면 FK의 ON DELETE CASCADE로 함께 지워진다.
+         ================================================================ -->
+
+    <insert id="insertMeetup">
+        INSERT INTO mingle_feed_meetups (feed_id, male_capacity, female_capacity)
+        VALUES (#{feedId}, #{maleCapacity}, #{femaleCapacity})
+    </insert>
+
+
+    <!-- 이 모임으로 연 단체 채팅방 (없으면 null, mt = mingle_feed_meetups) -->
+    <sql id="meetupChatRoomId">
+        (
+            SELECT gc.id
+            FROM mingle_group_chats gc
+            WHERE gc.feed_id = mt.feed_id
+        ) AS chatRoomId
+    </sql>
+
+
+    <!-- 참가 / 취소는 이 행을 잠근 채로 인원을 센다 (두 명이 동시에 마지막 자리를 누르면 한 명만 들어간다) -->
+    <select id="selectMeetupForUpdate" parameterType="int" resultType="com.mingle.dto.MeetupResponse">
+        SELECT
+            feed_id         AS feedId,
+            male_capacity   AS maleCapacity,
+            female_capacity AS femaleCapacity,
+            <include refid="meetupChatRoomId"/>
+        FROM mingle_feed_meetups mt
+        WHERE feed_id = #{feedId}
+        FOR UPDATE
+    </select>
+
+
+    <select id="selectMeetups" resultType="com.mingle.dto.MeetupResponse">
+        SELECT
+            feed_id         AS feedId,
+            male_capacity   AS maleCapacity,
+            female_capacity AS femaleCapacity,
+            <include refid="meetupChatRoomId"/>
+        FROM mingle_feed_meetups mt
+        WHERE feed_id IN
+        <foreach collection="feedIds" item="feedId" open="(" separator="," close=")">
+            #{feedId}
+        </foreach>
+    </select>
+
+
+    <select id="selectMeetupMembers" resultType="com.mingle.dto.MeetupMemberResponse">
+        SELECT
+            m.feed_id     AS feedId,
+            m.user_id     AS userId,
+            p.nickname,
+            m.gender,
+            photo.photo_url AS photoUrl
+        FROM mingle_feed_meetup_members m
+        JOIN mingle_user_profiles p
+          ON p.user_id = m.user_id
+        LEFT JOIN mingle_profile_photos photo
+          ON photo.user_id    = m.user_id
+         AND photo.is_primary = 1
+        WHERE m.feed_id IN
+        <foreach collection="feedIds" item="feedId" open="(" separator="," close=")">
+            #{feedId}
+        </foreach>
+        ORDER BY m.joined_at, m.user_id
+    </select>
+
+
+    <insert id="insertMeetupMember">
+        INSERT INTO mingle_feed_meetup_members (feed_id, user_id, gender)
+        VALUES (#{feedId}, #{userId}, #{gender})
+    </insert>
+
+
+    <delete id="deleteMeetupMember">
+        DELETE FROM mingle_feed_meetup_members
+        WHERE feed_id = #{feedId}
+          AND user_id = #{userId}
+    </delete>
+
+
+    <!-- ================================================================
          댓글
          ================================================================ -->
 

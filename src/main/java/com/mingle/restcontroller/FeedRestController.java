@@ -114,6 +114,27 @@ public class FeedRestController {
     }
 
 
+    /* ================= 모임글 ================= */
+
+    // 모임 참가 → 바뀐 피드 (내 성별 자리가 다 찼으면 400)
+    @PutMapping("/{feedId}/join")
+    public ResponseEntity<FeedResponse> joinMeetup(
+            @PathVariable int feedId,
+            @LoginUserId int userId) {
+
+        return ResponseEntity.ok(feedService.joinMeetup(userId, feedId));
+    }
+
+    // 모임 참가 취소 → 바뀐 피드 (글쓴이는 취소할 수 없다)
+    @DeleteMapping("/{feedId}/join")
+    public ResponseEntity<FeedResponse> leaveMeetup(
+            @PathVariable int feedId,
+            @LoginUserId int userId) {
+
+        return ResponseEntity.ok(feedService.leaveMeetup(userId, feedId));
+    }
+
+
     /* ================= 댓글 ================= */
 
     @GetMapping("/{feedId}/comments")

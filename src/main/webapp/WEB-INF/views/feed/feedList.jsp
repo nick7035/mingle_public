@@ -70,6 +70,7 @@
                 <button type="button" class="feed-tab" data-category="NORMAL" data-mine="false">일상</button>
                 <button type="button" class="feed-tab" data-category="PLACE" data-mine="false">데이트 장소</button>
                 <button type="button" class="feed-tab" data-category="REVIEW" data-mine="false">만남 후기</button>
+                <button type="button" class="feed-tab" data-category="MEETUP" data-mine="false">모임</button>
             </div>
 
 
@@ -117,7 +118,29 @@
                     <option value="NORMAL">일상</option>
                     <option value="PLACE">장소</option>
                     <option value="REVIEW">후기</option>
+                    <option value="MEETUP">모임</option>
                 </select>
+
+                <!-- 모임을 고르면 보인다 (새 글일 때만, 모집 인원은 나중에 고칠 수 없다) -->
+                <div class="meetup-capacity" id="meetupCapacity" hidden>
+                    <div class="meetup-capacity-title">모집 인원</div>
+
+                    <div class="meetup-stepper" data-gender="MALE">
+                        <span class="meetup-gender male">남</span>
+                        <button type="button" class="meetup-step" data-step="-1" aria-label="남 인원 줄이기">−</button>
+                        <span class="meetup-step-value" id="meetupMaleCapacity">2</span>
+                        <button type="button" class="meetup-step" data-step="1" aria-label="남 인원 늘리기">+</button>
+                    </div>
+
+                    <div class="meetup-stepper" data-gender="FEMALE">
+                        <span class="meetup-gender female">여</span>
+                        <button type="button" class="meetup-step" data-step="-1" aria-label="여 인원 줄이기">−</button>
+                        <span class="meetup-step-value" id="meetupFemaleCapacity">2</span>
+                        <button type="button" class="meetup-step" data-step="1" aria-label="여 인원 늘리기">+</button>
+                    </div>
+
+                    <div class="meetup-capacity-hint">글쓴이도 자기 성별 자리 1개에 포함돼요. (예: 남 2 = 나 + 남 1명)</div>
+                </div>
 
                 <textarea id="feedContent"
                           rows="4"

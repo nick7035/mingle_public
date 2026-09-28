@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.GroupChatMapper">
+
+    <!-- ================================================================
+         방 / 멤버
+         ================================================================ -->
+
+    <insert id="insertRoom">
+        <selectKey keyProperty="room.id" resultType="int" order="BEFORE">
+            SELECT seq_mingle_group_chats.NEXTVAL FROM dual
+        </selectKey>
+
+        INSERT INTO mingle_group_chats (id, feed_id, title, created_by)
+        VALUES (#{room.id}, #{room.feedId}, #{room.title}, #{createdBy})
+    </insert>
+
+
+    <insert id="insertMembersFromMeetup">
+        INSERT INTO mingle_group_chat_members (room_id, user_id)
+        SELECT #{roomId}, user_id
+        FROM mingle_feed_meetup_members
+        WHERE feed_id = #{feedId}
+    </insert>
+
+
+    <!--
+        방 + 멤버 수 + 마지막 메시지 (목록 / 한 건 공통)
+        마지막 메시지는 스칼라 서브쿼리로 가져온다
+        (Oracle 11g는 서브쿼리에 OUTER JOIN을 걸 수 없다: ORA-01799)
+    -->
+    <sql id="roomSelectFrom">
+        SELECT
+            r.id,
+            r.feed_id  AS feedId,
+            r.title,
+            r.created_at AS createdAt,
+            (
+                SELECT COUNT(*)
+                FROM mingle_group_chat_members m
+                WHERE m.room_id = r.id
+            ) AS memberCount,
+            (
+                SELECT MAX(x.content) KEEP (DENSE_RANK LAST ORDER BY x.id)
+                FROM mingle_group_chat_messages x
+                WHERE x.room_id = r.id
+            ) AS lastMessage,
+            (
+                SELECT MAX(x.created_at)
+                FROM mingle_group_chat_messages x
+                WHERE x.room_id = r.id
+            ) AS lastMessageAt
+        FROM mingle_group_chats r
+    </sql>
+
+
+    <select id="selectRoom" parameterType="int" resultType="com.mingle.dto.GroupChatRoomResponse">
+        <include refid="roomSelectFrom"/>
+        WHERE r.id = #{roomId}
+    </select>
+
+
+    <select id="selectMyRooms" parameterType="int" resultType="com.mingle.dto.GroupChatRoomResponse">
+        SELECT *
+        FROM (
+            <include refid="roomSelectFrom"/>
+            WHERE EXISTS (
+                SELECT 1
+                FROM mingle_group_chat_members me
+                WHERE me.room_id = r.id
+                  AND me.user_id = #{userId}
+            )
+        )
+        ORDER BY NVL(lastMessageAt, createdAt) DESC, id DESC
+    </select>
+
+
+    <select id="selectMembers" parameterType="int" resultType="com.mingle.dto.GroupChatMemberResponse">
+        SELECT
+            m.user_id       AS userId,
+            p.nickname,
+            photo.photo_url AS photoUrl
+        FROM mingle_group_chat_members m
+        JOIN mingle_user_profiles p
+          ON p.user_id = m.user_id
+        LEFT JOIN mingle_profile_photos photo
+          ON photo.user_id    = m.user_id
+         AND photo.is_primary = 1
+        WHERE m.room_id = #{roomId}
+        ORDER BY m.joined_at, m.user_id
+    </select>
+
+
+    <select id="selectMemberIds" parameterType="int" resultType="int">
+        SELECT user_id
+        FROM mingle_group_chat_members
+        WHERE room_id = #{roomId}
+    </select>
+
+
+    <select id="existsMember" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+        FROM mingle_group_chat_members
+        WHERE room_id = #{roomId}
+          AND user_id = #{userId}
+    </select>
+
+
+    <delete id="deleteMember">
+        DELETE FROM mingle_group_chat_members
+        WHERE room_id = #{roomId}
+          AND user_id = #{userId}
+    </delete>
+
+
+    <!-- ================================================================
+         메시지
+         ================================================================ -->
+
+    <insert id="insertMessage" parameterType="com.mingle.dto.GroupChatMessageResponse">
+        <selectKey keyProperty="id" resultType="int" order="BEFORE">
+            SELECT seq_mingle_group_chat_messages.NEXTVAL FROM dual
+        </selectKey>
+
+        INSERT INTO mingle_group_chat_messages (id, room_id, sender_id, content)
+        VALUES (#{id}, #{roomId}, #{senderId}, #{content})
+    </insert>
+
+
+    <sql id="messageSelectFrom">
+        SELECT
+            msg.id,
+            msg.room_id     AS roomId,
+            msg.sender_id   AS senderId,
+            p.nickname,
+            photo.photo_url AS photoUrl,
+            msg.content,
+            msg.created_at  AS createdAt
+        FROM mingle_group_chat_messages msg
+        JOIN mingle_user_profiles p
+          ON p.user_id = msg.sender_id
+        LEFT JOIN mingle_profile_photos photo
+          ON photo.user_id    = msg.sender_id
+         AND photo.is_primary = 1
+    </sql>
+
+
+    <select id="selectMessage" parameterType="int" resultType="com.mingle.dto.GroupChatMessageResponse">
+        <include refid="messageSelectFrom"/>
+        WHERE msg.id = #{messageId}
+    </select>
+
+
+    <select id="selectRecentMessages" resultType="com.mingle.dto.GroupChatMessageResponse">
+        SELECT *
+        FROM (
+            <include refid="messageSelectFrom"/>
+            WHERE msg.room_id = #{roomId}
+            ORDER BY msg.id DESC
+        )
+        WHERE ROWNUM &lt;= #{limit}
+        ORDER BY id
+    </select>
+
+</mapper>

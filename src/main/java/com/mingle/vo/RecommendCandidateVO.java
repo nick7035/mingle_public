@@ -22,5 +22,5 @@ public class RecommendCandidateVO {
     private Date createdAt;          // 가입일
     private int commonInterests;     // 나와 겹치는 관심사 수
     private boolean boosted;         // 지금 부스트 중
-    private boolean platinum;        // 지금 플레티넘 (우선 좋아요)
+    private boolean platinum;        // 지금 플래티넘 (우선 좋아요)
 }

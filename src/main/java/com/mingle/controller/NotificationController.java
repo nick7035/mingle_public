@@ -5,8 +5,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * 알림함 화면
- * 목록 / 읽음 처리는 화면에서 /api/notifications로 처리한다.
+ * 옛 알림함 주소
+ * 알림은 이제 사이드바의 알림 모달(include/appModals.jsp)에서 본다.
+ * 옛 주소로 들어오면(북마크 / 모달이 없는 화면의 링크) 디스커버리로 보내 알림 모달을 연다.
  */
 @Controller
 @RequestMapping("/notifications")
@@ -15,6 +16,6 @@ public class NotificationController {
     @GetMapping
     public String notificationListPage() {
 
-        return "notification/notificationList";
+        return "redirect:/users/list?openNotifications";
     }
 }

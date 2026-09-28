@@ -18,7 +18,7 @@ import lombok.extern.log4j.Log4j;
  *
  * 순서 : 1. 나에게 슈퍼 좋아요를 보낸 회원
  *        2. 부스트 중인 회원
- *        3. 플레티넘 회원
+ *        3. 플래티넘 회원
  *        4. 나머지는 점수 순 (높을수록 앞, 같으면 회원 id 순)
  *
  * 점수 : 최근 접속     1일 이내 40 / 7일 이내 25 / 30일 이내 10
@@ -226,7 +226,7 @@ public class RecommendScorer {
                 return "[부스트]";
             }
             if (candidate.isPlatinum()) {
-                return "[플레티넘]";
+                return "[플래티넘]";
             }
             return "[일반]";
         }

@@ -87,6 +87,10 @@ function connectWebSocket() {
                 if (typeof onChatRoomConnect === "function") {
                     onChatRoomConnect();
                 }
+
+                if (typeof onGroupChatConnect === "function") {
+                    onGroupChatConnect();
+                }
             },
 
 
@@ -303,7 +307,7 @@ function showNotification(notification) {
 
 
     /* -------------------------------------------------
-       알림 클릭 → SYSTEM은 알림함, NOTICE는 공지 팝업, 나머지는 해당 채팅방 (없으면 채팅 목록)
+       알림 클릭 → SYSTEM은 알림 모달, NOTICE는 공지 팝업, 나머지는 해당 채팅방 (없으면 채팅 목록)
        오류 알림은 이동하지 않는다
        ------------------------------------------------- */
 
@@ -311,8 +315,17 @@ function showNotification(notification) {
 
         element.addEventListener("click", function () {
 
+            // 신고 처리 결과 등 → 알림 모달 (user/discoverModals.js)
+            // 모달이 없는 화면(프로필 / 채팅방 등)이면 디스커버리로 가서 모달을 연다
             if (notification.type === "SYSTEM") {
-                location.href = contextPath + "/notifications";
+
+                removeNotification(element);
+
+                if (typeof openNotificationModal === "function" && document.getElementById("notificationModal")) {
+                    openNotificationModal(true);
+                } else {
+                    location.href = contextPath + "/users/list?openNotifications";
+                }
                 return;
             }
 

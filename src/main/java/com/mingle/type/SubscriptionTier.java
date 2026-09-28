@@ -26,7 +26,7 @@ public enum SubscriptionTier {
     //        level 이름         좋아요 슈퍼 되돌리기 부스트 받은좋아요 우선  메모  보낸좋아요   (-1 = UNLIMITED)
     BASIC   (0, "무료 회원", 20,  1, false, 0, false, false, false, false),
     GOLD    (1, "골드",      -1,  5, true,  1, true,  false, false, false),
-    PLATINUM(2, "플레티넘",  -1,  5, true,  1, true,  true,  true,  true);
+    PLATINUM(2, "플래티넘",  -1,  5, true,  1, true,  true,  true,  true);
 
     /** 개수 제한이 없다는 뜻 */
     public static final int UNLIMITED = -1;

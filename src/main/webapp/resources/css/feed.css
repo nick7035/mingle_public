@@ -446,6 +446,218 @@
 
 
 /* =========================================================
+   모임글 (글쓰기 모집 인원 / 카드의 남녀 자리 + 참가 버튼)
+   ========================================================= */
+
+.meetup-capacity {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+
+    padding: 12px;
+
+    border: 1px dashed var(--gold);
+    border-radius: 12px;
+
+    background: rgba(212, 175, 55, 0.08);
+}
+
+.meetup-capacity[hidden] {
+    display: none;
+}
+
+.meetup-capacity-title {
+    grid-column: 1 / -1;
+
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.meetup-capacity-hint {
+    grid-column: 1 / -1;
+
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.meetup-stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 6px 8px 6px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    background: var(--bg);
+}
+
+.meetup-stepper .meetup-gender {
+    margin-right: auto;
+}
+
+.meetup-step {
+    width: 26px;
+    height: 26px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: var(--surface-alt);
+    color: var(--text-muted);
+
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.meetup-step:hover {
+    color: var(--text);
+}
+
+.meetup-step-value {
+    min-width: 14px;
+
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 남 / 여 글자색 (글쓰기 스테퍼와 카드에 함께 쓴다) */
+.meetup-gender {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.meetup-gender.male {
+    color: #60a5fa;
+}
+
+.meetup-gender.female {
+    color: #f472b6;
+}
+
+.meetup-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-top: 14px;
+    padding: 14px;
+
+    border-radius: 14px;
+
+    background: var(--surface-alt);
+}
+
+.meetup-status {
+    align-self: flex-start;
+
+    padding: 3px 10px;
+
+    border-radius: 999px;
+
+    background: rgba(212, 175, 55, 0.14);
+    color: var(--gold);
+
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.meetup-status.full {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34d399;
+}
+
+.meetup-row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.meetup-seats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.meetup-seat {
+    display: block;
+    box-sizing: border-box;
+
+    width: 30px;
+    height: 30px;
+
+    border: 1.5px dashed var(--border);
+    border-radius: 50%;
+
+    object-fit: cover;
+}
+
+img.meetup-seat {
+    border: none;
+}
+
+.meetup-seat.me {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.meetup-count {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.meetup-count.done {
+    color: #34d399;
+    font-weight: 700;
+}
+
+.meetup-join-btn {
+    padding: 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    background: var(--surface);
+    color: var(--text-muted);
+
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.meetup-join-btn.join {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--bg);
+}
+
+.meetup-join-btn.join:hover {
+    background: var(--gold-hover);
+}
+
+.meetup-join-btn.leave {
+    border-color: rgba(251, 113, 133, 0.4);
+    background: transparent;
+    color: var(--danger);
+}
+
+.meetup-join-btn:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+
+/* =========================================================
    댓글
    ========================================================= */
 

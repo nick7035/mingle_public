@@ -4,7 +4,7 @@
 
 <mapper namespace="com.mingle.mapper.SwipeMapper">
 
-    <!-- 스와이프 저장 (LIKE / PASS / SUPER_LIKE, message는 플레티넘 슈퍼 좋아요에만) -->
+    <!-- 스와이프 저장 (LIKE / PASS / SUPER_LIKE, message는 플래티넘 슈퍼 좋아요에만) -->
     <insert id="insertSwipe" parameterType="com.mingle.vo.SwipeVO">
         INSERT INTO mingle_swipes (id, swiper_id, target_id, action, message, created_at)
         VALUES (

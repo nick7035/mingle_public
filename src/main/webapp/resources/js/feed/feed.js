@@ -8,8 +8,15 @@
 const CATEGORY_NAMES = {
     NORMAL: "일상",
     PLACE: "장소",
-    REVIEW: "후기"
+    REVIEW: "후기",
+    MEETUP: "모임"
 };
+
+// 모임 모집 인원 (서버 FeedService.MAX_MEETUP_CAPACITY와 같은 값)
+const MAX_MEETUP_CAPACITY = 5;
+
+// 내 성별 (MALE / FEMALE, 모임 카드에서 내 자리가 남았는지 보여 줄 때)
+let myGender = null;
 
 // 수정 중인 글 (null이면 새 글쓰기)
 let editingFeedId = null;
@@ -30,9 +37,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // 관리자인지 먼저 알아야 카드에 삭제 버튼을 붙일 수 있다
-    loadMe()
-        .then(function (me) {
-            isAdmin = me.admin;
+    // (내 성별은 모임 카드의 참가 버튼에 쓴다)
+    Promise.all([loadMe(), fetchJson("/api/users/me")])
+        .then(function (results) {
+            isAdmin = results[0].admin;
+            myGender = results[1].gender;
         })
         .catch(function (error) {
             console.error("내 정보 오류:", error);
@@ -96,7 +105,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById("feedCancelBtn")
         .addEventListener("click", closeFeedModal);
+
+    // 카테고리를 모임으로 고르면 모집 인원 칸을 보여 준다
+    document.getElementById("feedCategory")
+        .addEventListener("change", updateMeetupCapacityVisible);
+
+    document.querySelectorAll(".meetup-step").forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const value = button.parentElement.querySelector(".meetup-step-value");
+            const next = Number(value.textContent) + Number(button.dataset.step);
+
+            value.textContent = Math.max(0, Math.min(MAX_MEETUP_CAPACITY, next));
+        });
+    });
 });
+
+
+/* 모집 인원 칸은 새 모임글을 쓸 때만 (수정할 때는 인원을 바꿀 수 없다) */
+function updateMeetupCapacityVisible() {
+
+    document.getElementById("meetupCapacity").hidden =
+        editingFeedId !== null || document.getElementById("feedCategory").value !== "MEETUP";
+}
 
 
 /* =========================================================
@@ -235,7 +267,9 @@ function createFeed() {
         title: title.value,
         category: category.value,
         content: content.value,
-        tempFileName: getTempFileName()
+        tempFileName: getTempFileName(),
+        maleCapacity: Number(document.getElementById("meetupMaleCapacity").textContent),
+        femaleCapacity: Number(document.getElementById("meetupFemaleCapacity").textContent)
     })
     .then(function (feed) {
 
@@ -291,6 +325,10 @@ function startEditFeed(feed) {
 
     // 사진이 있는 글에서만 "사진 빼기"를 고를 수 있다
     document.getElementById("removeImageRow").hidden = !feed.imageUrl;
+
+    // 모집 인원은 고칠 수 없어서 모임글 ↔ 다른 카테고리로는 못 바꾼다 (서버도 막는다)
+    setCategoryLocked(feed.category === "MEETUP");
+    updateMeetupCapacityVisible();
 
     document.getElementById("feedModalTitle").textContent = "✏️ 피드 수정";
     document.getElementById("feedSubmitBtn").textContent = "수정 저장";
@@ -349,8 +387,26 @@ function resetFeedForm() {
     document.getElementById("removeImage").checked = false;
     document.getElementById("removeImageRow").hidden = true;
 
+    document.getElementById("meetupMaleCapacity").textContent = "2";
+    document.getElementById("meetupFemaleCapacity").textContent = "2";
+
+    const category = document.getElementById("feedCategory");
+    category.disabled = false;
+    category.querySelector('option[value="MEETUP"]').disabled = false;
+    updateMeetupCapacityVisible();
+
     document.getElementById("feedModalTitle").textContent = "🔥 피드 작성";
     document.getElementById("feedSubmitBtn").textContent = "게시하기";
+}
+
+
+/* 수정할 때: 모임글이면 카테고리를 잠그고, 아니면 "모임"만 고를 수 없게 한다 */
+function setCategoryLocked(meetup) {
+
+    const category = document.getElementById("feedCategory");
+
+    category.disabled = meetup;
+    category.querySelector('option[value="MEETUP"]').disabled = !meetup;
 }
 
 
@@ -442,6 +498,11 @@ function createFeedCard(feed) {
         card.appendChild(image);
     }
 
+    // 모임글이면 남 / 여 자리와 참가 버튼
+    if (feed.meetup) {
+        card.appendChild(createMeetupBox(feed, card));
+    }
+
 
     /* 아랫줄: 좋아요 / 댓글 / 시각 */
 
@@ -478,6 +539,233 @@ function createFeedCard(feed) {
     card.appendChild(bottom);
 
     return card;
+}
+
+
+/* =========================================================
+   모임 (남 / 여 자리 + 참가 버튼)
+   PUT / DELETE /api/feeds/{feedId}/join → 바뀐 피드로 카드를 다시 그린다
+   ========================================================= */
+
+function createMeetupBox(feed, card) {
+
+    const meetup = feed.meetup;
+    const total = meetup.maleCapacity + meetup.femaleCapacity;
+    const joinedCount = meetup.maleCount + meetup.femaleCount;
+
+    const box = document.createElement("div");
+    box.classList.add("meetup-box");
+
+    const status = document.createElement("div");
+    status.classList.add("meetup-status");
+    status.classList.toggle("full", meetup.full);
+    status.textContent = (meetup.full ? "모집 완료 " : "모집 중 ") + joinedCount + "/" + total;
+
+    box.appendChild(status);
+
+    // 모집하지 않는 성별(정원 0)은 줄을 그리지 않는다
+    if (meetup.maleCapacity > 0) {
+        box.appendChild(createMeetupRow("MALE", "남", meetup.maleCapacity, meetup));
+    }
+    if (meetup.femaleCapacity > 0) {
+        box.appendChild(createMeetupRow("FEMALE", "여", meetup.femaleCapacity, meetup));
+    }
+
+    box.appendChild(createMeetupButton(feed, card));
+
+    return box;
+}
+
+
+function createMeetupRow(gender, label, capacity, meetup) {
+
+    const members = meetup.members.filter(function (member) {
+        return member.gender === gender;
+    });
+
+    const row = document.createElement("div");
+    row.classList.add("meetup-row");
+
+    const name = document.createElement("span");
+    name.classList.add("meetup-gender", gender.toLowerCase());
+    name.textContent = label;
+
+    // 참가한 자리는 프로필 사진, 빈자리는 점선 동그라미
+    const seats = document.createElement("div");
+    seats.classList.add("meetup-seats");
+
+    for (let i = 0; i < capacity; i++) {
+
+        const member = members[i];
+        const seat = document.createElement(member ? "img" : "span");
+        seat.classList.add("meetup-seat");
+
+        if (member) {
+            seat.src = avatarUrl(member.photoUrl, member.nickname);
+            seat.alt = member.nickname;
+            seat.title = member.nickname;
+            seat.classList.toggle("me", Number(member.userId) === Number(userId));
+        }
+
+        seats.appendChild(seat);
+    }
+
+    const count = document.createElement("span");
+    count.classList.add("meetup-count");
+    count.classList.toggle("done", members.length >= capacity);
+    count.textContent = members.length + "/" + capacity;
+
+    row.appendChild(name);
+    row.appendChild(seats);
+    row.appendChild(count);
+
+    return row;
+}
+
+
+/*
+   채팅방이 열렸으면 : 참가자는 채팅방 입장, 나머지는 모집 마감
+   글쓴이            : 정원이 다 차면 단체 채팅방 만들기
+   참가한 회원       : 참가 취소
+   내 자리가 없으면   : 정원 마감 (잠금)
+   그 밖             : 참가하기
+*/
+function createMeetupButton(feed, card) {
+
+    const meetup = feed.meetup;
+    const writer = Number(feed.userId) === Number(userId);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.classList.add("meetup-join-btn");
+
+    if (meetup.chatRoomId) {
+
+        if (meetup.joined) {
+
+            button.textContent = "💬 채팅방 입장";
+            button.classList.add("join");
+
+            button.addEventListener("click", function () {
+                location.href = contextPath + "/group-chats/" + meetup.chatRoomId;
+            });
+
+        } else {
+
+            button.textContent = "모집 마감";
+            button.disabled = true;
+        }
+
+        return button;
+    }
+
+    if (writer) {
+
+        if (!meetup.full) {
+
+            button.textContent = "정원이 다 차면 단체 채팅방을 열 수 있어요";
+            button.disabled = true;
+
+            return button;
+        }
+
+        button.textContent = "💬 단체 채팅방 만들기";
+        button.classList.add("join");
+
+        button.addEventListener("click", function () {
+            openMeetupChat(feed.id, button);
+        });
+
+        return button;
+    }
+
+    if (meetup.joined) {
+
+        button.textContent = "참가 취소";
+        button.classList.add("leave");
+
+        button.addEventListener("click", function () {
+
+            if (confirm("모임 참가를 취소할까요?")) {
+                changeMeetupJoin(feed.id, "DELETE", card, button);
+            }
+        });
+
+        return button;
+    }
+
+    const male = myGender === "MALE";
+    const capacity = male ? meetup.maleCapacity : meetup.femaleCapacity;
+    const count = male ? meetup.maleCount : meetup.femaleCount;
+
+    // 내 성별을 모르면(조회 실패) 서버가 판단하도록 눌 수 있게 둔다
+    if (myGender && count >= capacity) {
+
+        button.textContent = capacity === 0 ? (male ? "남성" : "여성") + " 모집 없음" : "정원 마감";
+        button.disabled = true;
+
+        return button;
+    }
+
+    button.textContent = "참가하기";
+    button.classList.add("join");
+
+    button.addEventListener("click", function () {
+        changeMeetupJoin(feed.id, "PUT", card, button);
+    });
+
+    return button;
+}
+
+
+/* 글쓴이: POST /api/group-chats { feedId } → 만든 방으로 이동 (이후 참가 / 취소는 막힌다) */
+function openMeetupChat(feedId, button) {
+
+    if (!confirm("단체 채팅방을 열까요? 연 뒤에는 참가 / 참가 취소를 할 수 없어요.")) {
+        return;
+    }
+
+    button.disabled = true;
+
+    sendJson("POST", "/api/group-chats", { feedId: feedId })
+        .then(function (room) {
+
+            location.href = contextPath + "/group-chats/" + room.id;
+        })
+        .catch(function (error) {
+
+            console.error("단체 채팅방 개설 오류:", error);
+
+            button.disabled = false;
+            alert(error.message);
+        });
+}
+
+
+function changeMeetupJoin(feedId, method, card, button) {
+
+    button.disabled = true;
+
+    sendJson(method, "/api/feeds/" + feedId + "/join")
+        .then(function (feed) {
+
+            // 댓글 창이 열려 있으면 다시 그린 카드에도 열어 둔다
+            const commentsOpened = !!card.querySelector(".comment-box");
+            const newCard = createFeedCard(feed);
+
+            card.replaceWith(newCard);
+
+            if (commentsOpened) {
+                toggleComments(feed.id, newCard);
+            }
+        })
+        .catch(function (error) {
+
+            console.error("모임 참가 오류:", error);
+
+            button.disabled = false;
+            alert(error.message);
+        });
 }
 
 

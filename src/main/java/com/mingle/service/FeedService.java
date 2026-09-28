@@ -21,7 +21,13 @@ public interface FeedService {
     int FEED_PAGE_SIZE = 10;
 
     /** mingle_feeds의 CHECK 제약과 같아야 함 */
-    List<String> CATEGORIES = Arrays.asList("NORMAL", "PLACE", "REVIEW");
+    List<String> CATEGORIES = Arrays.asList("NORMAL", "PLACE", "REVIEW", "MEETUP");
+
+    /** 모임글 (남 / 여 모집 인원, 참가하기) */
+    String MEETUP = "MEETUP";
+
+    /** 모임 성별당 최대 인원 (mingle_feed_meetups의 CHECK 제약과 같아야 함) */
+    int MAX_MEETUP_CAPACITY = 5;
 
     int MAX_TITLE_LENGTH = 100;
     int MAX_CONTENT_LENGTH = 1000;
@@ -50,6 +56,15 @@ public interface FeedService {
 
     /** 좋아요 취소 (안 눌렀으면 그대로, 취소한 뒤의 피드를 돌려준다) */
     FeedResponse unlike(int userId, int feedId);
+
+    /**
+     * 모임 참가 (이미 참가했으면 그대로, 참가한 뒤의 피드를 돌려준다)
+     * 모임글이 아니거나 내 성별 자리가 다 찼으면 IllegalArgumentException
+     */
+    FeedResponse joinMeetup(int userId, int feedId);
+
+    /** 모임 참가 취소 (글쓴이는 취소할 수 없다, 취소한 뒤의 피드를 돌려준다) */
+    FeedResponse leaveMeetup(int userId, int feedId);
 
     /** 댓글 목록 (오래된 순) */
     List<CommentResponse> getComments(int feedId);
