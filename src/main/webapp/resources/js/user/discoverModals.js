@@ -18,6 +18,7 @@ function closeModal(modalId) {
 
 const MODAL_NOTIFICATION_ICONS = {
     SYSTEM: "🎁",
+    NOTICE: "📢",
     LIKE: "♥",
     FEED: "📝",
     FEED_LIKE: "❤",
@@ -101,6 +102,18 @@ function createModalNotificationItem(notification) {
     const content = document.createElement("div");
     content.classList.add("modal-notification-content");
     content.textContent = notification.content;
+
+    // 공지는 제목 앞에 [공지] (누르면 팝업으로 내용)
+    if (notification.type === "NOTICE") {
+
+        item.classList.add("notice");
+
+        const tag = document.createElement("span");
+        tag.classList.add("modal-notification-notice-tag");
+        tag.textContent = "[공지] ";
+
+        content.prepend(tag);
+    }
 
     const time = document.createElement("div");
     time.classList.add("modal-notification-time");
@@ -216,6 +229,11 @@ function openModalNotification(notification, item) {
             }
 
             loadNotificationSummary();
+
+            // 공지는 제목 / 내용을 팝업으로 (common.js, 알림 모달 위에 뜬다)
+            if (notification.type === "NOTICE") {
+                openNoticePopup(notification.targetId);
+            }
         });
 }
 

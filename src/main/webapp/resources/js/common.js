@@ -237,6 +237,11 @@ function showNotification(notification) {
         icon.textContent = "🎁";
         title.textContent = "Mingle 알림";
 
+    } else if (notification.type === "NOTICE") {
+
+        icon.textContent = "📢";
+        title.textContent = "공지사항";
+
     } else if (notification.type === "ERROR") {
 
         icon.textContent = "⚠";
@@ -298,7 +303,7 @@ function showNotification(notification) {
 
 
     /* -------------------------------------------------
-       알림 클릭 → SYSTEM은 알림함, 나머지는 해당 채팅방 (없으면 채팅 목록)
+       알림 클릭 → SYSTEM은 알림함, NOTICE는 공지 팝업, 나머지는 해당 채팅방 (없으면 채팅 목록)
        오류 알림은 이동하지 않는다
        ------------------------------------------------- */
 
@@ -308,6 +313,13 @@ function showNotification(notification) {
 
             if (notification.type === "SYSTEM") {
                 location.href = contextPath + "/notifications";
+                return;
+            }
+
+            // 공지 → 이 화면에서 바로 팝업 (targetId = 공지 id)
+            if (notification.type === "NOTICE") {
+                removeNotification(element);
+                openNoticePopup(notification.targetId);
                 return;
             }
 
@@ -575,7 +587,7 @@ function avatarUrl(photoUrl, name) {
 /* =========================================================
    스와이프 POST /api/swipes → { result, matched }
    result  : MATCHED / LIKED / PASSED / DUPLICATE, matched : 매칭 성사면 true
-   message : 매칭 전 메시지 (플레티넘 슈퍼 좋아요만)
+   message : 매칭 전 메시지 (플래티넘 슈퍼 좋아요만)
    ========================================================= */
 
 function sendSwipe(targetId, action, message) {
@@ -969,4 +981,136 @@ function initProfileMenu() {
             dropdown.hidden = true;
         }
     });
+}
+
+
+/* =========================================================
+   공지사항 팝업 (알림함 / 알림 모달 / 토스트에서 NOTICE 알림을 눌렀을 때)
+   GET /api/notices/{noticeId} → { title, content, createdAt }
+   PUT /api/notifications/notices/{noticeId}/read (그 공지 알림 읽음)
+
+   어느 화면에서나 열 수 있게 마크업은 처음 열 때 만들고,
+   스타일(css/noticePopup.css)도 그때 한 번만 불러온다.
+   ========================================================= */
+
+function openNoticePopup(noticeId) {
+
+    if (!noticeId) {
+        return;
+    }
+
+    Promise.all([fetchJson("/api/notices/" + noticeId), loadNoticePopupCss()])
+        .then(function (results) {
+
+            showNoticePopup(results[0]);
+
+            return sendJson("PUT", "/api/notifications/notices/" + noticeId + "/read")
+                .then(loadNotificationSummary);
+        })
+        .catch(function (error) {
+
+            // 관리자가 지운 공지 (서버가 "삭제되었거나 없는 공지사항입니다." 를 준다)
+            alert(error.message);
+        });
+}
+
+
+// 스타일을 다 받은 뒤에 띄운다 (처음 한 번만 불러오고, 실패해도 팝업은 띄운다)
+let noticePopupCssPromise = null;
+
+function loadNoticePopupCss() {
+
+    if (!noticePopupCssPromise) {
+
+        noticePopupCssPromise = new Promise(function (resolve) {
+
+            const css = document.createElement("link");
+            css.rel = "stylesheet";
+            css.href = contextPath + "/resources/css/noticePopup.css";
+            css.onload = resolve;
+            css.onerror = resolve;
+            document.head.appendChild(css);
+        });
+    }
+
+    return noticePopupCssPromise;
+}
+
+
+function showNoticePopup(notice) {
+
+    const popup = getNoticePopup();
+
+    popup.querySelector(".notice-popup-title").textContent = notice.title;
+    popup.querySelector(".notice-popup-date").textContent = formatDateTime(notice.createdAt);
+    popup.querySelector(".notice-popup-body").textContent = notice.content;
+    popup.querySelector(".notice-popup-body").scrollTop = 0;
+
+    popup.hidden = false;
+    popup.querySelector(".notice-popup-ok").focus();
+}
+
+
+function closeNoticePopup() {
+
+    const popup = document.getElementById("noticePopup");
+
+    if (popup) {
+        popup.hidden = true;
+    }
+}
+
+
+function getNoticePopup() {
+
+    let popup = document.getElementById("noticePopup");
+
+    if (popup) {
+        return popup;
+    }
+
+    popup = document.createElement("div");
+    popup.id = "noticePopup";
+    popup.className = "notice-popup";
+    popup.hidden = true;
+    popup.setAttribute("role", "dialog");
+    popup.setAttribute("aria-modal", "true");
+
+    popup.innerHTML =
+        '<div class="notice-popup-box">' +
+        '  <div class="notice-popup-head">' +
+        '    <div>' +
+        '      <div class="notice-popup-tag">📢 공지사항</div>' +
+        '      <h3 class="notice-popup-title"></h3>' +
+        '      <div class="notice-popup-date"></div>' +
+        '    </div>' +
+        '    <button type="button" class="notice-popup-close" aria-label="닫기">×</button>' +
+        '  </div>' +
+        '  <div class="notice-popup-body"></div>' +
+        '  <div class="notice-popup-foot">' +
+        '    <button type="button" class="notice-popup-ok">확인</button>' +
+        '  </div>' +
+        '</div>';
+
+    popup.querySelector(".notice-popup-close").addEventListener("click", closeNoticePopup);
+    popup.querySelector(".notice-popup-ok").addEventListener("click", closeNoticePopup);
+
+    // 바깥쪽을 누르거나 Esc
+    popup.addEventListener("click", function (event) {
+
+        if (event.target === popup) {
+            closeNoticePopup();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+            closeNoticePopup();
+        }
+    });
+
+    document.body.appendChild(popup);
+
+    return popup;
 }

@@ -1,0 +1,138 @@
+/* =========================================================
+   공지사항 팝업 (common.js의 openNoticePopup이 처음 열 때 불러온다)
+   화면마다 :root 색상 변수가 있지만, 없는 화면도 있어 기본값을 함께 적는다
+   ========================================================= */
+
+.notice-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 16px;
+
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.notice-popup[hidden] {
+    display: none;
+}
+
+.notice-popup-box {
+    display: flex;
+    flex-direction: column;
+
+    width: 420px;
+    max-width: 100%;
+    max-height: 80vh;
+
+    border: 1px solid var(--border, #262638);
+    border-radius: 22px;
+
+    background: var(--surface, #16161f);
+    color: var(--text, #f3f4f6);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+
+    overflow: hidden;
+}
+
+.notice-popup-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 18px 20px 12px;
+
+    border-bottom: 1px solid var(--border, #262638);
+}
+
+.notice-popup-tag {
+    color: var(--gold, #d4af37);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.notice-popup-title {
+    margin: 4px 0 2px;
+
+    font-size: 17px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.notice-popup-date {
+    color: var(--text-dim, #6b7280);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 화면 CSS의 button 기본 스타일(골드 배경, 너비 100% 등)을 덮는다 */
+.notice-popup .notice-popup-close {
+    flex-shrink: 0;
+
+    width: auto;
+    margin: 0;
+    padding: 0 4px;
+
+    border: none;
+    background: none;
+
+    color: var(--text-dim, #6b7280);
+    font-size: 22px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.notice-popup .notice-popup-close:hover {
+    background: none;
+    color: var(--text, #f3f4f6);
+}
+
+.notice-popup-body {
+    flex: 1;
+
+    padding: 16px 20px;
+
+    font-size: 14px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    overflow-y: auto;
+}
+
+.notice-popup-foot {
+    padding: 0 20px 18px;
+}
+
+.notice-popup .notice-popup-ok {
+    width: 100%;
+    margin: 0;
+    padding: 11px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: var(--gold, #d4af37);
+    color: var(--bg, #0b0b10);
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.notice-popup .notice-popup-ok:hover {
+    background: var(--gold-hover, #f5dd90);
+}
+
+.notice-popup button:focus-visible {
+    outline: 2px solid var(--gold, #d4af37);
+    outline-offset: 2px;
+}

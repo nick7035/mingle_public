@@ -80,4 +80,7 @@ public interface NotificationService {
 
     /** 피드 글을 열었을 때 - 그 글의 댓글 / 좋아요 알림 읽음 */
     void readFeedNotifications(int userId, int feedId);
+
+    /** 공지 팝업을 열었을 때 (토스트에서 연 경우 등) - 그 공지 알림 읽음 */
+    void readNoticeNotifications(int userId, int noticeId);
 }

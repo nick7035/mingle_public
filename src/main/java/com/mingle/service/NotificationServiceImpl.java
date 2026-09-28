@@ -282,6 +282,12 @@ public class NotificationServiceImpl implements NotificationService {
 		notificationMapper.updateFeedNotificationsRead(userId, feedId);
 	}
 
+	@Override
+	@Transactional
+	public void readNoticeNotifications(int userId, int noticeId) {
+		notificationMapper.updateUnreadNotificationsRead(userId, NotificationType.NOTICE.name(), noticeId);
+	}
+
 
 	/* ================================================================
 	   공통

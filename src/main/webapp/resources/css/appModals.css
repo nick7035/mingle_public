@@ -403,3 +403,10 @@
     font-size: 11px;
     font-weight: 700;
 }
+
+
+/* 공지 알림 (discoverModals.js, 누르면 common.js의 공지 팝업) */
+.modal-notification-notice-tag {
+    color: var(--gold, #d4af37);
+    font-weight: 700;
+}

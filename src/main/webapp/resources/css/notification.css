@@ -153,3 +153,10 @@ body {
 .notification-item.clickable:hover .notification-item-content {
     color: #ff4f81;
 }
+
+
+/* 공지 알림 (notificationList.js, 누르면 common.js의 공지 팝업) */
+.notification-notice-tag {
+    color: var(--gold, #d4af37);
+    font-weight: 700;
+}

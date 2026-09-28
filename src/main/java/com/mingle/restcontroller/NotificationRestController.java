@@ -85,6 +85,18 @@ public class NotificationRestController {
     }
 
 
+    // 공지 팝업을 열었을 때 - 그 공지 알림 읽음 (토스트에는 알림 id가 없어서 공지 id로 처리)
+    @PutMapping("/notices/{noticeId}/read")
+    public ResponseEntity<Void> readNoticeNotifications(
+            @PathVariable int noticeId,
+            @LoginUserId int userId) {
+
+        notificationService.readNoticeNotifications(userId, noticeId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+
     // 채팅 목록(받은 좋아요)을 열었을 때 - 좋아요 알림 읽음
     @PutMapping("/likes/read")
     public ResponseEntity<Void> readLikeNotifications(
