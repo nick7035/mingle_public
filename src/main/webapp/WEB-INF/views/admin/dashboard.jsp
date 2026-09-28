@@ -51,20 +51,13 @@
             <span>회원 관리</span>
         </a>
 
+        <!-- 공지 작성 + 보낸 공지 목록 -->
+        <a class="admin-dashboard-card" href="${pageContext.request.contextPath}/admin/notices">
+            <span class="admin-dashboard-icon">📢</span>
+            <span>공지사항 관리</span>
+        </a>
+
     </div>
-
-
-    <h3 class="admin-section-title">공지사항 작성</h3>
-
-    <p class="auth-guide">보내면 모든 회원의 알림함에 바로 들어갑니다.</p>
-
-    <div id="noticeResult" hidden></div>
-
-    <!-- POST /api/admin/notifications/broadcast { content } -->
-    <form id="noticeForm" class="admin-notice-form">
-        <textarea name="content" rows="3" maxlength="200" placeholder="공지 내용 (200자까지)" required></textarea>
-        <button type="submit">전체 발송</button>
-    </form>
 
 </div>
 
@@ -77,7 +70,6 @@
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
-<script src="${pageContext.request.contextPath}/resources/js/admin/dashboard.js"></script>
 
 </body>
 </html>

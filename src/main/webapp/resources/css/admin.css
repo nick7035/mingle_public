@@ -68,10 +68,17 @@
 
 .admin-dashboard-links {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 12px;
 
     margin: 20px 0 30px;
+}
+
+@media (max-width: 520px) {
+
+    .admin-dashboard-links {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 .admin-dashboard-card {
@@ -109,13 +116,129 @@
     font-size: 16px;
 }
 
+/* =========================================================
+   공지사항 관리 (admin/notices.jsp)
+   ========================================================= */
+
+.admin-notice-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin: 12px 0 34px;
+}
+
+.admin-notice-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.admin-notice-label {
+    display: flex;
+    justify-content: space-between;
+
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.admin-notice-counter {
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-notice-form input,
 .admin-notice-form textarea {
-    margin-bottom: 8px;
+    margin: 0;
+}
+
+.admin-notice-form textarea {
+    resize: vertical;
+    line-height: 1.6;
 }
 
 .admin-notice-form button {
+    align-self: flex-end;
+
     width: auto;
     padding: 10px 20px;
+}
+
+.admin-notice-list-head {
+    align-items: baseline;
+}
+
+.admin-notice-list-head .admin-section-title {
+    margin: 0;
+}
+
+/* 제목을 누르면 내용이 펼쳐진다 (notices.js) */
+.admin-notice-title {
+    display: block;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 0;
+
+    border: none;
+    background: none;
+
+    color: var(--text);
+    font-size: 15px;
+    font-weight: bold;
+    text-align: left;
+    overflow-wrap: anywhere;
+
+    cursor: pointer;
+}
+
+.admin-notice-title::after {
+    content: " ▾";
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.admin-notice.open .admin-notice-title::after {
+    content: " ▴";
+    color: var(--gold);
+}
+
+/* auth.css의 button:hover(골드 배경)를 덮는다 */
+.admin-notice-title:hover {
+    background: none;
+    color: var(--gold);
+}
+
+.admin-notice-body .ticket-content {
+    margin: 4px 0 10px;
+    padding: 12px;
+
+    border-radius: 8px;
+
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+}
+
+.admin-notice-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.admin-notice-delete {
+    width: auto;
+    padding: 6px 14px;
+
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    border-radius: 8px;
+
+    background: transparent;
+    color: #fb7185;
+
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.admin-notice-delete:hover {
+    background: rgba(251, 113, 133, 0.1);
 }
 
 
