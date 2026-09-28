@@ -257,6 +257,35 @@
     font-size: 13px;
 }
 
+/* 목록 아래 "더 보기" (다음 10개) */
+.feed-more-btn {
+    display: block;
+    width: 100%;
+    margin: 18px 0 40px;
+    padding: 13px 0;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    background: var(--surface);
+    color: var(--text-muted);
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.feed-more-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.feed-more-btn[hidden] {
+    display: none;
+}
+
 .feed-card {
     padding: 18px 20px;
 

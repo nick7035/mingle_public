@@ -18,6 +18,7 @@
     min-width: 0;
 }
 
+/* 본문(피드 등)을 스크롤해도 상단 메뉴(64px) 바로 아래에 붙어 있다 */
 .discover-sidebar {
     position: sticky;
     top: 64px;
@@ -27,6 +28,10 @@
 
     box-sizing: border-box;
     height: calc(100vh - 64px);
+<<<<<<< HEAD
+=======
+    overflow-y: auto;
+>>>>>>> f44e54959fc40d63276bf4e9029fe65caa7423eb
     padding: 20px 18px 20px 0;
     overflow-y: auto;
 
@@ -297,6 +302,7 @@
 
         width: 240px;
         height: calc(100vh - 64px);
+        overflow-y: visible;
 
         background: var(--bg);
 
