@@ -436,6 +436,78 @@ function createChatItem(data) {
 
 
 /* =========================================================
+   모임 단체 채팅 (GET /api/group-chats, 누르면 /group-chats/{roomId})
+   1:1 채팅 목록과 같은 모양, 사진 자리에는 모임 아이콘
+   ========================================================= */
+
+function loadGroupChats() {
+
+    fetchJson("/api/group-chats")
+        .then(function (rooms) {
+
+            const list = document.getElementById("groupChatList");
+            list.textContent = "";
+
+            rooms.forEach(function (room) {
+                list.appendChild(createGroupChatItem(room));
+            });
+
+            document.getElementById("groupChatSection").hidden = rooms.length === 0;
+        })
+        .catch(function (error) {
+
+            console.error("모임 채팅 목록 오류:", error);
+        });
+}
+
+
+function createGroupChatItem(room) {
+
+    const item = document.createElement("a");
+    item.classList.add("chat-item", "group-chat-item");
+    item.href = contextPath + "/group-chats/" + room.id;
+
+    const profile = document.createElement("div");
+    profile.classList.add("chat-profile", "group-chat-icon");
+    profile.textContent = "👥";
+
+    const info = document.createElement("div");
+    info.classList.add("chat-info");
+
+    const top = document.createElement("div");
+    top.classList.add("chat-top");
+
+    const title = document.createElement("span");
+    title.classList.add("chat-nickname");
+    title.textContent = room.title + " (" + room.memberCount + "명)";
+
+    const time = document.createElement("span");
+    time.classList.add("last-message-time");
+    time.textContent = room.lastMessageAt ? formatTime(room.lastMessageAt) : "";
+
+    top.appendChild(title);
+    top.appendChild(time);
+
+    const bottom = document.createElement("div");
+    bottom.classList.add("chat-bottom");
+
+    const lastMessage = document.createElement("span");
+    lastMessage.classList.add("last-message");
+    lastMessage.textContent = room.lastMessage || "모임 채팅방이 열렸어요. 먼저 인사해 보세요!";
+
+    bottom.appendChild(lastMessage);
+
+    info.appendChild(top);
+    info.appendChild(bottom);
+
+    item.appendChild(profile);
+    item.appendChild(info);
+
+    return item;
+}
+
+
+/* =========================================================
    상대가 매칭을 취소한 대화 (대화 내용만 볼 수 있음)
    ========================================================= */
 
@@ -733,6 +805,8 @@ document.addEventListener("DOMContentLoaded", function () {
     onScrollToBottom(loadChatList);
 
     loadNewMatches();
+
+    loadGroupChats();
 
     // 받은 좋아요를 봤으므로 채팅 아이콘의 새 좋아요 표시를 지운다
     markLikesSeen();

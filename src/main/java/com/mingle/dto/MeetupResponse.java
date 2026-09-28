@@ -23,6 +23,7 @@ public class MeetupResponse {
     private int femaleCapacity;
     private List<MeetupMemberResponse> members = new ArrayList<>();
     private boolean joined;          // 조회한 회원이 참가했는지
+    private Integer chatRoomId;      // 글쓴이가 연 단체 채팅방 (열기 전이면 null, 연 뒤에는 참가 / 취소 불가)
 
     public int getMaleCount() {
         return countOf("MALE");

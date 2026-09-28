@@ -624,25 +624,57 @@ function createMeetupRow(gender, label, capacity, meetup) {
 
 
 /*
-   글쓴이          : 정원이 다 차면 단체 채팅방 (아직 준비 중이라 잠가 둔다)
-   참가한 회원     : 참가 취소
-   내 자리가 없으면 : 정원 마감 (잠금)
-   그 밖           : 참가하기
+   채팅방이 열렸으면 : 참가자는 채팅방 입장, 나머지는 모집 마감
+   글쓴이            : 정원이 다 차면 단체 채팅방 만들기
+   참가한 회원       : 참가 취소
+   내 자리가 없으면   : 정원 마감 (잠금)
+   그 밖             : 참가하기
 */
 function createMeetupButton(feed, card) {
 
     const meetup = feed.meetup;
+    const writer = Number(feed.userId) === Number(userId);
 
     const button = document.createElement("button");
     button.type = "button";
     button.classList.add("meetup-join-btn");
 
-    if (Number(feed.userId) === Number(userId)) {
+    if (meetup.chatRoomId) {
 
-        button.textContent = meetup.full
-            ? "💬 단체 채팅방 만들기 (준비 중)"
-            : "정원이 다 차면 단체 채팅방을 열 수 있어요";
-        button.disabled = true;
+        if (meetup.joined) {
+
+            button.textContent = "💬 채팅방 입장";
+            button.classList.add("join");
+
+            button.addEventListener("click", function () {
+                location.href = contextPath + "/group-chats/" + meetup.chatRoomId;
+            });
+
+        } else {
+
+            button.textContent = "모집 마감";
+            button.disabled = true;
+        }
+
+        return button;
+    }
+
+    if (writer) {
+
+        if (!meetup.full) {
+
+            button.textContent = "정원이 다 차면 단체 채팅방을 열 수 있어요";
+            button.disabled = true;
+
+            return button;
+        }
+
+        button.textContent = "💬 단체 채팅방 만들기";
+        button.classList.add("join");
+
+        button.addEventListener("click", function () {
+            openMeetupChat(feed.id, button);
+        });
 
         return button;
     }
@@ -683,6 +715,30 @@ function createMeetupButton(feed, card) {
     });
 
     return button;
+}
+
+
+/* 글쓴이: POST /api/group-chats { feedId } → 만든 방으로 이동 (이후 참가 / 취소는 막힌다) */
+function openMeetupChat(feedId, button) {
+
+    if (!confirm("단체 채팅방을 열까요? 연 뒤에는 참가 / 참가 취소를 할 수 없어요.")) {
+        return;
+    }
+
+    button.disabled = true;
+
+    sendJson("POST", "/api/group-chats", { feedId: feedId })
+        .then(function (room) {
+
+            location.href = contextPath + "/group-chats/" + room.id;
+        })
+        .catch(function (error) {
+
+            console.error("단체 채팅방 개설 오류:", error);
+
+            button.disabled = false;
+            alert(error.message);
+        });
 }
 
 

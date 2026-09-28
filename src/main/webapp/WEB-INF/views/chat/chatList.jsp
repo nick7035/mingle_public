@@ -89,6 +89,21 @@
                  안 읽은 대화는 빨간 점 + 굵은 글씨
                  ========================= -->
 
+            <!-- =========================
+                 모임 단체 채팅 (chatList.js가 /api/group-chats로 채움, 방이 없으면 숨김)
+                 ========================= -->
+
+            <section class="chat-section" id="groupChatSection" hidden>
+
+                <div class="section-header">
+                    <h3>모임 채팅</h3>
+                </div>
+
+                <div class="chat-list" id="groupChatList"></div>
+
+            </section>
+
+
             <section class="chat-section">
 
                 <div class="section-header">

@@ -1,0 +1,41 @@
+/* =========================================================
+   모임 단체 채팅방 (말풍선 / 입력창은 chatRoom.css를 그대로 쓴다)
+   ========================================================= */
+
+.group-chat-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    min-width: 0;
+}
+
+.group-chat-member-names {
+    overflow: hidden;
+
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 400;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* 남이 보낸 메시지 위의 사진 + 닉네임 */
+.group-message-sender {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    margin-bottom: 4px;
+
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.group-message-sender img {
+    width: 22px;
+    height: 22px;
+
+    border-radius: 50%;
+    object-fit: cover;
+}

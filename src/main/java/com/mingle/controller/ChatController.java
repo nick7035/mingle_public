@@ -28,6 +28,14 @@ public class ChatController {
     }
 
 
+    // 모임 단체 채팅방 (방 번호는 화면 JS가 주소에서 읽는다)
+    @GetMapping("/group-chats/{roomId:\\d+}")
+    public String groupChatRoomPage() {
+
+        return "chat/groupChatRoom";
+    }
+
+
     /* ---------------- 예전 주소 (북마크 / 이미 저장된 링크) → 새 주소 ---------------- */
 
     @GetMapping("/chat/list")

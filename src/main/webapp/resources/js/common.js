@@ -87,6 +87,10 @@ function connectWebSocket() {
                 if (typeof onChatRoomConnect === "function") {
                     onChatRoomConnect();
                 }
+
+                if (typeof onGroupChatConnect === "function") {
+                    onGroupChatConnect();
+                }
             },
 
 

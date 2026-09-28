@@ -270,6 +270,9 @@ public class FeedServiceImpl implements FeedService {
         if (meetup == null) {
             throw new IllegalArgumentException("모임글이 아닙니다.");
         }
+        if (meetup.getChatRoomId() != null) {
+            throw new IllegalArgumentException("이미 단체 채팅방이 열려 모집이 끝난 모임입니다.");
+        }
 
         attachMembers(userId, meetup);
 
@@ -310,6 +313,9 @@ public class FeedServiceImpl implements FeedService {
         }
         if (feed.getUserId() == userId) {
             throw new IllegalArgumentException("글쓴이는 참가를 취소할 수 없습니다. 모임을 없애려면 글을 삭제해 주세요.");
+        }
+        if (feed.getMeetup().getChatRoomId() != null) {
+            throw new IllegalArgumentException("단체 채팅방이 열린 뒤에는 참가를 취소할 수 없습니다. 채팅방에서 나가 주세요.");
         }
 
         // 참가하지 않았으면 그대로

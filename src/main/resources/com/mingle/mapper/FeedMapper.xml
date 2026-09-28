@@ -207,13 +207,24 @@
     </insert>
 
 
+    <!-- 이 모임으로 연 단체 채팅방 (없으면 null, mt = mingle_feed_meetups) -->
+    <sql id="meetupChatRoomId">
+        (
+            SELECT gc.id
+            FROM mingle_group_chats gc
+            WHERE gc.feed_id = mt.feed_id
+        ) AS chatRoomId
+    </sql>
+
+
     <!-- 참가 / 취소는 이 행을 잠근 채로 인원을 센다 (두 명이 동시에 마지막 자리를 누르면 한 명만 들어간다) -->
     <select id="selectMeetupForUpdate" parameterType="int" resultType="com.mingle.dto.MeetupResponse">
         SELECT
             feed_id         AS feedId,
             male_capacity   AS maleCapacity,
-            female_capacity AS femaleCapacity
-        FROM mingle_feed_meetups
+            female_capacity AS femaleCapacity,
+            <include refid="meetupChatRoomId"/>
+        FROM mingle_feed_meetups mt
         WHERE feed_id = #{feedId}
         FOR UPDATE
     </select>
@@ -223,8 +234,9 @@
         SELECT
             feed_id         AS feedId,
             male_capacity   AS maleCapacity,
-            female_capacity AS femaleCapacity
-        FROM mingle_feed_meetups
+            female_capacity AS femaleCapacity,
+            <include refid="meetupChatRoomId"/>
+        FROM mingle_feed_meetups mt
         WHERE feed_id IN
         <foreach collection="feedIds" item="feedId" open="(" separator="," close=")">
             #{feedId}

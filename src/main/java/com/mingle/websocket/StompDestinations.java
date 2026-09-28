@@ -21,6 +21,9 @@ public final class StompDestinations {
     /** 상대가 매칭을 취소함 { matchId } (채팅방 화면을 읽기 전용으로) */
     public static final String MATCH_CANCELLED = "/queue/match-cancelled";
 
+    /** 모임 단체 채팅 새 메시지 (GroupChatMessageResponse, 멤버 전원에게, 화면에서 roomId로 확인) */
+    public static final String GROUP_CHAT = "/queue/group-chat";
+
     /** 받은 좋아요 (UserResponse) */
     public static final String LIKE = "/queue/like";
 
