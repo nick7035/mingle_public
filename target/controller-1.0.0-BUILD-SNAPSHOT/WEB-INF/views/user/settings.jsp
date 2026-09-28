@@ -27,6 +27,9 @@
 
     <div class="app-nav-right">
 
+        <!-- 내 등급 조회 완료 후 common.js의 loadTierPill이 채워 준다 -->
+        <span class="tier-pill" id="tierPill" hidden></span>
+
         <div class="app-profile-menu">
 
             <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>

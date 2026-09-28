@@ -5,11 +5,7 @@
    구독을 함께 만들고, 등급은 기간이 남은 구독으로 계산된다.
    ========================================================= */
 
-const TIER_NAMES = {
-    BASIC: "무료 회원",
-    GOLD: "골드",
-    PLATINUM: "플레티넘"
-};
+// TIER_NAMES는 common.js에 있다 (네비게이션의 등급 표시와 값을 맞춘다)
 
 // 등급별 혜택 (서버의 type.SubscriptionTier와 같은 값, Tinder 기준)
 const TIER_BENEFITS = {

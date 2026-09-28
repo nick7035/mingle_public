@@ -11,13 +11,6 @@ const CATEGORY_NAMES = {
     REVIEW: "후기"
 };
 
-// subscription.js의 TIER_NAMES와 같은 값 (서버의 type.SubscriptionTier)
-const TIER_NAMES = {
-    BASIC: "무료 회원",
-    GOLD: "골드",
-    PLATINUM: "플레티넘"
-};
-
 // 수정 중인 글 (null이면 새 글쓰기)
 let editingFeedId = null;
 
@@ -55,8 +48,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 openNoticeFeed(noticeFeedId);
             }
         });
-
-    loadMyTier();
 
     onScrollToBottom(function () {
 
@@ -218,28 +209,6 @@ function openNoticeFeed(feedId) {
 function findFeedCard(feedId) {
 
     return document.querySelector('.feed-card[data-feed-id="' + feedId + '"]');
-}
-
-
-/* 네비게이션의 등급 표시 (GET /api/subscriptions/me) */
-function loadMyTier() {
-
-    const tierPill = document.getElementById("tierPill");
-
-    if (!tierPill) {
-        return;
-    }
-
-    fetchJson("/api/subscriptions/me")
-        .then(function (subscription) {
-
-            tierPill.textContent = "현재 등급: " + (TIER_NAMES[subscription.tier] || subscription.tier);
-            tierPill.hidden = false;
-        })
-        .catch(function (error) {
-
-            console.error("등급 조회 오류:", error);
-        });
 }
 
 
