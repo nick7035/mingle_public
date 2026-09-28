@@ -121,6 +121,9 @@
     <select id="countFeeds" resultType="int">
         SELECT COUNT(*)
         FROM mingle_feeds f
+        <!-- 목록(feedSelectFrom)과 같이 프로필이 있는 회원의 글만 센다 (안 맞추면 hasNext가 계속 true) -->
+        JOIN mingle_user_profiles p
+          ON p.user_id = f.user_id
         <include refid="feedFilterWhere"/>
     </select>
 

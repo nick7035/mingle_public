@@ -84,6 +84,9 @@
             <!-- ================= 목록 (feed.js가 /api/feeds로 채움) ================= -->
             <section class="feed-list" id="feedList"></section>
 
+            <!-- 다음 10개 (feed.js, 더 받을 글이 있을 때만 보인다) -->
+            <button type="button" class="feed-more-btn" id="feedMoreBtn" hidden>더 보기</button>
+
         </div>
 
     </main>
