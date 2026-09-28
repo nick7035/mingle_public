@@ -1,0 +1,176 @@
+/* 공통 변수 / 리셋 / 상단 네비게이션은 resources/css/common.css로 옮겼다 */
+
+
+/* =========================================================
+   전체
+   ========================================================= */
+
+.settings-container {
+    width: 100%;
+    max-width: 560px;
+
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+}
+
+.settings-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-bottom: 20px;
+}
+
+.settings-title .back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    border-radius: 50%;
+
+    color: var(--text-dim);
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.settings-title .back-btn:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+.settings-title h2 {
+    margin: 0;
+
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--gold);
+}
+
+
+/* =========================================================
+   카드
+   ========================================================= */
+
+.settings-card {
+    margin-bottom: 16px;
+    padding: 20px 22px;
+
+    border: 1px solid var(--border);
+    border-radius: 20px;
+
+    background: var(--surface);
+}
+
+.settings-card h3 {
+    margin: 0 0 14px;
+
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.settings-guide {
+    margin: 0 0 14px;
+
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   메시지
+   ========================================================= */
+
+.settings-message {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+
+    border-radius: 10px;
+
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--gold);
+
+    font-size: 13px;
+}
+
+.settings-error {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+
+    border-radius: 10px;
+
+    background: rgba(251, 113, 133, 0.12);
+    color: var(--danger);
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   입력 / 버튼
+   ========================================================= */
+
+.settings-card input {
+    width: 100%;
+
+    padding: 12px;
+    margin-bottom: 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    background: var(--surface-alt);
+    color: var(--text);
+
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.settings-card input::placeholder {
+    color: var(--text-dim);
+}
+
+.settings-card input:focus {
+    outline: none;
+    border-color: var(--gold);
+}
+
+.settings-card button {
+    width: 100%;
+
+    padding: 12px;
+
+    border: none;
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.secondary-btn {
+    background: var(--surface-alt);
+    color: var(--gold);
+
+    border: 1px solid var(--gold) !important;
+}
+
+.secondary-btn:hover {
+    background: rgba(212, 175, 55, 0.12);
+}
+
+.danger-btn {
+    background: var(--surface-alt);
+    color: var(--danger);
+
+    border: 1px solid var(--danger) !important;
+}
+
+.danger-btn:hover {
+    background: rgba(251, 113, 133, 0.12);
+}

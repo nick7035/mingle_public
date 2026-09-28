@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.FeedRewardMapper">
+
+    <!--
+        지난주 피드 좋아요 1등
+        - 그 주에 눌린 좋아요만 센다 (글이 언제 쓰였는지는 상관없다)
+        - 자기 글에 누른 좋아요는 빼고, 삭제된 글의 좋아요는 CASCADE로 이미 없다
+        - RANK라서 동점이면 모두 1등
+    -->
+    <select id="selectWeeklyWinners" resultType="com.mingle.dto.WeeklyFeedWinner">
+        SELECT
+            user_id    AS userId,
+            like_count AS likeCount
+        FROM (
+            SELECT
+                f.user_id,
+                COUNT(*) AS like_count,
+                RANK() OVER (ORDER BY COUNT(*) DESC) AS rk
+            FROM mingle_feed_likes l
+            JOIN mingle_feeds f
+              ON f.id = l.feed_id
+            WHERE l.created_at &gt;= #{weekStart}
+              AND l.created_at &lt;  #{weekStart} + 7
+              AND l.user_id    &lt;&gt; f.user_id
+            GROUP BY f.user_id
+        )
+        WHERE rk = 1
+          AND like_count &gt;= #{minLikes}
+        ORDER BY user_id
+    </select>
+
+
+    <insert id="insertWeeklyReward">
+        INSERT INTO mingle_weekly_rewards (week_start, user_id, like_count, created_at)
+        VALUES (#{weekStart}, #{userId}, #{likeCount}, SYSDATE)
+    </insert>
+
+</mapper>

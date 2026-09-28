@@ -467,7 +467,7 @@ function createFeedCard(feed) {
     bottom.appendChild(likeButton);
     bottom.appendChild(commentButton);
     bottom.appendChild(time);
-    bottom.appendChild(createFlagActions());
+    bottom.appendChild(createFlagActions(feed.userId));
 
     card.appendChild(bottom);
 
@@ -476,7 +476,7 @@ function createFeedCard(feed) {
 
 
 /* 신고 / 차단 (자리만 만들어 둠, 실제 기능은 아직 없다) */
-function createFlagActions() {
+function createFlagActions(userId) {
 
     const wrap = document.createElement("span");
     wrap.classList.add("feed-flag-actions");
@@ -493,13 +493,15 @@ function createFlagActions() {
     blockButton.title = "차단";
     blockButton.textContent = "🔥";
 
-    [reportButton, blockButton].forEach(function (button) {
+    [blockButton].forEach(function (button) {
 
         button.addEventListener("click", function () {
             alert("준비 중인 기능이에요.");
         });
     });
-
+    reportButton.addEventListener("click", function () {
+            openReportModal(userId, null,2);
+        });
     wrap.appendChild(reportButton);
     wrap.appendChild(blockButton);
 

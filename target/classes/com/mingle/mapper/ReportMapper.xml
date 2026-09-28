@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.ReportMapper">
+
+    <!-- target_type은 회원 신고만 지원하는 지금은 'USER' 고정 (나중에 FEED / COMMENT / MESSAGE로 넓힐 수 있다) -->
+    <insert id="insertReport">
+        INSERT INTO mingle_reports (
+            id, reporter_id, target_type, target_id, reason_type, reason_detail, status, created_at
+        )
+        VALUES (
+            seq_mingle_reports.NEXTVAL,
+            #{reporterId},
+            #{type},
+            #{targetUserId},
+            #{reason},
+            #{detail, jdbcType=VARCHAR},
+            'PENDING',
+            SYSDATE
+        )
+    </insert>
+
+
+    <select id="countByReporterAndTarget" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_reports
+        WHERE reporter_id  = #{reporterId}
+          AND target_type  = 'USER'
+          AND target_id    = #{targetUserId}
+    </select>
+
+
+    <!-- 목록 공통 컬럼 (r = 신고, reporter/target = 각각의 프로필) -->
+    <sql id="reportColumns">
+            r.id,
+            r.reporter_id       AS reporterId,
+            reporterProfile.nickname AS reporterNickname,
+            r.target_id         AS targetUserId,
+            targetProfile.nickname   AS targetNickname,
+            r.reason_type       AS reason,
+            r.reason_detail     AS detail,
+            r.status,
+            r.created_at        AS createdAt,
+            r.processed_at      AS processedAt
+    </sql>
+
+    <sql id="reportJoins">
+        LEFT JOIN mingle_user_profiles reporterProfile
+               ON reporterProfile.user_id = r.reporter_id
+        LEFT JOIN mingle_user_profiles targetProfile
+               ON targetProfile.user_id = r.target_id
+    </sql>
+
+
+    <!-- 관리자 목록 (대기 중 → 최근 순이 기본, status를 주면 그 상태만, 회원 신고만) -->
+    <select id="selectReports" resultType="com.mingle.dto.ReportResponse">
+        SELECT *
+        FROM (
+            SELECT paged.*, ROWNUM AS rn
+            FROM (
+                SELECT <include refid="reportColumns"/>
+                FROM mingle_reports r
+                <include refid="reportJoins"/>
+                WHERE r.target_type = 'USER'
+                <if test="status != null">
+                  AND r.status = #{status}
+                </if>
+                ORDER BY CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END, r.id DESC
+            ) paged
+            WHERE ROWNUM &lt;= #{offset} + #{size}
+        )
+        WHERE rn &gt; #{offset}
+
+        ORDER BY rn
+    </select>
+
+
+    <select id="countReports" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_reports
+        WHERE target_type = 'USER'
+        <if test="status != null">
+          AND status = #{status}
+        </if>
+    </select>
+
+
+    <select id="selectReport" resultType="com.mingle.dto.ReportResponse">
+        SELECT <include refid="reportColumns"/>
+        FROM mingle_reports r
+        <include refid="reportJoins"/>
+        WHERE r.id = #{reportId}
+          AND r.target_type = 'USER'
+    </select>
+
+
+    <update id="updateReportStatus">
+        UPDATE mingle_reports
+        SET status       = #{status},
+            processed_at = SYSDATE
+        WHERE id = #{reportId}
+    </update>
+
+</mapper>

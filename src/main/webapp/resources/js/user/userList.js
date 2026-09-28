@@ -355,14 +355,7 @@ function loadSwipeLimits() {
             updateLikeButtons();
             updateSuperLikeButtons();
             updateRewindButtons();
-
-            const tierPill =
-                document.getElementById("tierPill");
-
-            if (tierPill && data.tierName) {
-                tierPill.textContent = "현재 등급: " + data.tierName;
-                tierPill.hidden = false;
-            }
+            // 네비게이션의 등급 표시는 common.js의 loadTierPill이 채운다
         })
         .catch(function (error) {
 
@@ -806,7 +799,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 event.target.closest(".card-report-btn");
 
             if (reportBtn) {
-                openReportModal(reportBtn.dataset.userId);
+                openReportModal(reportBtn.dataset.userId,null,0);
                 return;
             }
 

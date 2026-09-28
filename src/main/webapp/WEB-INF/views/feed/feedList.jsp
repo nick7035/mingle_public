@@ -5,10 +5,12 @@
 <head>
     <meta charset="UTF-8">
     <title>피드</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/feed.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/report.css">
 </head>
 
 <body>
@@ -28,6 +30,9 @@
     </nav>
 
     <div class="app-nav-right">
+
+        <!-- 내 등급 조회 완료 후 common.js의 loadTierPill이 채워 준다 -->
+        <span class="tier-pill" id="tierPill" hidden></span>
 
         <div class="app-profile-menu">
 
@@ -141,7 +146,7 @@
 
 
 <%@ include file="/WEB-INF/views/include/appModals.jsp" %>
-
+<%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
 
 <script>
     const contextPath = '${pageContext.request.contextPath}';
@@ -160,6 +165,7 @@
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/photoUpload.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/report.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/feed/feed.js"></script>
 

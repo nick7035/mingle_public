@@ -78,8 +78,28 @@ public class ReportServiceImpl implements ReportService {
                 detail = detail.substring(0, MAX_DETAIL_LENGTH);
             }
         }
+        int type = request.getReportType();
+        System.out.println("신고 타입 : "+type);
+        String typeString="USER";
+        switch(type){
+            case 0:
+                typeString="USER";
+                break;
+            case 1:
+                typeString="MESSAGE";
+                break;
+            case 2:
+                typeString = "FEED";
+                break;
+            case 3:
+                typeString = "COMMENT";
+                break;
+            default:
+                typeString="USER";
+                break;
+        }
 
-        reportMapper.insertReport(reporterId, targetUserId, request.getReason(), detail.isEmpty() ? null : detail);
+        reportMapper.insertReport(reporterId, targetUserId,typeString ,request.getReason(), detail.isEmpty() ? null : detail);
 
         log.info("회원 신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
                 + ", reason: " + request.getReason());

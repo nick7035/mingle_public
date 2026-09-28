@@ -1,0 +1,494 @@
+/* 공통 변수 / 리셋 / 상단 네비게이션은 resources/css/common.css로 옮겼다 */
+
+
+/* =========================
+   전체 컨테이너
+   ========================= */
+
+.chat-list-container {
+    width: 100%;
+    max-width: 760px;
+
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.chat-list-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.chat-list-header h2 {
+    margin: 0;
+
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--gold);
+}
+
+.chat-list-header .back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    border-radius: 50%;
+
+    color: var(--text-dim);
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.chat-list-header .back-btn:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+
+/* =========================
+   섹션 카드
+   ========================= */
+
+.like-section,
+.chat-section {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+
+    background: var(--surface);
+}
+
+.like-section {
+    padding: 8px 4px 6px;
+}
+
+.chat-section {
+    padding: 8px 8px 10px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+
+    padding: 14px 18px 6px;
+}
+
+.section-header h3 {
+    margin: 0;
+
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.section-link {
+    margin-left: auto;
+
+    color: var(--text-muted);
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.section-link:hover {
+    color: var(--gold);
+}
+
+.section-count {
+    margin-left: 4px;
+
+    color: var(--gold);
+}
+
+
+/* =========================
+   좋아요 가로 리스트
+   ========================= */
+
+.like-list {
+    display: flex;
+    gap: 16px;
+
+    padding: 8px 18px 14px;
+
+    overflow-x: auto;
+
+    scrollbar-width: none;
+}
+
+.like-list::-webkit-scrollbar {
+    display: none;
+}
+
+.like-item {
+    width: 82px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    cursor: pointer;
+}
+
+.like-profile {
+    position: relative;
+
+    width: 66px;
+    height: 66px;
+
+    margin-bottom: 7px;
+}
+
+.like-image,
+.chat-profile-image,
+.chat-profile-placeholder {
+    border-radius: 50%;
+}
+
+.like-image {
+    width: 66px;
+    height: 66px;
+
+    display: block;
+
+    object-fit: cover;
+
+    border: 1px solid var(--border);
+}
+
+.like-placeholder,
+.chat-profile-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--surface-alt);
+    color: var(--text-dim);
+
+    font-size: 18px;
+}
+
+.like-name {
+    width: 100%;
+
+    margin-bottom: 5px;
+
+    text-align: center;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 매칭 전 메시지 (플레티넘의 슈퍼 좋아요) */
+.like-message {
+    width: 100%;
+
+    margin-bottom: 5px;
+    padding: 3px 6px;
+
+    border-radius: 8px;
+
+    background: rgba(59, 130, 246, 0.14);
+    color: var(--info);
+
+    font-size: 10px;
+    text-align: center;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.like-back-btn {
+    width: 28px;
+    height: 28px;
+
+    padding: 0;
+
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+
+    background: var(--surface-alt);
+    color: var(--gold);
+
+    font-size: 16px;
+    line-height: 26px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s ease,
+        transform 0.1s ease;
+}
+
+.like-back-btn:hover {
+    background: rgba(212, 175, 55, 0.16);
+}
+
+.like-back-btn:active {
+    transform: scale(0.9);
+}
+
+
+/* 가려진 좋아요 (무료 회원) */
+
+.like-item.locked .like-image {
+    filter: blur(3px);
+}
+
+.like-item.locked .like-name {
+    color: var(--text-dim);
+}
+
+.like-item.locked .like-profile::after {
+    content: "🔒";
+
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 66px;
+    height: 66px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 20px;
+}
+
+
+/* 슈퍼 좋아요를 보낸 회원 */
+
+.like-item.super-liked-me .like-image {
+    border: 2px solid var(--info);
+
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+.super-like-badge {
+    color: var(--info);
+}
+
+
+/* =========================
+   채팅 리스트
+   ========================= */
+
+.chat-list {
+    width: 100%;
+}
+
+.chat-item {
+    display: flex;
+    align-items: center;
+
+    min-height: 78px;
+
+    padding: 12px 14px;
+
+    border-radius: 14px;
+
+    cursor: pointer;
+
+    transition: background 0.15s ease;
+}
+
+.chat-item:hover {
+    background: var(--surface-alt);
+}
+
+.chat-profile {
+    width: 50px;
+    height: 50px;
+
+    flex-shrink: 0;
+
+    margin-right: 14px;
+}
+
+.chat-profile-image,
+.chat-profile-placeholder {
+    width: 50px;
+    height: 50px;
+}
+
+.chat-profile-image {
+    display: block;
+
+    object-fit: cover;
+
+    border: 1px solid var(--border);
+}
+
+.chat-info {
+    flex: 1;
+
+    min-width: 0;
+}
+
+.chat-top {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+
+    margin-bottom: 5px;
+}
+
+.chat-nickname {
+    min-width: 0;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-top .chat-nickname {
+    flex: 0 1 auto;
+}
+
+.last-message-time {
+    flex-shrink: 0;
+
+    margin-left: auto;
+    padding-left: 10px;
+
+    font-size: 11px;
+    color: var(--text-dim);
+
+    white-space: nowrap;
+}
+
+.chat-bottom {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+}
+
+.last-message {
+    flex: 1;
+
+    min-width: 0;
+
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-muted);
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 안 읽은 대화: 점 + 굵은 글씨 */
+
+.chat-item.unread .last-message {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.unread-dot {
+    width: 9px;
+    height: 9px;
+
+    flex-shrink: 0;
+
+    margin-left: 10px;
+
+    border-radius: 50%;
+
+    background: var(--danger);
+}
+
+/* 상대가 매칭을 취소한 대화 (대화 내용만 볼 수 있음) */
+
+.chat-item.read-only {
+    opacity: 0.6;
+}
+
+.read-only-badge {
+    flex-shrink: 0;
+
+    margin-left: 8px;
+    padding: 2px 8px;
+
+    border-radius: 999px;
+
+    background: var(--border);
+    color: var(--text-muted);
+
+    font-size: 10px;
+}
+
+/* 메시지가 아직 없는 새 매칭 */
+
+.new-match-badge {
+    flex-shrink: 0;
+
+    margin-left: 8px;
+    padding: 2px 8px;
+
+    border-radius: 999px;
+
+    background: rgba(212, 175, 55, 0.15);
+    color: var(--gold);
+
+    font-size: 10px;
+    font-weight: 700;
+}
+
+
+/* =========================
+   빈 상태
+   ========================= */
+
+.like-list-empty {
+    width: 100%;
+
+    padding: 25px 20px;
+
+    text-align: center;
+
+    color: var(--text-dim);
+
+    font-size: 12px;
+}
+
+.chat-list-empty {
+    padding: 45px 20px;
+
+    text-align: center;
+
+    color: var(--text-dim);
+
+    font-size: 13px;
+}
+
+
+/* =========================
+   모바일
+   ========================= */
+
+@media (max-width: 600px) {
+
+    .chat-list-container {
+        padding: 20px 12px 60px;
+    }
+}

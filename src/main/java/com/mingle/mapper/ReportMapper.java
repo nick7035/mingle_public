@@ -18,6 +18,7 @@ public interface ReportMapper {
 	int insertReport(
 			@Param("reporterId") int reporterId,
 			@Param("targetUserId") int targetUserId,
+			@Param("type") String type,
 			@Param("reason") String reason,
 			@Param("detail") String detail);
 
