@@ -57,6 +57,36 @@
 
     background: var(--surface);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+
+    overscroll-behavior: contain;
+}
+
+/* 기본 스크롤바는 둥근 모서리를 뚫고 나와 어색하므로 얇고 어둡게,
+   위아래는 모서리 곡선만큼 띄워서 카드 안쪽에만 보이게 한다 */
+.user-detail-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.user-detail-content::-webkit-scrollbar-track {
+    margin: 24px 0;
+    background: transparent;
+}
+
+.user-detail-content::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 10px;
+}
+
+.user-detail-content::-webkit-scrollbar-thumb:hover {
+    background: var(--text-dim);
+}
+
+/* ::-webkit-scrollbar를 모르는 브라우저(Firefox)용 */
+@supports not selector(::-webkit-scrollbar) {
+    .user-detail-content {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+    }
 }
 
 .user-detail-close-btn {

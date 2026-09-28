@@ -136,13 +136,17 @@ body {
 }
 
 .app-profile-btn {
-    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 
-    border: none;
+    padding: 5px 16px 5px 5px;
+
+    border: 1px solid var(--border);
     border-radius: 999px;
 
-    background: var(--gold);
-    color: var(--bg);
+    background: var(--surface);
+    color: var(--text);
 
     font-size: 13px;
     font-weight: 700;
@@ -154,7 +158,17 @@ body {
 }
 
 .app-profile-btn:hover {
-    background: var(--gold-hover);
+    background: var(--surface-alt);
+}
+
+/* 프로필 버튼 안의 내 사진 (common.js loadProfileBtnAvatar가 넣는다) */
+.app-profile-avatar {
+    display: block;
+    width: 24px;
+    height: 24px;
+
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .app-profile-dropdown {

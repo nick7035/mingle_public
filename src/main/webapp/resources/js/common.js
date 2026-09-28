@@ -962,6 +962,8 @@ function initProfileMenu() {
         return;
     }
 
+    loadProfileBtnAvatar(button);
+
     button.addEventListener("click", function (event) {
 
         event.stopPropagation();
@@ -981,6 +983,27 @@ function initProfileMenu() {
             dropdown.hidden = true;
         }
     });
+}
+
+
+/* 프로필 버튼 앞에 내 대표 사진을 작은 동그라미로 붙인다
+   GET /api/users/me → { nickname, photoUrl, ... } (사진 없으면 이니셜 아바타) */
+function loadProfileBtnAvatar(button) {
+
+    const avatar = document.createElement("img");
+    avatar.className = "app-profile-avatar";
+    avatar.alt = "";
+    avatar.src = initialsAvatarUrl("나");
+
+    button.prepend(avatar);
+
+    fetchJson("/api/users/me")
+        .then(function (me) {
+            avatar.src = avatarUrl(me.photoUrl, me.nickname);
+        })
+        .catch(function (error) {
+            console.error("내 사진 조회 오류:", error);
+        });
 }
 
 
