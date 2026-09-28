@@ -19,12 +19,16 @@
 }
 
 .discover-sidebar {
+    position: sticky;
+    top: 64px;
+
     flex-shrink: 0;
     width: 260px;
 
     box-sizing: border-box;
-    min-height: calc(100vh - 64px);
+    height: calc(100vh - 64px);
     padding: 20px 18px 20px 0;
+    overflow-y: auto;
 
     border-right: 1px solid var(--border);
 
