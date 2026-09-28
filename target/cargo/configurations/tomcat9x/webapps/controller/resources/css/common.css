@@ -1,0 +1,301 @@
+#notificationContainer {
+    position: fixed;
+
+    right: 24px;
+    bottom: 24px;
+
+    width: 320px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    z-index: 9999;
+}
+
+
+.notification-toast {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+
+    padding: 14px 15px;
+
+    background: #16161f;
+
+    border: 1px solid #262638;
+
+    border-radius: 14px;
+
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.45);
+
+    opacity: 0;
+
+    transform:
+        translateY(20px);
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease;
+
+    cursor: pointer;
+}
+
+
+.notification-toast.show {
+    opacity: 1;
+
+    transform:
+        translateY(0);
+}
+
+
+.notification-icon {
+    width: 38px;
+    height: 38px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-right: 11px;
+
+    border-radius: 50%;
+
+    background: #1f1f2e;
+
+    font-size: 17px;
+}
+
+
+.notification-content {
+    flex: 1;
+
+    min-width: 0;
+}
+
+
+.notification-title {
+    margin-bottom: 4px;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    color: #f3f4f6;
+}
+
+
+.notification-message {
+    font-size: 12px;
+
+    color: #9ca3af;
+
+    line-height: 1.4;
+
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+}
+
+
+.notification-close {
+    width: 25px;
+    height: 25px;
+
+    padding: 0;
+
+    border: none;
+
+    background: transparent;
+
+    color: #6b7280;
+
+    font-size: 18px;
+
+    line-height: 25px;
+
+    cursor: pointer;
+}
+
+
+@media (max-width: 600px) {
+
+    #notificationContainer {
+        right: 12px;
+        bottom: 12px;
+
+        width: calc(100% - 24px);
+        max-width: 340px;
+    }
+}
+
+/* =========================================================
+   로그아웃 (추천 회원 / 채팅 목록 화면 헤더)
+   ========================================================= */
+
+.logout-link {
+    margin-left: auto;
+
+    padding: 6px 10px;
+
+    color: #9ca3af;
+
+    font-size: 13px;
+    text-decoration: none;
+
+    white-space: nowrap;
+}
+
+.logout-link:hover {
+    color: #d4af37;
+}
+
+
+/* 관리자에게만 보이는 요소 (common.js의 showAdminOnly가 hidden을 푼다) */
+.admin-only[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   페이지 맨 위 헤더 (카드형 화면: 내 프로필 / 고객 문의 / 관리자 / 채팅방)
+   auth.css의 body는 가운데 정렬이라 헤더가 있는 화면은 위에서부터 세로로 쌓는다
+   ========================================================= */
+
+body.has-header {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.page-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 64px;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 0 20px;
+
+    background: #16161f;
+    border-bottom: 1px solid #262638;
+}
+
+.page-header h2 {
+    margin: 0;
+
+    color: #f3f4f6;
+    font-size: 21px;
+    white-space: nowrap;
+}
+
+/* auth.css의 button 기본 스타일(골드 배경)을 덮는다 */
+.page-header .back-btn,
+.page-header .back-btn:hover {
+    width: 32px;
+    height: 32px;
+
+    margin: 0;
+    padding: 0;
+
+    background: transparent;
+    color: #9ca3af;
+
+    font-size: 20px;
+}
+
+.page-header .back-btn:hover {
+    color: #f3f4f6;
+}
+
+
+/* =========================================================
+   헤더 메뉴 묶음 (피드 / 프로필 등 flex 헤더의 오른쪽)
+   링크마다 margin-left: auto가 있으면 flex에서 빈칸이 나뉘므로 묶음 안에서는 끈다
+   ========================================================= */
+
+.header-nav {
+    margin-left: auto;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.header-nav .logout-link {
+    margin-left: 0;
+}
+
+
+/* =========================================================
+   알림함 링크 + 안 읽은 알림 배지 (common.js가 숫자를 채운다)
+   ========================================================= */
+
+.notification-link {
+    position: relative;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+
+    border-radius: 8px;
+
+    background: #fb7185;
+    color: #fff;
+
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+.notification-badge[hidden] {
+    display: none;
+}
+
+
+/* =========================================================
+   채팅 아이콘 빨간 점 (Tinder 기준: 숫자 없이 점만)
+   안 읽은 대화 / 안 열어 본 새 매칭 / 새 좋아요가 있으면 common.js가 보여 준다
+   ========================================================= */
+
+.chat-link {
+    position: relative;
+}
+
+.chat-dot {
+    position: absolute;
+    top: 0;
+    right: -2px;
+
+    width: 9px;
+    height: 9px;
+
+    border-radius: 50%;
+
+    background: #fb7185;
+}
+
+.chat-dot[hidden] {
+    display: none;
+}

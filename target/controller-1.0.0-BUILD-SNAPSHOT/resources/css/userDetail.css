@@ -1,0 +1,234 @@
+/* =========================================================
+   회원 상세 모달 (공용)
+   스와이프 카드 / 채팅 상대 사진을 누르면 연다
+   마크업은 include/userDetailModal.jsp, 동작은 resources/js/userDetail.js
+   페이지 자체의 :root 색상 변수(--bg, --surface, --gold ...)를 그대로 쓴다
+   ========================================================= */
+
+/* 누르면 상세 모달이 열리는 사진 (채팅방 헤더의 상대 사진 등) */
+.user-detail-trigger {
+    cursor: pointer;
+    transition: box-shadow 0.15s ease;
+}
+
+.user-detail-trigger:hover {
+    box-shadow: 0 0 0 2px var(--gold);
+}
+
+
+/* =========================
+   유저 상세 모달
+   ========================= */
+
+.user-detail-modal {
+    display: none;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 100%;
+
+    background: rgba(0, 0, 0, 0.7);
+
+    justify-content: center;
+    align-items: center;
+
+    z-index: 1000;
+}
+
+.user-detail-modal.show {
+    display: flex;
+}
+
+.user-detail-content {
+    position: relative;
+
+    width: 440px;
+    max-width: 90%;
+    max-height: 86vh;
+
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    border: 1px solid var(--border);
+    border-radius: 24px;
+
+    background: var(--surface);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.user-detail-close-btn {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.4);
+    color: #fff;
+
+    font-size: 22px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.user-detail-close-btn:hover {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+
+/* 사진 갤러리 (1~3장, 대표 사진이 가장 크게 보이도록 renderUserDetailPhotos가 count-1/2/3 클래스를 붙인다) */
+
+.user-detail-photos {
+    display: grid;
+    grid-template-rows: 1fr;
+    gap: 4px;
+
+    height: 320px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.user-detail-photos.count-1 {
+    grid-template-columns: 1fr;
+}
+
+.user-detail-photos.count-2 {
+    grid-template-columns: 2fr 1fr;
+}
+
+.user-detail-photos.count-3 {
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: 1fr 1fr;
+}
+
+/* 대표 사진 (항상 첫 번째) : 2장이면 왼쪽 전체, 3장이면 왼쪽에서 두 줄을 차지해 가장 크게 보인다 */
+.user-detail-photos.count-3 .user-detail-photo:first-child {
+    grid-row: 1 / span 2;
+}
+
+.user-detail-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+
+    object-fit: cover;
+}
+
+.user-detail-info {
+    padding: 20px 22px 25px;
+}
+
+.user-detail-info h2 {
+    margin: 0 0 4px;
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.user-detail-subtext {
+    margin-bottom: 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+
+/* 학력 / 신장 / 흡연 여부 / 음주 빈도 / 종교 / MBTI (입력된 항목만 렌더링된다) */
+
+.user-detail-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    margin-bottom: 16px;
+}
+
+.user-detail-info-box {
+    padding: 11px 13px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: var(--surface-alt);
+}
+
+.user-detail-info-label {
+    margin-bottom: 5px;
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.user-detail-info-value {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.user-detail-info-value.gold {
+    color: var(--gold);
+}
+
+.user-detail-section-label {
+    margin-bottom: 8px;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-detail-section-label.gold {
+    color: var(--gold);
+}
+
+.user-detail-interests-section {
+    margin-bottom: 16px;
+}
+
+.user-detail-interests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.user-detail-interests .user-tag-chip {
+    padding: 6px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.user-detail-intro-box {
+    padding: 15px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: var(--surface-alt);
+}
+
+#userDetailIntroduction {
+    margin: 0;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+}
+

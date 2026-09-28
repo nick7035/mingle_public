@@ -1,0 +1,681 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap');
+
+:root {
+    --bg: #0b0b10;
+    --surface: #16161f;
+    --surface-alt: #1f1f2e;
+    --border: #262638;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --text-dim: #6b7280;
+    --gold: #d4af37;
+    --gold-hover: #f5dd90;
+    --danger: #fb7185;
+}
+
+body.profile-page {
+    margin: 0;
+    min-height: 100vh;
+
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+}
+
+
+/* =========================================================
+   상단 네비게이션 (userList.css의 .app-nav와 톤을 맞춘다)
+   ========================================================= */
+
+.profile-page .app-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 28px;
+
+    height: 64px;
+    padding: 0 28px;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.profile-page .app-nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.profile-page .app-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* 관리자 계정에게만 보인다 (common.js의 showAdminOnly) */
+.profile-page .app-admin-btn {
+    padding: 4px 10px;
+
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.profile-page .app-admin-btn:hover {
+    background: rgba(212, 175, 55, 0.12);
+}
+
+.profile-page .app-nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+}
+
+.profile-page .app-nav-tab {
+    padding: 8px 2px;
+
+    border-bottom: 2px solid transparent;
+
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.profile-page .app-nav-tab:hover {
+    color: var(--text);
+}
+
+.profile-page .app-nav-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.profile-page .app-profile-menu {
+    position: relative;
+}
+
+.profile-page .app-profile-btn {
+    padding: 8px 18px;
+
+    border: none;
+    border-radius: 999px;
+
+    background: var(--gold);
+    color: var(--bg);
+
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.profile-page .app-profile-btn:hover {
+    background: var(--gold-hover);
+}
+
+.profile-page .app-profile-dropdown {
+    display: none;
+
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+
+    flex-direction: column;
+
+    min-width: 170px;
+    padding: 6px;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.profile-page .app-profile-dropdown:not([hidden]) {
+    display: flex;
+}
+
+.profile-page .app-profile-dropdown a {
+    padding: 10px 12px;
+
+    border-radius: 9px;
+
+    color: var(--text);
+    font-size: 13px;
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.profile-page .app-profile-dropdown a:hover {
+    background: var(--surface-alt);
+    color: var(--gold);
+}
+
+@media (max-width: 720px) {
+    .profile-page .app-nav-tabs {
+        display: none;
+    }
+}
+
+
+/* =========================================================
+   전체
+   ========================================================= */
+
+.profile-container {
+    width: 100%;
+    max-width: 760px;
+
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+}
+
+
+/* =========================================================
+   짧은 항목을 나란히 묶는 그리드 (계정 / 프로필 카드)
+   ========================================================= */
+
+.profile-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.profile-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.profile-grid-3 .field-full {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 560px) {
+    .profile-grid-2,
+    .profile-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.profile-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-bottom: 20px;
+}
+
+.profile-title .back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    border-radius: 50%;
+
+    color: var(--text-dim);
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.profile-title .back-btn:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+.profile-title h2 {
+    margin: 0;
+
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--gold);
+}
+
+.profile-message {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: var(--surface-alt);
+    color: var(--text-muted);
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* profileForm.js의 showFormResult가 #profileResult에 붙이는 클래스 (가입 화면과 공용) */
+
+.profile-page .auth-message {
+    margin: -6px 0 16px;
+    padding: 10px 14px;
+
+    border-radius: 10px;
+
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--gold);
+
+    font-size: 13px;
+}
+
+.profile-page .auth-error {
+    margin: -6px 0 16px;
+    padding: 10px 14px;
+
+    border-radius: 10px;
+
+    background: rgba(251, 113, 133, 0.12);
+    color: var(--danger);
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   카드 (모달 톤에 맞춘 섹션 컨테이너)
+   ========================================================= */
+
+.profile-card {
+    margin-bottom: 16px;
+    padding: 20px 22px;
+
+    border: 1px solid var(--border);
+    border-radius: 20px;
+
+    background: var(--surface);
+}
+
+.profile-card h3 {
+    margin: 0 0 14px;
+
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.profile-guide {
+    margin: 0 0 16px;
+
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   입력 요소
+   ========================================================= */
+
+.profile-container label {
+    display: block;
+
+    margin-bottom: 6px;
+
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.profile-container input,
+.profile-container select,
+.profile-container textarea {
+    width: 100%;
+
+    padding: 12px;
+    margin-bottom: 15px;
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    background: var(--surface-alt);
+    color: var(--text);
+
+    font-size: 14px;
+    font-family: inherit;
+
+    resize: vertical;
+}
+
+.profile-container input::placeholder,
+.profile-container textarea::placeholder {
+    color: var(--text-dim);
+}
+
+.profile-container input:disabled {
+    opacity: 0.6;
+}
+
+.profile-container input:focus,
+.profile-container select:focus,
+.profile-container textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+}
+
+
+/* 닉네임 + 중복 확인 버튼 */
+
+.inline-field {
+    display: flex;
+    gap: 8px;
+}
+
+.profile-container .inline-field input {
+    flex: 1;
+}
+
+.profile-container .inline-field input {
+    min-width: 0;
+    height: 44px;
+
+    padding: 0 12px;
+}
+
+.profile-container .inline-field button {
+    width: auto;
+    height: 44px;
+    flex-shrink: 0;
+
+    margin-top: 0;
+    margin-bottom: 15px;
+    padding: 0 12px;
+
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.field-result {
+    margin: -10px 0 12px;
+
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.field-result.ok {
+    color: #4ade80;
+}
+
+.field-result.fail {
+    color: var(--danger);
+}
+
+
+/* =========================================================
+   버튼
+   ========================================================= */
+
+.profile-container button {
+    width: 100%;
+
+    padding: 12px;
+    margin-top: 5px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: var(--gold);
+    color: var(--bg);
+
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.profile-container button:hover {
+    background: var(--gold-hover);
+}
+
+.secondary-btn {
+    background: var(--surface-alt) !important;
+    color: var(--gold) !important;
+
+    border: 1px solid var(--gold) !important;
+}
+
+.secondary-btn:hover {
+    background: rgba(212, 175, 55, 0.12) !important;
+}
+
+.danger-btn {
+    background: var(--surface-alt) !important;
+    color: var(--danger) !important;
+
+    border: 1px solid var(--danger) !important;
+}
+
+.danger-btn:hover {
+    background: rgba(251, 113, 133, 0.12) !important;
+}
+
+.profile-save-row {
+    display: flex;
+    justify-content: flex-end;
+
+    margin-top: 8px;
+}
+
+.profile-save-btn {
+    width: auto;
+
+    padding: 13px 40px;
+    margin-top: 0;
+
+    border-radius: 999px;
+}
+
+
+/* =========================================================
+   등록된 사진
+   ========================================================= */
+
+.photo-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    margin-bottom: 4px;
+}
+
+.photo-item {
+    position: relative;
+
+    width: 110px;
+}
+
+.photo-item img {
+    width: 110px;
+    height: 140px;
+
+    object-fit: cover;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.photo-item.primary img {
+    border: 2px solid var(--gold);
+}
+
+.photo-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+
+    padding: 2px 7px;
+
+    border-radius: 999px;
+
+    background: var(--gold);
+    color: var(--bg);
+
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.photo-actions {
+    display: flex;
+    gap: 5px;
+
+    margin-top: 5px;
+}
+
+.photo-actions button {
+    flex: 1;
+
+    margin: 0;
+    padding: 5px 0;
+
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    background: var(--surface-alt);
+    color: var(--text-dim);
+
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.photo-actions button:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+
+/* =========================================================
+   관심사 추가 입력 (interest.css의 칩 목록 아래)
+   ========================================================= */
+
+.interest-add {
+    display: flex;
+    gap: 8px;
+
+    margin-bottom: 10px;
+}
+
+.profile-container .interest-add input {
+    flex: 1;
+    margin-bottom: 0 !important;
+}
+
+.profile-container .interest-add button {
+    width: auto;
+    flex-shrink: 0;
+
+    margin-top: 0;
+}
+
+
+/* =========================================================
+   하단 링크
+   ========================================================= */
+
+.profile-links {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+
+    margin-top: 24px;
+}
+
+.profile-links a {
+    color: var(--text-dim);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.profile-links a:hover {
+    color: var(--gold);
+}
+
+
+/* =========================================================
+   관심사 칩 (interest.css를 이 화면에서만 어둡게 덮어쓴다)
+   ========================================================= */
+
+.profile-page .interest-item {
+    border-color: var(--border);
+    background: var(--surface-alt);
+    color: var(--text-muted);
+}
+
+.profile-page .interest-item:has(input:checked) {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+
+/* =========================================================
+   임시 사진 미리보기 (photoUpload.css를 이 화면에서만 어둡게 덮어쓴다)
+   ========================================================= */
+
+.profile-page .temp-photo img {
+    border: 1px dashed var(--gold);
+}
+
+.profile-page .temp-photo-remove {
+    background: var(--surface-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+
+/* =========================================================
+   크기 계산 / 높이 통일 (auth.css의 box-sizing 없이 쓰므로 여기서 잡는다)
+   ========================================================= */
+
+.profile-page *,
+.profile-page *::before,
+.profile-page *::after {
+    box-sizing: border-box;
+}
+
+.profile-container input,
+.profile-container select {
+    height: 44px;
+}
+
+.profile-container input[type="file"] {
+    height: auto;
+}
+
+.profile-page .interest-item input {
+    width: auto;
+    height: auto;
+
+    margin: 0;
+    padding: 0;
+}
+
+.profile-container .interest-add button {
+    height: 44px;
+}

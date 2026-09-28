@@ -1,0 +1,15 @@
+# =====================================================================
+# JWT 토큰 로그인 (security.JwtProvider)
+#
+# 화면(JSP)은 세션 로그인을 그대로 쓰고,
+# 앱 / 외부 클라이언트는 POST /api/auth/token 으로 토큰을 받아
+# Authorization: Bearer {토큰} 헤더로 /api/** 를 호출한다.
+#
+#   secret            : 서명 키 (Base64, 32바이트 이상). 운영에서는 반드시 새로 만들고 저장소에 올리지 않는다
+#   expirationMinutes : 토큰 유효 시간 (분)
+#
+# 사용법: 이 파일을 jwt.properties로 복사한 뒤 secret 값을 새로 만들어 채운다.
+#   생성 예시 (Git Bash): openssl rand -base64 48
+# =====================================================================
+jwt.secret=여기에_새로_만든_서명_키를_넣으세요
+jwt.expirationMinutes=1440

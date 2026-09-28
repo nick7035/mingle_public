@@ -1,0 +1,18 @@
+# =====================================================================
+# 카카오 로그인 설정 (service.KakaoApiClient)
+#
+# 카카오 개발자 콘솔 (https://developers.kakao.com) > 내 애플리케이션
+#   restApiKey   : 앱 키 > REST API 키
+#   redirectUri  : 비워 두면 접속한 주소 기준으로 만든다 (예: http://localhost:8082/controller/login/kakao/callback)
+#                  고정하고 싶을 때만 적는다. 어느 쪽이든 카카오 로그인 > Redirect URI 에 등록돼 있어야 한다
+#   clientSecret : 보안 > Client Secret 을 "사용함"으로 켰을 때만 입력 (끄면 비워 둔다)
+#
+# 카카오 로그인 > 동의항목에서 "카카오계정(이메일)"을 켜면 가입 이메일로 쓴다
+# (동의하지 않은 회원은 kakao_{회원번호}@kakao.local 로 저장)
+#
+# 사용법: 이 파일을 kakao.properties로 복사한 뒤 실제 값을 채운다.
+# 카카오 로그인 기능이 당장 필요 없다면 값을 비워 둬도 서버는 뜬다 (그 기능만 안 됨).
+# =====================================================================
+kakao.restApiKey=
+kakao.redirectUri=
+kakao.clientSecret=

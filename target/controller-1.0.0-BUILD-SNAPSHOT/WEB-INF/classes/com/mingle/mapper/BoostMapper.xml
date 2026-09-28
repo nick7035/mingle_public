@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.BoostMapper">
+
+    <!-- 추천 목록에서 앞쪽에 보이는 기준은 UserMapper.xml의 boosted (SYSDATE < ends_at) -->
+    <insert id="insertBoost">
+        INSERT INTO mingle_boosts (id, user_id, started_at, ends_at)
+        VALUES (
+            seq_mingle_boosts.NEXTVAL,
+            #{userId},
+            SYSDATE,
+            SYSDATE + #{minutes} / 1440
+        )
+    </insert>
+
+
+    <select id="selectActiveBoostEndsAt" resultType="java.util.Date">
+        SELECT MAX(ends_at)
+        FROM mingle_boosts
+        WHERE user_id = #{userId}
+          AND ends_at &gt; SYSDATE
+    </select>
+
+
+    <select id="countBoostsSince" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_boosts
+        WHERE user_id    = #{userId}
+          AND started_at &gt; SYSDATE - #{days}
+    </select>
+
+
+    <select id="selectOldestBoostSince" resultType="java.util.Date">
+        SELECT MIN(started_at)
+        FROM mingle_boosts
+        WHERE user_id    = #{userId}
+          AND started_at &gt; SYSDATE - #{days}
+    </select>
+
+</mapper>
