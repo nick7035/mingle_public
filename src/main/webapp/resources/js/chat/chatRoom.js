@@ -854,4 +854,49 @@ document.addEventListener("DOMContentLoaded", function () {
             openReportModal(partnerId, matchId);
         });
     }
+
+    document.addEventListener("DOMContentLoaded", function () {
+    const blockBtn = document.getElementById("blockBtn");
+
+    if (blockBtn) {
+        blockBtn.addEventListener("click", function () {
+            const targetId = blockBtn.getAttribute("data-target-id");
+            
+            if (!targetId || targetId === "") {
+                alert("차단할 상대방 유저 정보를 찾을 수 없습니다.");
+                return;
+            }
+
+            if (confirm("이 유저를 차단하시겠습니까?")) {
+                // 비동기로 백엔드에 차단 신호 전달
+                fetch(`${contextPath}/api/blocks`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        blockedId: Number(targetId)
+                    })
+                })
+                .then(response => {
+                    if (response.ok) return response.json();
+                    throw new Error("서버 통신 실패");
+                })
+                .then(data => {
+                    if (data.success) {
+                        alert("차단이 완료되었습니다.");
+                        location.href = `${contextPath}/chats`; // 차단 후 목록으로 이동
+                    } else {
+                        alert(data.message || "차단 처리 중 실패했습니다.");
+                    }
+                })
+                .catch(error => {
+                    console.error("에러:", error);
+                    alert("차단 요청 중 오류가 발생했습니다.");
+                });
+            }
+        });
+    }
+});
+
 });

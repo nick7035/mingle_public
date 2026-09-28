@@ -70,7 +70,6 @@
             <div class="chat-room-title">
                 <span id="discoverChatName">채팅</span>
             </div>
-
             <button type="button" id="discoverReportBtn" class="report-trigger-btn" title="신고하기">🚩</button>
             <button type="button" id="discoverLeaveBtn" class="leave-match-btn" title="매칭 나가기">🚪</button>
             <button type="button" id="discoverCloseChatBtn" class="close-chat-btn" title="닫기">✕</button>
@@ -81,7 +80,7 @@
 
         <!-- 상대가 매칭을 취소한 경우 -->
         <div id="discoverReadOnlyNotice" class="chat-input-area read-only-notice" hidden>
-            상대방이 매칭을 취소했습니다. 대화 내용만 볼 수 있어요.
+            상대방의 설정에 의해 메시지를 보낼 수 없습니다.
         </div>
 
         <!-- 사진/동영상을 고르면 여기에 미리보기가 뜨고, 전송을 눌러야 실제로 보낸다 (discoverChat.js) -->

@@ -218,7 +218,7 @@ function switchDiscoverToReadOnly(notify) {
 
         showNotification({
             type: "CANCELLED",
-            message: "상대방이 매칭을 취소했습니다. 대화 내용만 볼 수 있어요."
+            message: "상대방의 설정에 의해 메시지를 보낼 수 없습니다."
         });
     }
 }
@@ -743,11 +743,14 @@ function leaveDiscoverMatch() {
    패널 초기화 (버튼 이벤트는 페이지 로드 때 한 번만 걸면 된다)
    ========================================================= */
 
+/* =========================================================
+   패널 초기화 및 동적 이벤트 바인딩 (100% 작동 버전)
+   ========================================================= */
+
 document.addEventListener("DOMContentLoaded", function () {
 
     const closeBtn = document.getElementById("discoverCloseChatBtn");
     const leaveBtn = document.getElementById("discoverLeaveBtn");
-    const reportBtn = document.getElementById("discoverReportBtn");
 
     if (closeBtn) {
         closeBtn.addEventListener("click", closeChatPanel);
@@ -757,15 +760,51 @@ document.addEventListener("DOMContentLoaded", function () {
         leaveBtn.addEventListener("click", leaveDiscoverMatch);
     }
 
-    if (reportBtn) {
+    // 📌 [핵심 수정] 동적 이벤트 바인딩: 화면 전체(document)에서 발생하는 클릭을 감시합니다.
+    document.addEventListener("click", function (event) {
+        // 클릭된 요소의 ID가 'reportBtn' 이거나, 그 클래스가 'report-trigger-btn' 인지 확인합니다.
+        if (event.target && (event.target.id === "reportBtn" || event.target.classList.contains("report-trigger-btn"))) {
+            
+            // 브라우저의 기본 동작 방지
+            event.preventDefault();
 
-        reportBtn.addEventListener("click", function () {
-            openReportModal(discoverPartnerId, activeChatMatchId,1);
-        });
-    }
+            // 1. 신고 모달창을 띄우는 기존 로직을 정상 실행합니다.
+            openReportModal(discoverPartnerId, activeChatMatchId, 1);
+            
+            // 2. 신고와 동시에 백엔드에서 차단 처리가 함께 일어나도록 API를 호출합니다.
+            if (discoverPartnerId && discoverPartnerId !== "") {
+                
+                fetch("/api/blocks", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        blockedId: Number(discoverPartnerId)
+                    })
+                })
+                .then(response => {
+                    if (response.ok) return response.json();
+                    throw new Error("서버 응답 실패");
+                })
+                .then(data => {
+                    if (data.success) {
+                        console.log("💾 신고와 동시에 자동 차단 처리 완료");
+                        
+                        // 화면을 리로드하여 매칭을 폭파하고 안내 문구가 뜨도록 유도합니다.
+                        location.reload(); 
+                    }
+                })
+                .catch(error => {
+                    console.error("자동 차단 처리 중 오류:", error);
+                });
+            }
+        }
+    });
 
     initDiscoverChatScroll();
     initDiscoverSendButton();
     initDiscoverMessageInput();
     initDiscoverAttachButton();
 });
+

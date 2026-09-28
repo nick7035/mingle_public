@@ -66,6 +66,9 @@
         <span id="chatPartnerName">채팅</span>
     </div>
 
+    
+
+
     <!-- 신고하기 (report.js의 openReportModal) -->
     <button type="button"
             id="reportBtn"
