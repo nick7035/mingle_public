@@ -139,7 +139,7 @@ public class SwipeServiceImpl implements SwipeService {
 	}
 
 	/**
-	 * 매칭 전 메시지 확인 (플레티넘 + 슈퍼 좋아요만)
+	 * 매칭 전 메시지 확인 (플래티넘 + 슈퍼 좋아요만)
 	 * @return 저장할 메시지 (없으면 null)
 	 */
 	private String checkLikeMessage(SubscriptionTier tier, String action, String rawMessage) {
@@ -155,7 +155,7 @@ public class SwipeServiceImpl implements SwipeService {
 		}
 
 		if (!tier.canMessageBeforeMatch()) {
-			throw new SubscriptionRequiredException("매칭 전에 메시지를 보내려면 플레티넘 구독이 필요해요.");
+			throw new SubscriptionRequiredException("매칭 전에 메시지를 보내려면 플래티넘 구독이 필요해요.");
 		}
 
 		if (message.length() > SubscriptionTier.LIKE_MESSAGE_MAX_LENGTH) {

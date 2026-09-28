@@ -32,7 +32,7 @@ public class SwipeRestController {
     private SwipeService swipeService;
 
     // 스와이프 { targetId, action, message? }
-    // 200 { result, matched } / 400 잘못된 요청 / 403 메시지는 플레티넘만 / 429 좋아요 또는 슈퍼 좋아요 소진
+    // 200 { result, matched } / 400 잘못된 요청 / 403 메시지는 플래티넘만 / 429 좋아요 또는 슈퍼 좋아요 소진
     @PostMapping
     public ResponseEntity<SwipeResponse> swipe(
             @RequestBody SwipeRequest request,

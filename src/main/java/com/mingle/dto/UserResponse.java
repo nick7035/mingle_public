@@ -45,7 +45,7 @@ public class UserResponse {
      */
     private boolean locked;
 
-    /** 매칭 전 메시지 (플레티넘이 슈퍼 좋아요와 함께 보낸 메모, 받은 좋아요 / 추천 카드 / 보낸 좋아요) */
+    /** 매칭 전 메시지 (플래티넘이 슈퍼 좋아요와 함께 보낸 메모, 받은 좋아요 / 추천 카드 / 보낸 좋아요) */
     private String likeMessage;
 
     /** 좋아요를 보낸 시각 (보낸 좋아요 목록) */

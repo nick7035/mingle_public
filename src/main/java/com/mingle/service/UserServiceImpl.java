@@ -95,7 +95,7 @@ public class UserServiceImpl implements UserService {
 	public PageResponse<UserResponse> getSentLikes(int userId, int page) {
 
 		if (!subscriptionService.getTier(userId).canSeeSentLikes()) {
-			throw new SubscriptionRequiredException("보낸 좋아요는 플레티넘 회원만 볼 수 있어요.");
+			throw new SubscriptionRequiredException("보낸 좋아요는 플래티넘 회원만 볼 수 있어요.");
 		}
 
 		int size = LIKE_PAGE_SIZE;
