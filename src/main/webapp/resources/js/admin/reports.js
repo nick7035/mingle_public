@@ -1,12 +1,24 @@
 /* =========================================================
    신고 관리 (관리자)
    - 목록 : GET /api/admin/reports?status=&page=  (PageResponse)
-   - 처리 : PUT /api/admin/reports/{id}          { status, banTarget }
+   - 처리 : PUT /api/admin/reports/{id}          { status, banTarget, banDays }
+            banDays는 정지 기간(일), null이면 영구 정지
 
    필터 / 페이지는 주소(?status=&page=)에도 남겨 새로고침해도 그대로 보이게 한다
    ========================================================= */
 
 const ADMIN_REPORT_API = "/api/admin/reports";
+
+// 정지 기간 (서버는 1 ~ ReportService.MAX_BAN_DAYS일 또는 영구를 받는다)
+const BAN_DAY_OPTIONS = [
+    { value: "1", label: "1일" },
+    { value: "3", label: "3일" },
+    { value: "7", label: "7일" },
+    { value: "30", label: "30일" },
+    { value: "", label: "영구 정지" }
+];
+
+const DEFAULT_BAN_DAYS = "7";
 
 const REPORT_STATUS_LABEL = {
     PENDING: "대기",
@@ -137,7 +149,28 @@ function createReportActions(report) {
     banCheck.name = "banTarget";
     banLabel.appendChild(banCheck);
     banLabel.appendChild(document.createTextNode(" 신고당한 회원 정지"));
-    wrap.appendChild(banLabel);
+
+    // 정지 기간 (정지에 체크해야 고를 수 있다, 값이 ""이면 영구 정지)
+    const banDays = element("select", "report-ban-days");
+    banDays.name = "banDays";
+    banDays.disabled = true;
+
+    BAN_DAY_OPTIONS.forEach(function (option) {
+
+        const item = element("option", null, option.label);
+        item.value = option.value;
+        item.selected = option.value === DEFAULT_BAN_DAYS;
+        banDays.appendChild(item);
+    });
+
+    banCheck.addEventListener("change", function () {
+        banDays.disabled = !banCheck.checked;
+    });
+
+    const banWrap = element("div", "report-ban");
+    banWrap.appendChild(banLabel);
+    banWrap.appendChild(banDays);
+    wrap.appendChild(banWrap);
 
     const buttons = element("div", "report-action-buttons");
 
@@ -157,26 +190,31 @@ function createReportActions(report) {
 
     wrap.addEventListener("submit", function (event) {
         event.preventDefault();
-        processReport(report.id, "RESOLVED", banCheck.checked, [resolveBtn, rejectBtn]);
+        processReport(report.id, "RESOLVED", banCheck.checked,
+            banDays.value ? Number(banDays.value) : null, [resolveBtn, rejectBtn]);
     });
 
     rejectBtn.addEventListener("click", function () {
-        processReport(report.id, "REJECTED", false, [resolveBtn, rejectBtn]);
+        processReport(report.id, "REJECTED", false, null, [resolveBtn, rejectBtn]);
     });
 
     return wrap;
 }
 
 
-function processReport(reportId, status, banTarget, buttons) {
+function processReport(reportId, status, banTarget, banDays, buttons) {
 
     buttons.forEach(function (button) { button.disabled = true; });
 
-    sendJson("PUT", ADMIN_REPORT_API + "/" + reportId, { status: status, banTarget: banTarget })
+    sendJson("PUT", ADMIN_REPORT_API + "/" + reportId,
+            { status: status, banTarget: banTarget, banDays: banTarget ? banDays : null })
         .then(function () {
 
+            const banText = !banTarget ? ""
+                : " (" + (banDays ? banDays + "일 정지" : "영구 정지") + ")";
+
             showResultMessage("reportResult",
-                "#" + reportId + " 신고를 " + REPORT_STATUS_LABEL[status] + " 처리했습니다.", true);
+                "#" + reportId + " 신고를 " + REPORT_STATUS_LABEL[status] + " 처리했습니다." + banText, true);
 
             loadReports(reportState.status, reportState.page);
         })

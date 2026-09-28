@@ -19,6 +19,7 @@ public class UserVO {
     private String status;         // type.AccountStatus
     private Date lastLoginAt;
     private Date withdrawnAt;      // 탈퇴한 시각 (7일 안에 로그인하면 복구)
+    private Date suspendedUntil;   // 정지(BANNED) 풀리는 시각 (null이면 영구 정지)
     private Date createdAt;
     private Date updatedAt;
 }

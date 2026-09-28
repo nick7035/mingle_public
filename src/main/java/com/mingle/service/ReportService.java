@@ -13,6 +13,9 @@ import com.mingle.dto.ReportResponse;
  */
 public interface ReportService {
 
+    /** 정지 기간 최대값 (일, 이보다 길게 막으려면 영구 정지) */
+    int MAX_BAN_DAYS = 365;
+
     /** 잘못된 입력 / 자기 자신 / 이미 신고한 회원이면 IllegalArgumentException */
     void createReport(int reporterId, ReportRequest request);
 

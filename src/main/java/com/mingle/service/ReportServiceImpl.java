@@ -135,8 +135,15 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("신고를 찾을 수 없습니다.");
         }
 
+        Integer banDays = request.getBanDays();
+
+        if (banDays != null && (banDays < 1 || banDays > MAX_BAN_DAYS)) {
+            throw new IllegalArgumentException("정지 기간은 1일 ~ " + MAX_BAN_DAYS + "일 또는 영구 정지만 고를 수 있습니다.");
+        }
+
+        // 기간이 있으면 그 날짜가 지나 로그인할 때 풀린다 (type.AccountStatus.canLogin)
         if ("RESOLVED".equals(request.getStatus()) && request.isBanTarget()) {
-            userMapper.updateAccountStatus(report.getTargetUserId(), "BANNED");
+            userMapper.banUser(report.getTargetUserId(), banDays);
         }
 
         reportMapper.updateReportStatus(reportId, request.getStatus());
@@ -152,6 +159,7 @@ public class ReportServiceImpl implements ReportService {
         }
 
         log.info("신고 처리 - reportId: " + reportId + ", status: " + request.getStatus()
-                + ", banTarget: " + request.isBanTarget());
+                + ", banTarget: " + request.isBanTarget()
+                + (request.isBanTarget() ? ", banDays: " + (banDays == null ? "영구" : banDays) : ""));
     }
 }

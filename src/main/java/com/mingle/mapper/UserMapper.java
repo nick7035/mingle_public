@@ -167,6 +167,11 @@ public interface UserMapper {
 			@Param("userId") int userId,
 			@Param("status") String status);
 
+	// 정지 (days일 뒤에 풀린다, null이면 영구 정지)
+	int banUser(
+			@Param("userId") int userId,
+			@Param("days") Integer days);
+
 	// days일 넘게 접속하지 않은 ACTIVE 회원을 휴면으로 (바뀐 수)
 	int updateDormantAccounts(@Param("days") int days);
 

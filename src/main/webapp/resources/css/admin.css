@@ -131,6 +131,12 @@
     gap: 10px;
 }
 
+.report-ban {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .report-ban-check {
     display: flex;
     align-items: center;
@@ -138,6 +144,25 @@
 
     color: var(--text-dim);
     font-size: 13px;
+}
+
+/* 정지 기간 (정지에 체크해야 고를 수 있다) */
+.report-ban-days {
+    width: auto;
+    padding: 6px 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--surface-alt);
+    color: var(--text);
+
+    font-size: 13px;
+}
+
+.report-ban-days:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .report-action-buttons {

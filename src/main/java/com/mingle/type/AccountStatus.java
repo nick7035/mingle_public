@@ -7,7 +7,7 @@ import java.util.Date;
  *
  * ACTIVE    : 정상
  * PAUSED    : 휴면 (직접 전환했거나 30일 미접속). 추천에 보이지 않고, 다시 로그인하면 ACTIVE로 돌아온다
- * BANNED    : 정지 (로그인 불가)
+ * BANNED    : 정지 (로그인 불가). suspended_until이 있으면 그 시각이 지나면 다시 로그인할 수 있다
  * WITHDRAWN : 탈퇴. 탈퇴 후 7일 안에 로그인하면 복구되고, 지나면 로그인할 수 없다
  */
 public enum AccountStatus {
@@ -32,11 +32,14 @@ public enum AccountStatus {
 
     /** 복구 기간이 지난 탈퇴 계정인지 (이메일 / 카카오 계정 / 닉네임을 비워 재가입을 허용한다) */
     public static boolean isExpiredWithdrawal(String status, Date withdrawnAt) {
-        return of(status) == WITHDRAWN && !canLogin(status, withdrawnAt);
+        return of(status) == WITHDRAWN && !canLogin(status, withdrawnAt, null);
     }
 
-    /** 로그인할 수 있는 상태인지 (휴면 / 복구 가능한 탈퇴는 로그인하면서 ACTIVE로 되돌린다) */
-    public static boolean canLogin(String status, Date withdrawnAt) {
+    /**
+     * 로그인할 수 있는 상태인지
+     * (휴면 / 복구 가능한 탈퇴 / 기간이 끝난 정지는 로그인하면서 ACTIVE로 되돌린다 - AuthService.onLoginSuccess)
+     */
+    public static boolean canLogin(String status, Date withdrawnAt, Date suspendedUntil) {
 
         AccountStatus accountStatus = of(status);
 
@@ -48,7 +51,18 @@ public enum AccountStatus {
             return System.currentTimeMillis() - withdrawnAt.getTime() <= WITHDRAW_RESTORE_DAYS * DAY_MILLIS;
         }
 
+        if (accountStatus == BANNED && suspendedUntil != null) {
+            return System.currentTimeMillis() >= suspendedUntil.getTime();
+        }
+
         return false;
+    }
+
+    /** 아직 정지 중인지 (기간이 끝난 정지는 false, 영구 정지는 true) */
+    public static boolean isSuspended(String status, Date suspendedUntil) {
+
+        return of(status) == BANNED
+                && (suspendedUntil == null || System.currentTimeMillis() < suspendedUntil.getTime());
     }
 
     /** 모르는 값이면 로그인할 수 없도록 BANNED로 본다 */

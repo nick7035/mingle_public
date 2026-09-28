@@ -61,7 +61,7 @@ public class CustomUserDetailService implements UserDetailsService {
                 user.getId(),
                 user.getEmail(),
                 user.getPasswordHash(),
-                AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt()),
+                AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt(), user.getSuspendedUntil()),
                 getAuthorities(user.getId()));
     }
 

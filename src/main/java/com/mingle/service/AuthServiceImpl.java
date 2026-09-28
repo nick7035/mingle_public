@@ -1,5 +1,6 @@
 package com.mingle.service;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -200,7 +201,7 @@ public class AuthServiceImpl implements AuthService {
             return KakaoLoginResult.of(KakaoLoginResult.Type.SIGNUP);
         }
 
-        if (!AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt())) {
+        if (!AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt(), user.getSuspendedUntil())) {
             return KakaoLoginResult.of(KakaoLoginResult.Type.DISABLED);
         }
 
@@ -249,7 +250,14 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException(wrong);
         }
 
-        if (!AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt())) {
+        if (AccountStatus.isSuspended(user.getStatus(), user.getSuspendedUntil())) {
+            throw new DisabledException(user.getSuspendedUntil() == null
+                    ? "이용이 정지된 계정입니다."
+                    : new SimpleDateFormat("yyyy.MM.dd HH:mm").format(user.getSuspendedUntil())
+                            + "까지 이용이 정지된 계정입니다.");
+        }
+
+        if (!AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt(), user.getSuspendedUntil())) {
             throw new DisabledException("정지되었거나 탈퇴한 지 " + AccountStatus.WITHDRAW_RESTORE_DAYS
                     + "일이 지나 로그인할 수 없는 계정입니다.");
         }
