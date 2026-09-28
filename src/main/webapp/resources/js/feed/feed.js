@@ -1,7 +1,7 @@
 /* =========================================================
    피드 (글 / 좋아요 / 댓글)
 
-   목록은 서버가 정한 개수씩 받고, 아래로 스크롤하면 이어서 받는다.
+   목록은 서버가 정한 개수(10개)씩 받고, 목록 아래 "더 보기"를 누르면 이어서 받는다.
    사진은 photoUpload.js가 temp에 올려 두고, 글을 올릴 때 임시 파일명만 보낸다.
    ========================================================= */
 
@@ -49,12 +49,14 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
 
-    onScrollToBottom(function () {
+    // 더 보기 → 다음 page (FeedService.FEED_PAGE_SIZE개씩)
+    document.getElementById("feedMoreBtn")
+        .addEventListener("click", function () {
 
-        if (loadFeeds) {
-            loadFeeds();
-        }
-    });
+            if (loadFeeds) {
+                loadFeeds();
+            }
+        });
 
     document.querySelectorAll(".feed-tab").forEach(function (tab) {
 
@@ -124,6 +126,7 @@ function startFeedTab(tab) {
     currentTabMine = tab.dataset.mine === "true";
 
     document.getElementById("feedList").textContent = "";
+    document.getElementById("feedMoreBtn").hidden = true;
 
     loadFeeds = createPagedLoader({
 
@@ -157,6 +160,9 @@ function startFeedTab(tab) {
             if (data.totalCount === 0) {
                 list.textContent = "아직 올라온 글이 없습니다.";
             }
+
+            // 다음 page가 있을 때만 더 보기 버튼
+            document.getElementById("feedMoreBtn").hidden = !data.hasNext;
         }
     });
 
