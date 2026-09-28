@@ -511,7 +511,7 @@ function sendDiscoverMessage() {
             body: JSON.stringify({
                 matchId: activeChatMatchId,
                 messageType: discoverPendingUpload.messageType,
-                fileUrl: discoverPendingUpload.url
+                tempFileName: discoverPendingUpload.tempFileName
             })
         });
 
@@ -586,7 +586,11 @@ function stageDiscoverFile(file) {
                 return;
             }
 
-            discoverPendingUpload = { url: data.url, messageType: data.messageType };
+            discoverPendingUpload = {
+                tempFileName: data.tempFileName,
+                url: data.url,
+                messageType: data.messageType
+            };
             renderDiscoverPendingFilePreview();
         })
         .catch(function (error) {

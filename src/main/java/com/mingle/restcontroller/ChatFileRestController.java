@@ -16,7 +16,9 @@ import com.mingle.service.ChatFileService;
 /**
  * 채팅 사진 / 동영상 업로드
  *
- * 업로드 후 받은 url, messageType으로 STOMP /app/chat/send 전송
+ * temp 폴더에 올려 두고 미리보기만 보여 준다. 전송 버튼을 눌러
+ * 받은 tempFileName, messageType으로 STOMP /app/chat/send를 보내야 실제로 전송되고,
+ * 그때 서버가 chat 폴더로 옮긴다 (보내지 않으면 temp 파일은 정리 작업이 지운다).
  * 실패 응답은 controller.advice (400 잘못된 파일 / 404·409 채팅방 / 413 용량 초과 / 500 저장 실패)
  */
 @RestController
@@ -26,7 +28,7 @@ public class ChatFileRestController {
     @Autowired
     private ChatFileService chatFileService;
 
-    // POST /api/chats/{matchId}/files (multipart/form-data: file) → { url, messageType }
+    // POST /api/chats/{matchId}/files (multipart/form-data: file) → { tempFileName, url, messageType }
     @PostMapping("/{matchId:\\d+}/files")
     public ResponseEntity<ChatFileUploadResponse> uploadFile(
             @PathVariable int matchId,

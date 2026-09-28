@@ -22,7 +22,8 @@ import lombok.extern.log4j.Log4j;
 
 /**
  * 채팅 사진 / 동영상 업로드
- * 업로드 후 받은 url, messageType으로 STOMP /app/chat/send 전송
+ * temp 폴더에 올려 두고, 받은 tempFileName, messageType으로 STOMP /app/chat/send를 보내야
+ * 실제로 전송되며 그때 chat 폴더로 옮겨진다
  * (용량 초과는 advice.FileUploadExceptionHandler에서 처리)
  */
 @RestController

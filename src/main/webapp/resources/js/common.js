@@ -831,7 +831,7 @@ function loadMe() {
 const TIER_NAMES = {
     BASIC: "무료 회원",
     GOLD: "골드",
-    PLATINUM: "플레티넘"
+    PLATINUM: "플래티넘"
 };
 
 function loadTierPill() {
