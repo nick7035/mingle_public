@@ -7,6 +7,8 @@ import org.apache.ibatis.annotations.Param;
 
 import com.mingle.dto.CommentResponse;
 import com.mingle.dto.FeedResponse;
+import com.mingle.dto.MeetupMemberResponse;
+import com.mingle.dto.MeetupResponse;
 import com.mingle.vo.CommentVO;
 import com.mingle.vo.FeedVO;
 
@@ -68,6 +70,32 @@ public interface FeedMapper {
 			@Param("userId") int userId);
 
 	boolean existsFeedLike(
+			@Param("feedId") int feedId,
+			@Param("userId") int userId);
+
+
+	/* ================= 모임글 ================= */
+
+	int insertMeetup(
+			@Param("feedId") int feedId,
+			@Param("maleCapacity") int maleCapacity,
+			@Param("femaleCapacity") int femaleCapacity);
+
+	// 모집 인원 (참가 / 취소할 때 행을 잠가서 동시에 눌러도 정원을 넘지 않게, 모임글이 아니면 null)
+	MeetupResponse selectMeetupForUpdate(int feedId);
+
+	// 여러 글의 모집 인원 (목록 화면, 모임글만 나온다)
+	List<MeetupResponse> selectMeetups(@Param("feedIds") List<Integer> feedIds);
+
+	// 여러 글의 참가자 (참가한 순서)
+	List<MeetupMemberResponse> selectMeetupMembers(@Param("feedIds") List<Integer> feedIds);
+
+	int insertMeetupMember(
+			@Param("feedId") int feedId,
+			@Param("userId") int userId,
+			@Param("gender") String gender);
+
+	int deleteMeetupMember(
 			@Param("feedId") int feedId,
 			@Param("userId") int userId);
 

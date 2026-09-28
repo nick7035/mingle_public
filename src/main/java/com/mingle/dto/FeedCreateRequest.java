@@ -16,7 +16,11 @@ import lombok.NoArgsConstructor;
 public class FeedCreateRequest {
 
     private String title;
-    private String category;      // NORMAL / PLACE / REVIEW
+    private String category;      // NORMAL / PLACE / REVIEW / MEETUP
     private String content;
     private String tempFileName;  // 사진을 올리지 않았으면 null
+
+    // 모임글(MEETUP)의 모집 인원 (글쓴이 포함, 다른 카테고리면 무시)
+    private Integer maleCapacity;
+    private Integer femaleCapacity;
 }

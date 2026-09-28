@@ -27,4 +27,5 @@ public class FeedResponse {
 	private int likeCount;     // 전체 좋아요 수
 	private boolean liked;     // 조회한 회원이 좋아요했는지
 	private int commentCount;  // 댓글 수
+	private MeetupResponse meetup;   // 모임글(MEETUP)의 모집 현황, 아니면 null (FeedServiceImpl이 채운다)
 }

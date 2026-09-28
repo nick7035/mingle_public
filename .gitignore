@@ -1,5 +1,4 @@
 
 target/
 
-# PortOne 결제 키 (apiSecret 포함, 공개 저장소에 올리지 않는다. 형식은 portone.properties.example)
-src/main/resources/portone.properties
+
