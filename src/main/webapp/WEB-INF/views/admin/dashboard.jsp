@@ -57,6 +57,11 @@
             <span>공지사항 관리</span>
         </a>
 
+        <a class="admin-dashboard-card" href="${pageContext.request.contextPath}/admin/billing">
+            <span class="admin-dashboard-icon">₩</span>
+            <span>상품 관리</span>
+        </a>
+
     </div>
 
 </div>

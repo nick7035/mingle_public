@@ -24,6 +24,44 @@
     </select>
 
 
+    <select id="selectAdminProducts" resultType="com.mingle.dto.AdminProductResponse">
+        SELECT
+            id            AS productId,
+            name,
+            tier,
+            description,
+            price,
+            duration_days AS durationDays,
+            is_active     AS active
+        FROM mingle_products
+        ORDER BY tier, duration_days, id
+    </select>
+
+
+    <select id="selectAdminProduct" parameterType="int" resultType="com.mingle.dto.AdminProductResponse">
+        SELECT
+            id            AS productId,
+            name,
+            tier,
+            description,
+            price,
+            duration_days AS durationDays,
+            is_active     AS active
+        FROM mingle_products
+        WHERE id = #{productId}
+    </select>
+
+
+    <update id="updateProduct">
+        UPDATE mingle_products
+        SET price         = #{price},
+            duration_days = #{durationDays},
+            description   = #{description},
+            is_active     = #{active}
+        WHERE id = #{productId}
+    </update>
+
+
     <!-- 결제할 상품 (판매 중인 것만, 가격은 여기서 읽어 클라이언트 값을 믿지 않는다) -->
     <select id="selectActiveProduct" parameterType="int" resultType="com.mingle.vo.ProductVO">
         SELECT
@@ -138,7 +176,7 @@
 
     <!--
         이용 중인 구독 즉시 종료 (업그레이드할 때)
-        남은 기간을 새 등급으로 옮겨 주므로 옛 구독은 여기서 끝낸다.
+        업그레이드 결제 뒤 새 상품의 이용 기간을 시작하므로 기존 구독은 여기서 끝낸다.
         ck_subscriptions_period(end_date > start_date)에 걸리지 않도록 최소 1분은 남긴다.
     -->
     <update id="updateSubscriptionEnded" parameterType="int">

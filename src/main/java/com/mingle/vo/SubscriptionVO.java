@@ -23,6 +23,6 @@ public class SubscriptionVO {
     /** 이용 시작일 (같은 등급을 또 사면 기존 구독의 종료일부터 이어 붙인다) */
     private Date startDate;
 
-    /** 이용 종료일 (업그레이드는 기존 구독의 종료일을 그대로 쓴다) */
+    /** 이용 종료일 (업그레이드는 새 상품 기간으로 다시 계산한다) */
     private Date endDate;
 }

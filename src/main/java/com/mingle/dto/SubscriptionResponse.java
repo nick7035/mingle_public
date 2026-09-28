@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
  * 현재 구독 (GET /api/subscriptions/me)
  *
  * 유효한 구독이 없으면 tier가 BASIC이고 나머지는 비어 있다.
- * price / durationDays는 업그레이드 차액을 계산할 때 쓴다 (하루 값 = price / durationDays).
+ * price / durationDays는 업그레이드 때 기존 상품의 잔여 금액을 계산할 때 쓴다.
  */
 @Data
 @NoArgsConstructor

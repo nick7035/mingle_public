@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
  * /admin          관리자 홈 (신고 관리 / 문의 관리 / 회원 관리 / 공지사항 관리로 이동)
  * /admin/reports  신고 관리 화면
  * /admin/notices  공지사항 관리 화면 (작성 + 보낸 공지 목록)
+ * /admin/billing  구독 상품 관리 화면
  *
  * 목록 / 처리 / 공지 발송은 화면에서 JSON으로 처리한다.
  * (restcontroller.ReportRestController, restcontroller.AdminNoticeRestController)
@@ -32,5 +33,11 @@ public class AdminController {
     public String noticesPage() {
 
         return "admin/notices";
+    }
+
+    @GetMapping("/admin/billing")
+    public String billingPage() {
+
+        return "admin/billing";
     }
 }

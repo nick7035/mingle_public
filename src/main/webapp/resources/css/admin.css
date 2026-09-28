@@ -68,16 +68,23 @@
 
 .admin-dashboard-links {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
 
     margin: 20px 0 30px;
 }
 
+@media (max-width: 800px) {
+
+    .admin-dashboard-links {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 520px) {
 
     .admin-dashboard-links {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

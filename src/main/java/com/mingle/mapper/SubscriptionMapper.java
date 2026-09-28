@@ -4,7 +4,9 @@ import java.util.Date;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
+import com.mingle.dto.AdminProductResponse;
 import com.mingle.dto.PaymentHistoryResponse;
 import com.mingle.dto.ProductResponse;
 import com.mingle.dto.SubscriptionResponse;
@@ -21,6 +23,17 @@ public interface SubscriptionMapper {
 
 	// 판매 중인 상품 목록
 	List<ProductResponse> selectActiveProducts();
+
+	// 관리자 상품 목록 (판매 중지 상품 포함)
+	List<AdminProductResponse> selectAdminProducts();
+
+	AdminProductResponse selectAdminProduct(int productId);
+
+	int updateProduct(@Param("productId") int productId,
+			@Param("price") int price,
+			@Param("durationDays") int durationDays,
+			@Param("description") String description,
+			@Param("active") int active);
 
 	// 판매 중인 상품 한 개 (없거나 판매 중지면 null)
 	ProductVO selectActiveProduct(int productId);
@@ -40,7 +53,7 @@ public interface SubscriptionMapper {
 	// 구독 INSERT (결제와 같은 트랜잭션)
 	int insertSubscription(SubscriptionVO subscription);
 
-	// 이용 중인 구독 즉시 종료 (업그레이드할 때 남은 기간을 새 등급으로 넘긴다)
+	// 업그레이드 결제가 완료되면 기존 구독을 종료한다
 	int updateSubscriptionEnded(int userId);
 
 	// 지금 유효한 구독 (없으면 null = BASIC)

@@ -106,12 +106,12 @@ function createProductCard(product) {
 
     const description = document.createElement("div");
     description.classList.add("product-description");
-    description.textContent = TIER_BENEFITS[product.tier] || product.description || "";
+    description.textContent = product.description || TIER_BENEFITS[product.tier] || "";
 
     const price = document.createElement("div");
     price.classList.add("product-price");
 
-    // 업그레이드는 남은 기간의 차액만 내므로 정가와 다르다
+    // 업그레이드는 기존 상품의 잔여 금액을 정가에서 차감하므로 정가와 다르다
     if (product.buyable && product.payAmount !== product.price) {
 
         price.textContent =
@@ -144,7 +144,7 @@ function createProductCard(product) {
     card.appendChild(description);
     card.appendChild(price);
 
-    // "남은 20일을 플래티넘으로 바꿉니다" 같은 안내
+    // 잔여 크레딧과 새 이용 기간 안내
     if (product.buyable && product.note) {
 
         const note = document.createElement("div");
@@ -168,12 +168,12 @@ function createProductCard(product) {
    1. PortOne 결제창으로 결제 (금액은 서버가 상품마다 계산해 준 payAmount)
    2. POST /api/subscriptions { productId, paymentId }
       → 서버가 PortOne에 결제 금액을 직접 확인한 뒤 결제 내역 + 구독 생성
-   0원 업그레이드는 결제창 없이 바로 2번만 한다.
+    0원 업그레이드는 결제창 없이 바로 2번만 한다.
    ========================================================= */
 
 function pay(product, button) {
 
-    // 업그레이드면 정가가 아니라 차액을 확인시킨다
+    // 업그레이드면 잔여 구독 금액이 차감된 최종 금액을 확인시킨다
     if (!confirm(product.name + "을(를) " + formatPrice(product.payAmount) + "원에 결제할까요?")) {
         return;
     }

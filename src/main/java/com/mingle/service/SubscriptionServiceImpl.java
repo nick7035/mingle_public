@@ -125,7 +125,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         }
 
         try {
-            // 업그레이드는 남은 기간을 새 등급으로 옮기므로 옛 구독을 여기서 끝낸다
+            // 업그레이드는 잔여 금액을 차감해 새 상품을 구매하므로 기존 구독을 끝낸다
             if (purchase.endCurrent) {
                 subscriptionMapper.updateSubscriptionEnded(userId);
             }
@@ -237,21 +237,24 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             return Purchase.no(current.getProductName() + " 이용 중에는 같은 기간 상품으로만 올릴 수 있어요.");
         }
 
-        // 남은 기간만큼의 하루 값 차이를 받는다 (남은 일수는 올림)
+        // 남은 골드 이용 금액을 크레딧으로 빼고 플래티넘 전체 기간을 새로 시작한다
         int remainingDays = remainingDays(current.getEndDate(), now);
-
-        double currentDaily = (double) current.getPrice() / current.getDurationDays();
-        double newDaily = (double) price / durationDays;
-
-        int amount = (int) Math.max(0, Math.round((newDaily - currentDaily) * remainingDays));
+        int amount = calculateUpgradeAmount(
+            price, current.getPrice(), current.getDurationDays(), remainingDays);
 
         return Purchase.ok(
                 amount,
                 now,
-                current.getEndDate(),   // 종료일은 그대로, 등급만 올린다
+            plusDays(now, durationDays),
                 true,
-                "남은 " + remainingDays + "일을 " + newTier.getDisplayName() + "으로 바꿉니다.");
+            "남은 " + remainingDays + "일의 " + currentTier.getDisplayName()
+                + " 이용 금액을 차감하고 " + durationDays + "일을 새로 시작합니다.");
     }
+
+        static int calculateUpgradeAmount(int newPrice, int currentPrice, int currentDurationDays, int remainingDays) {
+        double remainingCredit = (double) currentPrice / currentDurationDays * remainingDays;
+        return (int) Math.max(0, Math.round(newPrice - remainingCredit));
+        }
 
     /** 남은 일수 (하루가 안 남아도 1일로 쳐 준다) */
     private int remainingDays(Date endDate, Date now) {

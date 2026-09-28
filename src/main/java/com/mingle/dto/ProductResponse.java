@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
  * 구독 상품 (GET /api/subscriptions/products)
  *
  * price는 정가, payAmount는 이 회원이 지금 실제로 낼 금액이다.
- * 업그레이드는 남은 기간만큼의 차액만 받으므로 둘이 다르다.
+ * 업그레이드는 기존 상품 잔여 금액을 정가에서 차감하므로 둘이 다르다.
  */
 @Data
 @NoArgsConstructor
@@ -27,7 +27,7 @@ public class ProductResponse {
     /** 지금 살 수 있는지 */
     private boolean buyable;
 
-    /** 실제로 낼 금액 (신규 / 연장은 정가, 업그레이드는 차액) */
+    /** 실제로 낼 금액 (신규는 정가, 업그레이드는 기존 상품 잔여 금액 차감) */
     private int payAmount;
 
     /** 화면에 보여 줄 안내 (못 사는 이유 또는 "기간 연장" 같은 설명) */

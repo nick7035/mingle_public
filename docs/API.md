@@ -94,6 +94,9 @@ Mingle REST API
 └── 🔐 /api/admin
     ├── GET    /support/tickets?status=&page=                                  → Page<SupportTicketResponse>
     ├── PUT    /support/tickets/{ticketId}/answer  req { answer }              → 204
+    ├── GET    /products                                                       → [ AdminProductResponse ]
+    ├── PUT    /products/{productId}  req { price, durationDays, description, active }
+    │                                                                            → AdminProductResponse
     ├── GET    /users?keyword=&page=                                           → Page<AdminUserResponse>
     ├── DELETE /users/{userId}                                                 → AdminUserResponse (지운 회원)
     └── POST   /rewards/weekly-feed?week=last|current                          → WeeklyFeedRewardResult
@@ -304,7 +307,7 @@ WeeklyFeedRewardResult weekStart, minLikes, winners[{ userId, likeCount }],
 
 | 서비스 | 하는 일 | 주요 메서드 |
 |---|---|---|
-| **SubscriptionService** | 상품 목록(구매 가능 여부·결제 금액), 내 구독·등급, 가짜 결제(연장·업그레이드 차액), 보상 구독 지급, 결제 내역 | `getProducts` `getMySubscription` `getCurrentTier` `getTier` `pay` `grantBonusSubscription` `getPaymentHistory` |
+| **SubscriptionService** | 상품 목록(구매 가능 여부·결제 금액), 내 구독·등급, 결제(업그레이드 시 기존 상품 잔여 금액 차감 후 새 기간 시작), 보상 구독 지급, 결제 내역 | `getProducts` `getMySubscription` `getCurrentTier` `getTier` `pay` `grantBonusSubscription` `getPaymentHistory` |
 | **SupportTicketService** | 문의 작성, 내 문의, 관리자 목록, 답변 등록(처음 답변 시 알림) | `createTicket` `getMyTickets` `getTickets` `answer` |
 | **FileStorageService** | 업로드 파일 저장(바로 / 임시 후 이동), 삭제, 파일명 검사(경로 조작 차단), 오래된 파일 찾기 | `save` `saveTemp` `moveFromTemp` `delete` `isStoredFileName` `findOlderThan` |
 
