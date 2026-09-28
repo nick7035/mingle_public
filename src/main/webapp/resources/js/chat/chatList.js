@@ -571,7 +571,7 @@ function addReceivedLike(user, atEnd) {
     likeItem.appendChild(profile);
     likeItem.appendChild(name);
 
-    // 플레티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
+    // 플래티넘 회원이 슈퍼 좋아요와 함께 보낸 메시지
     if (user.likeMessage) {
 
         const likeMessage =
@@ -596,6 +596,16 @@ function addReceivedLike(user, atEnd) {
 
     } else {
         likeItem.appendChild(likeButton);
+
+        // 사진 / 이름을 누르면 상세 프로필 (userDetail.js, ♡ 버튼은 아래 document 클릭에서 처리)
+        likeItem.addEventListener("click", function (event) {
+
+            if (event.target.closest(".like-back-btn")) {
+                return;
+            }
+
+            openUserDetail(user.userId);
+        });
     }
 
     if (!atEnd) {

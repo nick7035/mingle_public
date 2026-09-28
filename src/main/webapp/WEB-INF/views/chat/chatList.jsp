@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/chat/chatList.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/userDetail.css">
 </head>
 
 <body class="chat-list-page">
@@ -73,7 +74,7 @@
                 <div class="section-header">
                     <h3>받은 좋아요 <span class="section-count" id="likeCount"></span></h3>
 
-                    <!-- 플레티넘 전용 (아니면 그 화면에서 구독 안내) -->
+                    <!-- 플래티넘 전용 (아니면 그 화면에서 구독 안내) -->
                     <a class="section-link" href="${pageContext.request.contextPath}/users/likes/sent">보낸 좋아요 ›</a>
                 </div>
 
@@ -106,6 +107,7 @@
 
 
 <%@ include file="/WEB-INF/views/include/appModals.jsp" %>
+<%@ include file="/WEB-INF/views/include/userDetailModal.jsp" %>
 
 
 <script>
@@ -118,6 +120,7 @@
 </script>
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/userDetail.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
 

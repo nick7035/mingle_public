@@ -192,7 +192,7 @@
     text-overflow: ellipsis;
 }
 
-/* 매칭 전 메시지 (플레티넘의 슈퍼 좋아요) */
+/* 매칭 전 메시지 (플래티넘의 슈퍼 좋아요) */
 .like-message {
     width: 100%;
 
@@ -240,6 +240,16 @@
 
 .like-back-btn:active {
     transform: scale(0.9);
+}
+
+
+/* 가려지지 않은 좋아요는 눌러서 상세 프로필을 연다 (chatList.js → userDetail.js) */
+.like-item:not(.locked) {
+    cursor: pointer;
+}
+
+.like-item:not(.locked) .like-profile:hover .like-image {
+    box-shadow: 0 0 0 2px var(--gold);
 }
 
 
