@@ -823,6 +823,37 @@ function loadMe() {
 }
 
 
+/* =========================================================
+   네비게이션의 등급 표시 (class="tier-pill" id="tierPill" hidden)
+   GET /api/subscriptions/me → { tier: BASIC/GOLD/PLATINUM, ... }
+   ========================================================= */
+
+const TIER_NAMES = {
+    BASIC: "무료 회원",
+    GOLD: "골드",
+    PLATINUM: "플레티넘"
+};
+
+function loadTierPill() {
+
+    const tierPill = document.getElementById("tierPill");
+
+    if (!tierPill) {
+        return;
+    }
+
+    fetchJson("/api/subscriptions/me")
+        .then(function (subscription) {
+
+            tierPill.textContent = "현재 등급: " + (TIER_NAMES[subscription.tier] || subscription.tier);
+            tierPill.hidden = false;
+        })
+        .catch(function (error) {
+            console.error("등급 조회 오류:", error);
+        });
+}
+
+
 /* 관리자에게만 보이는 요소 (class="admin-only" hidden) */
 function showAdminOnly() {
 
@@ -895,6 +926,8 @@ document.addEventListener(
         if (document.querySelector(".admin-only")) {
             showAdminOnly();
         }
+
+        loadTierPill();
 
         initProfileMenu();
     }

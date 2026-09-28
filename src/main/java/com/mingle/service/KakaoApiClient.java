@@ -45,30 +45,15 @@ public class KakaoApiClient {
     @Value("${kakao.clientSecret:}")
     private String clientSecret;
 
-    /**
-     * 돌아올 주소를 고정하고 싶을 때만 적는다 (배포 서버 등).
-     * 비워 두면 지금 접속한 주소 기준으로 KakaoLoginController가 만든다
-     * (예: http://localhost:8082/controller/login/kakao/callback).
-     * 어느 쪽이든 카카오 개발자 콘솔 > 카카오 로그인 > Redirect URI에 등록돼 있어야 한다.
-     */
-    @Value("${kakao.redirectUri:}")
-    private String fixedRedirectUri;
+    /** 카카오 개발자 콘솔 > 카카오 로그인 > Redirect URI에 등록한 주소와 같아야 한다 */
+    @Value("${kakao.redirectUri}")
+    private String redirectUri;
 
     private final RestTemplate restTemplate = new RestTemplate();
 
 
-    /** 설정에 고정 주소가 있으면 그것, 없으면 요청 기준으로 만든 주소 */
-    public String resolveRedirectUri(String requestRedirectUri) {
-
-        return fixedRedirectUri.trim().isEmpty() ? requestRedirectUri : fixedRedirectUri.trim();
-    }
-
-
-    /**
-     * 카카오 로그인 화면 주소 (state는 돌아왔을 때 같은 요청인지 확인하는 값)
-     * redirectUri는 토큰을 받을 때도 똑같이 보내야 한다 (requestProfile)
-     */
-    public String authorizeUrl(String state, String redirectUri) {
+    /** 카카오 로그인 화면 주소 (state는 돌아왔을 때 같은 요청인지 확인하는 값) */
+    public String authorizeUrl(String state) {
 
         return AUTHORIZE_URL
                 + "?response_type=code"
@@ -82,10 +67,10 @@ public class KakaoApiClient {
      * 실패하면 IllegalStateException (화면에는 다시 시도하라고 안내)
      */
     @SuppressWarnings("unchecked")
-    public KakaoProfile requestProfile(String code, String redirectUri) {
+    public KakaoProfile requestProfile(String code) {
 
         try {
-            String accessToken = requestAccessToken(code, redirectUri);
+            String accessToken = requestAccessToken(code);
 
             HttpHeaders headers = new HttpHeaders();
             // Spring 5.0에는 setBearerAuth가 없어 직접 넣는다
@@ -116,7 +101,7 @@ public class KakaoApiClient {
     }
 
     @SuppressWarnings("unchecked")
-    private String requestAccessToken(String code, String redirectUri) {
+    private String requestAccessToken(String code) {
 
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "authorization_code");

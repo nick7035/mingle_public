@@ -10,6 +10,7 @@ import lombok.Data;
 public class ReportRequest {
 
     private int targetUserId;
+    private int reportType;
     private String reason;   // type.ReportReason
     private String detail;   // 선택
     private Integer matchId;

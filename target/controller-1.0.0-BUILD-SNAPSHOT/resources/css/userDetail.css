@@ -5,17 +5,6 @@
    페이지 자체의 :root 색상 변수(--bg, --surface, --gold ...)를 그대로 쓴다
    ========================================================= */
 
-/* 누르면 상세 모달이 열리는 사진 (채팅방 헤더의 상대 사진 등) */
-.user-detail-trigger {
-    cursor: pointer;
-    transition: box-shadow 0.15s ease;
-}
-
-.user-detail-trigger:hover {
-    box-shadow: 0 0 0 2px var(--gold);
-}
-
-
 /* =========================
    유저 상세 모달
    ========================= */

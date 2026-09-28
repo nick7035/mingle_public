@@ -756,7 +756,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (reportBtn) {
 
         reportBtn.addEventListener("click", function () {
-            openReportModal(discoverPartnerId, activeChatMatchId);
+            openReportModal(discoverPartnerId, activeChatMatchId,1);
         });
     }
 

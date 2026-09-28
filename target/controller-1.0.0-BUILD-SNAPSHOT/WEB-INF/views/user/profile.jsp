@@ -6,6 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <title>내 프로필</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/interest.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/profile.css">
@@ -28,6 +29,9 @@
     </nav>
 
     <div class="app-nav-right">
+
+        <!-- 내 등급 조회 완료 후 common.js의 loadTierPill이 채워 준다 -->
+        <span class="tier-pill" id="tierPill" hidden></span>
 
         <div class="app-profile-menu">
 

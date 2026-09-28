@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.mingle.dto.KakaoLoginResult;
 import com.mingle.dto.KakaoProfile;
@@ -38,9 +37,6 @@ public class KakaoLoginController {
     /** 카카오에 보낸 state (돌아왔을 때 같은 브라우저의 요청인지 확인, CSRF 방지) */
     private static final String STATE = "kakaoOAuthState";
 
-    /** 카카오에 보낸 redirect_uri (토큰 요청에 같은 값을 다시 보내야 한다) */
-    private static final String REDIRECT_URI = "kakaoOAuthRedirectUri";
-
     @Autowired
     private KakaoApiClient kakaoApiClient;
 
@@ -54,23 +50,12 @@ public class KakaoLoginController {
 
 
     @GetMapping("/login/kakao")
-    public String redirectToKakao(HttpServletRequest request) {
-
-        HttpSession session = request.getSession();
+    public String redirectToKakao(HttpSession session) {
 
         String state = UUID.randomUUID().toString();
         session.setAttribute(STATE, state);
 
-        // 지금 접속한 주소(포트 / contextPath 포함) 기준으로 돌아올 주소를 만든다
-        // 토큰을 받을 때도 똑같은 값을 보내야 해서 세션에 둔다
-        String redirectUri = kakaoApiClient.resolveRedirectUri(
-                ServletUriComponentsBuilder.fromContextPath(request)
-                        .path("/login/kakao/callback")
-                        .toUriString());
-
-        session.setAttribute(REDIRECT_URI, redirectUri);
-
-        return "redirect:" + kakaoApiClient.authorizeUrl(state, redirectUri);
+        return "redirect:" + kakaoApiClient.authorizeUrl(state);
     }
 
 
@@ -85,20 +70,17 @@ public class KakaoLoginController {
         HttpSession session = request.getSession();
 
         Object savedState = session.getAttribute(STATE);
-        Object redirectUri = session.getAttribute(REDIRECT_URI);
         session.removeAttribute(STATE);
-        session.removeAttribute(REDIRECT_URI);
 
         // 사용자가 동의 화면에서 취소했거나, 우리가 보낸 요청이 아닌 경우
-        if (error != null || code == null || savedState == null || !savedState.equals(state)
-                || redirectUri == null) {
+        if (error != null || code == null || savedState == null || !savedState.equals(state)) {
             return "redirect:/login?kakaoError";
         }
 
         KakaoProfile kakao;
 
         try {
-            kakao = kakaoApiClient.requestProfile(code, (String) redirectUri);
+            kakao = kakaoApiClient.requestProfile(code);
 
         } catch (IllegalStateException e) {
             return "redirect:/login?kakaoError";

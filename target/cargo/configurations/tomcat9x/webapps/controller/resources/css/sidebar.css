@@ -8,21 +8,6 @@
    각 화면은 사이드바 옆에 <main class="page-main"> 로 본문을 감싼다.
    ========================================================= */
 
-/* 상단 메뉴 오른쪽의 "현재 등급: 골드" (sidebar.js의 loadTierPill이 채운다) */
-.tier-pill {
-    padding: 6px 12px;
-
-    border: 1px solid var(--border);
-    border-radius: 999px;
-
-    background: var(--surface-alt);
-    color: var(--text-muted);
-
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
 .discover-layout {
     display: flex;
     align-items: flex-start;
@@ -33,17 +18,12 @@
     min-width: 0;
 }
 
-/* 본문(피드 등)을 스크롤해도 상단 메뉴(64px) 바로 아래에 붙어 있다 */
 .discover-sidebar {
-    position: sticky;
-    top: 64px;
-
     flex-shrink: 0;
     width: 260px;
 
     box-sizing: border-box;
-    height: calc(100vh - 64px);
-    overflow-y: auto;
+    min-height: calc(100vh - 64px);
     padding: 20px 18px 20px 0;
 
     border-right: 1px solid var(--border);
@@ -313,7 +293,6 @@
 
         width: 240px;
         height: calc(100vh - 64px);
-        overflow-y: visible;
 
         background: var(--bg);
 

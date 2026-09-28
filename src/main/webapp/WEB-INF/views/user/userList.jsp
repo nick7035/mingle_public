@@ -7,12 +7,12 @@
     <meta charset="UTF-8">
     <title>Mingle</title>
 
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/resources/css/user/userList.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/report.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/userDetail.css">
 </head>
 
 <body class="discover-page">
@@ -33,7 +33,7 @@
 
     <div class="app-nav-right">
 
-        <!-- 현재 등급 (sidebar.js의 loadTierPill이 채운다) -->
+        <!-- 내 등급 조회 완료 후 common.js의 loadTierPill이 채워 준다 -->
         <span class="tier-pill" id="tierPill" hidden></span>
 
         <div class="app-profile-menu">
@@ -61,8 +61,7 @@
 
         <div class="chat-room-header">
 
-            <!-- 누르면 상대 상세 프로필 (userDetail.js) -->
-            <div class="chat-room-avatar user-detail-trigger" id="discoverChatAvatar" title="프로필 보기">
+            <div class="chat-room-avatar">
                 <img id="discoverChatPhoto" src="" alt="">
             </div>
 
@@ -125,7 +124,46 @@
 </div>
 
 
-<%@ include file="/WEB-INF/views/include/userDetailModal.jsp" %>
+<!-- ========================= -->
+<!-- 유저 상세 모달 -->
+<!-- ========================= -->
+<div id="userDetailModal" class="user-detail-modal">
+
+    <div class="user-detail-content">
+
+        <!-- 닫기 버튼 -->
+        <button type="button"
+                id="userDetailCloseBtn"
+                class="user-detail-close-btn">
+            ×
+        </button>
+
+        <!-- 사진 갤러리 (1~3장, userList.js의 renderUserDetailPhotos가 대표 사진을 가장 크게 채운다) -->
+        <div id="userDetailPhotos" class="user-detail-photos count-1"></div>
+
+        <!-- 유저 정보 -->
+        <div class="user-detail-info">
+
+            <h2 id="userDetailNickname"></h2>
+            <div id="userDetailJobRegion" class="user-detail-subtext"></div>
+
+            <!-- 학력 / 신장 / 흡연 / 음주 / 종교 / MBTI (값이 있는 항목만 보인다) -->
+            <div id="userDetailInfoGrid" class="user-detail-info-grid"></div>
+
+            <div id="userDetailInterestsSection" class="user-detail-interests-section">
+                <div class="user-detail-section-label">관심사 태그</div>
+                <div id="userDetailInterests" class="user-detail-interests"></div>
+            </div>
+
+            <div id="userDetailIntroBox" class="user-detail-intro-box">
+                <div class="user-detail-section-label gold">자기소개 및 이상형</div>
+                <p id="userDetailIntroduction"></p>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 
 <%@ include file="/WEB-INF/views/include/appModals.jsp" %>
 <%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
@@ -141,7 +179,6 @@
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/sidebar.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/report.js"></script>
-<script src="${pageContext.request.contextPath}/resources/js/userDetail.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/swipe/swipe.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverChat.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>

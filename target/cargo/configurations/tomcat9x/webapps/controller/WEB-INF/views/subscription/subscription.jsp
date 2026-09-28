@@ -5,6 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <title>구독</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/subscription.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
@@ -28,7 +29,7 @@
 
     <div class="app-nav-right">
 
-        <!-- 현재 등급 (sidebar.js의 loadTierPill이 채운다) -->
+        <!-- 내 등급 조회 완료 후 common.js의 loadTierPill이 채워 준다 -->
         <span class="tier-pill" id="tierPill" hidden></span>
 
         <div class="app-profile-menu">

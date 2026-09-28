@@ -7,11 +7,10 @@
     <meta charset="UTF-8">
     <title>채팅방</title>
 
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
 <link rel="stylesheet"
       href="${pageContext.request.contextPath}/resources/css/chat/chatRoom.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/report.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/userDetail.css">
 </head>
 
 <body class="chat-page">
@@ -32,6 +31,9 @@
     </nav>
 
     <div class="app-nav-right">
+
+        <!-- 내 등급 조회 완료 후 common.js의 loadTierPill이 채워 준다 -->
+        <span class="tier-pill" id="tierPill" hidden></span>
 
         <div class="app-profile-menu">
 
@@ -54,8 +56,7 @@
 <div class="chat-room-header">
     <a href="${pageContext.request.contextPath}/chats" class="back-btn" data-back>←</a>
 
-    <!-- 누르면 상대 상세 프로필 (userDetail.js) -->
-    <div class="chat-room-avatar user-detail-trigger" id="chatPartnerAvatar" title="프로필 보기">
+    <div class="chat-room-avatar">
         <img id="chatPartnerPhoto" src="" alt="" hidden>
     </div>
 
@@ -107,7 +108,6 @@
 </div>
 
 <%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
-<%@ include file="/WEB-INF/views/include/userDetailModal.jsp" %>
 
 
 <script>
@@ -129,7 +129,6 @@
 <!-- 채팅 JS -->
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/report.js"></script>
-<script src="${pageContext.request.contextPath}/resources/js/userDetail.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/chat/chatRoom.js"></script>
 
 </body>

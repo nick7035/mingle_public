@@ -10,13 +10,13 @@
 let reportTargetUserId = null;
 let reportMatchId = null;
 let reportReasonsLoaded = false;
+let reportType = -1;
 
-
-function openReportModal(targetUserId, matchId) {
+function openReportModal(targetUserId, matchId,targetType) {
 
     reportTargetUserId = targetUserId;
     reportMatchId = matchId || null;
-
+    reportType = targetType || -1;
     document.getElementById("reportForm").reset();
 
     const result = document.getElementById("reportResult");
@@ -66,6 +66,7 @@ function submitReport(form) {
 
     sendJson("POST", "/api/reports", {
         targetUserId: reportTargetUserId,
+        reportType: reportType,
         reason: form.elements["reason"].value,
         detail: form.elements["detail"].value.trim(),
         matchId: reportMatchId

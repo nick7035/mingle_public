@@ -835,12 +835,6 @@ document.addEventListener("DOMContentLoaded", function () {
     initMessageInput();
     initAttachButton();
 
-    // 헤더의 상대 사진 → 상세 프로필 (userDetail.js)
-    document.getElementById("chatPartnerAvatar")
-        .addEventListener("click", function () {
-            openUserDetail(partnerId);
-        });
-
     const reportBtn = document.getElementById("reportBtn");
 
     if (reportBtn) {

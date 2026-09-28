@@ -12,7 +12,7 @@
         VALUES (
             seq_mingle_reports.NEXTVAL,
             #{reporterId},
-            'USER',
+            #{type},
             #{targetUserId},
             #{reason},
             #{detail, jdbcType=VARCHAR},
