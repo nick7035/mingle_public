@@ -29,6 +29,9 @@
 
     <div class="app-nav-right">
 
+        <!-- 현재 등급 (sidebar.js의 loadTierPill이 채운다) -->
+        <span class="tier-pill" id="tierPill" hidden></span>
+
         <div class="app-profile-menu">
 
             <button type="button" class="app-profile-btn" id="profileMenuBtn">프로필</button>

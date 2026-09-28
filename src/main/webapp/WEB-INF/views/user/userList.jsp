@@ -33,7 +33,7 @@
 
     <div class="app-nav-right">
 
-        <!-- swipe/limits 조회 완료 후 userList.js가 채워 준다 -->
+        <!-- 현재 등급 (sidebar.js의 loadTierPill이 채운다) -->
         <span class="tier-pill" id="tierPill" hidden></span>
 
         <div class="app-profile-menu">

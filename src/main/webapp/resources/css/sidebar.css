@@ -8,6 +8,21 @@
    각 화면은 사이드바 옆에 <main class="page-main"> 로 본문을 감싼다.
    ========================================================= */
 
+/* 상단 메뉴 오른쪽의 "현재 등급: 골드" (sidebar.js의 loadTierPill이 채운다) */
+.tier-pill {
+    padding: 6px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    background: var(--surface-alt);
+    color: var(--text-muted);
+
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .discover-layout {
     display: flex;
     align-items: flex-start;

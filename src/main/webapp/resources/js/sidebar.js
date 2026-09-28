@@ -167,6 +167,41 @@ function initSidebarToggle() {
 }
 
 
+/* =========================================================
+   상단 메뉴의 현재 등급 (#tierPill)
+   GET /api/subscriptions/me → { tier, ... }
+   ========================================================= */
+
+// 서버 type.SubscriptionTier의 이름과 같다 (subscription.js도 쓴다)
+const TIER_NAMES = {
+    BASIC: "무료 회원",
+    GOLD: "골드",
+    PLATINUM: "플레티넘"
+};
+
+
+function loadTierPill() {
+
+    const tierPill =
+        document.getElementById("tierPill");
+
+    if (!tierPill) {
+        return;
+    }
+
+    fetchJson("/api/subscriptions/me")
+        .then(function (subscription) {
+
+            tierPill.textContent = "현재 등급: " + (TIER_NAMES[subscription.tier] || subscription.tier);
+            tierPill.hidden = false;
+        })
+        .catch(function (error) {
+
+            console.error("현재 등급 조회 오류:", error);
+        });
+}
+
+
 document.addEventListener("DOMContentLoaded", function () {
 
     if (!document.getElementById("discoverSidebar")) {
@@ -175,4 +210,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
     initSidebarToggle();
     loadRecentChats();
+    loadTierPill();
 });

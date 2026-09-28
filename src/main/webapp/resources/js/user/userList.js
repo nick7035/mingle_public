@@ -355,14 +355,6 @@ function loadSwipeLimits() {
             updateLikeButtons();
             updateSuperLikeButtons();
             updateRewindButtons();
-
-            const tierPill =
-                document.getElementById("tierPill");
-
-            if (tierPill && data.tierName) {
-                tierPill.textContent = "현재 등급: " + data.tierName;
-                tierPill.hidden = false;
-            }
         })
         .catch(function (error) {
 
