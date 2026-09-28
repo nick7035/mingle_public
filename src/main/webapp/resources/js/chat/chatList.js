@@ -465,7 +465,8 @@ function createGroupChatItem(room) {
 
     const item = document.createElement("a");
     item.classList.add("chat-item", "group-chat-item");
-    item.href = contextPath + "/group-chats/" + room.id;
+    item.classList.toggle("new", !room.opened);
+    item.href = groupChatUrl(room.id);
 
     const profile = document.createElement("div");
     profile.classList.add("chat-profile", "group-chat-icon");

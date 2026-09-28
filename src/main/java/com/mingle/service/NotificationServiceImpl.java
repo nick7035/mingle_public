@@ -236,6 +236,25 @@ public class NotificationServiceImpl implements NotificationService {
 	}
 
 
+	@Override
+	@Transactional
+	public void notifyGroupChatOpened(int userId, int roomId, String title) {
+
+		NotificationMessage notification = new NotificationMessage(
+				NotificationType.GROUP_CHAT,
+				0,
+				null,
+				"'" + title + "' 모임 채팅방이 열렸어요",
+				roomId);
+
+		save(userId, notification);
+
+		// 저장이 커밋된 뒤에 보낸다 (롤백되면 토스트도 가지 않는다)
+		TransactionUtils.afterCommit(() ->
+				sendToUser(userId, StompDestinations.NOTIFICATION, notification));
+	}
+
+
 	/* ================================================================
 	   조회 / 읽음
 	   ================================================================ */
@@ -286,6 +305,12 @@ public class NotificationServiceImpl implements NotificationService {
 	@Transactional
 	public void readNoticeNotifications(int userId, int noticeId) {
 		notificationMapper.updateUnreadNotificationsRead(userId, NotificationType.NOTICE.name(), noticeId);
+	}
+
+	@Override
+	@Transactional
+	public void readGroupChatNotifications(int userId, int roomId) {
+		notificationMapper.updateUnreadNotificationsRead(userId, NotificationType.GROUP_CHAT.name(), roomId);
 	}
 
 

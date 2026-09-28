@@ -4,7 +4,8 @@
    GET    /api/group-chats/{roomId}            방 이름 / 멤버
    GET    /api/group-chats/{roomId}/messages   최근 메시지
    POST   /api/group-chats/{roomId}/messages   보내기 { content }
-   DELETE /api/group-chats/{roomId}/members/me 나가기
+   DELETE /api/group-chats/{roomId}/members/me 나가기 (방장은 못 나간다)
+   DELETE /api/group-chats/{roomId}            폭파 (방장만)
    새 메시지는 /user/queue/group-chat으로 실시간으로 온다 (common.js가 연결 후 onGroupChatConnect를 부른다)
 
    1:1 채팅과 달리 글자만 보내고, 읽음 표시는 없다.
@@ -31,6 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     document.getElementById("leaveGroupChatBtn").addEventListener("click", leaveGroupRoom);
+    document.getElementById("destroyGroupChatBtn").addEventListener("click", destroyGroupRoom);
 });
 
 
@@ -41,8 +43,22 @@ function onGroupChatConnect() {
 
         const message = JSON.parse(frame.body);
 
-        if (Number(message.roomId) === Number(groupRoomId)) {
-            appendGroupMessage(message);
+        if (Number(message.roomId) !== Number(groupRoomId)) {
+            return;
+        }
+
+        // 방장이 방을 폭파함 → 목록으로
+        if (message.messageType === "DESTROYED") {
+            alert(message.content);
+            location.href = contextPath + "/chats";
+            return;
+        }
+
+        appendGroupMessage(message);
+
+        // 누가 나갔으면 위쪽 인원 / 멤버 이름을 다시 불러온다
+        if (message.messageType === "SYSTEM") {
+            fetchJson("/api/group-chats/" + groupRoomId).then(renderGroupRoomHeader);
         }
     });
 }
@@ -58,11 +74,12 @@ function loadGroupRoom() {
 
             const room = results[0];
 
-            document.title = room.title;
-            document.getElementById("groupChatTitle").textContent = room.title + " · " + room.memberCount + "명";
-            document.getElementById("groupChatMembers").textContent = room.members
-                .map(function (member) { return member.nickname; })
-                .join(", ");
+            renderGroupRoomHeader(room);
+
+            // 방장은 폭파만, 나머지는 나가기만
+            const owner = Number(room.createdBy) === Number(userId);
+            document.getElementById("destroyGroupChatBtn").hidden = !owner;
+            document.getElementById("leaveGroupChatBtn").hidden = owner;
 
             results[1].forEach(appendGroupMessage);
         })
@@ -73,6 +90,16 @@ function loadGroupRoom() {
             alert(error.message);
             location.href = contextPath + "/chats";
         });
+}
+
+
+function renderGroupRoomHeader(room) {
+
+    document.title = room.title;
+    document.getElementById("groupChatTitle").textContent = room.title + " · " + room.memberCount + "명";
+    document.getElementById("groupChatMembers").textContent = room.members
+        .map(function (member) { return member.nickname; })
+        .join(", ");
 }
 
 
@@ -91,6 +118,17 @@ function appendGroupMessage(message) {
 
 
 function createGroupMessageElement(message) {
+
+    // 안내 ("OO님이 나갔어요.") → 가운데 회색 줄
+    if (message.messageType === "SYSTEM") {
+
+        const notice = document.createElement("div");
+        notice.classList.add("group-system-message");
+        notice.dataset.messageId = message.id;
+        notice.textContent = message.content;
+
+        return notice;
+    }
 
     const mine = Number(message.senderId) === Number(userId);
 
@@ -182,6 +220,26 @@ function leaveGroupRoom() {
         .catch(function (error) {
 
             console.error("단체 채팅방 나가기 오류:", error);
+            alert(error.message);
+        });
+}
+
+
+/* 방장: 멤버 / 메시지까지 모두 지운다 (보고 있던 멤버는 목록으로 나간다) */
+function destroyGroupRoom() {
+
+    if (!confirm("채팅방을 폭파할까요? 모든 멤버가 나가게 되고 대화 내용도 사라져요.")) {
+        return;
+    }
+
+    sendJson("DELETE", "/api/group-chats/" + groupRoomId)
+        .then(function () {
+
+            location.href = contextPath + "/chats";
+        })
+        .catch(function (error) {
+
+            console.error("단체 채팅방 폭파 오류:", error);
             alert(error.message);
         });
 }

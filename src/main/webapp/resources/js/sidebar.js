@@ -146,6 +146,81 @@ function createRecentChatItem(match) {
 
 
 /* =========================================================
+   모임 단체 채팅방 (GET /api/group-chats, 1:1 채팅 위에 붙는다)
+   아직 안 연 방은 금색으로 하이라이트, 방을 열면 서버가 opened로 바꿔 다음부터 사라진다
+   새 방이 열렸다는 알림이 오면 common.js가 다시 부른다
+   ========================================================= */
+
+function loadSidebarGroupChats() {
+
+    const list = document.getElementById("recentGroupChatList");
+
+    if (!list) {
+        return;
+    }
+
+    fetchJson("/api/group-chats")
+        .then(function (rooms) {
+
+            list.textContent = "";
+
+            rooms.slice(0, RECENT_CHAT_LIMIT).forEach(function (room) {
+                list.appendChild(createSidebarGroupChatItem(room));
+            });
+        })
+        .catch(function (error) {
+
+            console.error("모임 채팅 조회 오류:", error);
+        });
+}
+
+
+function createSidebarGroupChatItem(room) {
+
+    const item = document.createElement("a");
+    item.classList.add("sidebar-chat-item", "sidebar-group-chat-item");
+    item.classList.toggle("new", !room.opened);
+    item.href = groupChatUrl(room.id);
+
+    const avatar = document.createElement("div");
+    avatar.classList.add("sidebar-chat-avatar", "sidebar-group-chat-icon");
+    avatar.textContent = "👥";
+
+    const text = document.createElement("div");
+    text.classList.add("sidebar-chat-text");
+
+    const nameRow = document.createElement("div");
+    nameRow.classList.add("sidebar-chat-name");
+
+    const name = document.createElement("span");
+    name.textContent = room.title + " (" + room.memberCount + ")";
+
+    const time = document.createElement("span");
+    time.classList.add("sidebar-chat-time");
+    time.textContent = room.opened
+        ? (room.lastMessageAt ? formatTime(room.lastMessageAt) : "")
+        : "NEW";
+
+    nameRow.appendChild(name);
+    nameRow.appendChild(time);
+
+    const preview = document.createElement("div");
+    preview.classList.add("sidebar-chat-preview");
+    preview.textContent = room.opened
+        ? (room.lastMessage || "모임 채팅방")
+        : "모임 채팅방이 열렸어요!";
+
+    text.appendChild(nameRow);
+    text.appendChild(preview);
+
+    item.appendChild(avatar);
+    item.appendChild(text);
+
+    return item;
+}
+
+
+/* =========================================================
    사이드바 열기/닫기 (좁은 화면에서 ☰를 누르면 열림)
    ========================================================= */
 
@@ -174,5 +249,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     initSidebarToggle();
+    loadSidebarGroupChats();
     loadRecentChats();
 });

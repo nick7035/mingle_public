@@ -25,7 +25,7 @@ public interface GroupChatService {
     /** 내가 들어가 있는 방 (최근 메시지 순) */
     List<GroupChatRoomResponse> getMyRooms(int userId);
 
-    /** 방 한 건 + 멤버 (멤버가 아니면 IllegalArgumentException) */
+    /** 방 한 건 + 멤버 (멤버가 아니면 IllegalArgumentException). 방을 연 것으로 보고 새 방 표시 / 개설 알림을 끈다 */
     GroupChatRoomResponse getRoom(int userId, int roomId);
 
     /** 최근 메시지 (오래된 순) */
@@ -34,6 +34,13 @@ public interface GroupChatService {
     /** 메시지 보내기 → 저장한 메시지 (멤버 전원에게 실시간으로도 보낸다) */
     GroupChatMessageResponse sendMessage(int userId, int roomId, String content);
 
-    /** 방 나가기 (다시 들어올 수 없다) */
+    /** 방 나가기 (다시 들어올 수 없다, 남은 멤버에게 "OO님이 나갔어요." 안내, 방장은 나갈 수 없다) */
     void leaveRoom(int userId, int roomId);
+
+    /**
+     * 방 폭파 (방장만, 멤버 / 메시지까지 모두 지운다)
+     * 방을 보고 있는 멤버는 실시간으로 목록으로 나가고, 멤버 전원에게 운영 알림이 간다.
+     * 모임글은 그대로라 정원이 다 차 있으면 방장이 방을 다시 열 수 있다.
+     */
+    void destroyRoom(int userId, int roomId);
 }

@@ -22,7 +22,8 @@ const MODAL_NOTIFICATION_ICONS = {
     LIKE: "♥",
     FEED: "📝",
     FEED_LIKE: "❤",
-    MATCH: "💬"
+    MATCH: "💬",
+    GROUP_CHAT: "👥"
 };
 
 let modalLastNotificationId = 0;
@@ -205,6 +206,10 @@ function getModalNotificationLink(notification) {
 
     if ((notification.type === "FEED" || notification.type === "FEED_LIKE") && notification.targetId) {
         return feedUrl(notification.targetId);
+    }
+
+    if (notification.type === "GROUP_CHAT" && notification.targetId) {
+        return groupChatUrl(notification.targetId);
     }
 
     return null;

@@ -80,7 +80,19 @@ public class GroupChatRestController {
     }
 
 
-    // 방 나가기 (다시 들어올 수 없다)
+    // 방 폭파 (방장만, 멤버 / 메시지까지 모두 지운다)
+    @DeleteMapping("/{roomId}")
+    public ResponseEntity<Void> destroyRoom(
+            @PathVariable int roomId,
+            @LoginUserId int userId) {
+
+        groupChatService.destroyRoom(userId, roomId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+
+    // 방 나가기 (다시 들어올 수 없다, 방장은 나갈 수 없다)
     @DeleteMapping("/{roomId}/members/me")
     public ResponseEntity<Void> leaveRoom(
             @PathVariable int roomId,

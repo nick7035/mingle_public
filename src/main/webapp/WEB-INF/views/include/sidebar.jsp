@@ -20,6 +20,9 @@
                 <span class="sidebar-count" id="recentChatCount" hidden>0</span>
             </div>
 
+            <!-- 모임 단체 채팅방 (sidebar.js가 GET /api/group-chats로 채운다, 안 연 방은 하이라이트) -->
+            <div class="sidebar-chat-list" id="recentGroupChatList"></div>
+
             <!-- sidebar.js가 GET /api/chats?section=MESSAGES 로 채운다 -->
             <div class="sidebar-chat-list" id="recentChatList">
                 <p class="sidebar-empty" id="recentChatEmpty" hidden>아직 대화가 없어요.</p>

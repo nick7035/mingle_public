@@ -39,3 +39,20 @@
     border-radius: 50%;
     object-fit: cover;
 }
+
+/* 안내 메시지 ("OO님이 나갔어요.") */
+.group-system-message {
+    align-self: center;
+
+    margin: 4px auto 12px;
+    padding: 4px 12px;
+    width: fit-content;
+
+    border-radius: 999px;
+
+    background: var(--surface-alt);
+    color: var(--text-dim);
+
+    font-size: 11px;
+    text-align: center;
+}

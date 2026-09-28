@@ -335,3 +335,44 @@
         padding-top: 20px;
     }
 }
+
+
+/* =========================================================
+   모임 단체 채팅방 (sidebar.js의 createSidebarGroupChatItem)
+   아직 안 연 방(.new)은 금색으로 살짝 하이라이트, 열면 사라진다
+   ========================================================= */
+
+#recentGroupChatList {
+    margin-bottom: 4px;
+}
+
+#recentGroupChatList:empty {
+    display: none;
+}
+
+.sidebar-group-chat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 18px;
+}
+
+.sidebar-group-chat-item.new {
+    background: rgba(212, 175, 55, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.45);
+}
+
+.sidebar-group-chat-item.new:hover {
+    background: rgba(212, 175, 55, 0.16);
+}
+
+.sidebar-group-chat-item.new .sidebar-chat-time {
+    color: var(--gold);
+    font-weight: 700;
+}
+
+.sidebar-group-chat-item.new .sidebar-chat-preview {
+    color: var(--text);
+    font-weight: 600;
+}

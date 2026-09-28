@@ -56,6 +56,12 @@ public interface NotificationService {
      */
     void notifyNotice(int userId, int noticeId, String title);
 
+    /**
+     * 모임 단체 채팅방 개설 (GROUP_CHAT) → 멤버에게 알림함 저장 + 커밋 후 토스트. 호출한 쪽 트랜잭션에 묶인다.
+     * 누르면 채팅방으로, 방을 열면 읽음 (readGroupChatNotifications)
+     */
+    void notifyGroupChatOpened(int userId, int roomId, String title);
+
 
     /** 화면 표시용 요약 (채팅 아이콘 점 / 알림함 배지) */
     NotificationSummary getSummary(int userId);
@@ -83,4 +89,7 @@ public interface NotificationService {
 
     /** 공지 팝업을 열었을 때 (토스트에서 연 경우 등) - 그 공지 알림 읽음 */
     void readNoticeNotifications(int userId, int noticeId);
+
+    /** 단체 채팅방을 열었을 때 - 그 방의 개설 알림 읽음 */
+    void readGroupChatNotifications(int userId, int roomId);
 }

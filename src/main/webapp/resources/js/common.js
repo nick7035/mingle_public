@@ -140,6 +140,17 @@ function subscribeNotifications() {
 
             // 채팅 아이콘 점 / 알림함 배지 다시 조회 (서버가 저장을 커밋한 뒤에 보낸 알림이다)
             loadNotificationSummary();
+
+            // 모임 채팅방이 열렸으면 사이드바 / 메시지 목록에 바로 새 방을 띄운다
+            if (notification.type === "GROUP_CHAT") {
+
+                if (typeof loadSidebarGroupChats === "function") {
+                    loadSidebarGroupChats();
+                }
+                if (typeof loadGroupChats === "function") {
+                    loadGroupChats();
+                }
+            }
         }
     );
 }
@@ -246,6 +257,11 @@ function showNotification(notification) {
         icon.textContent = "📢";
         title.textContent = "공지사항";
 
+    } else if (notification.type === "GROUP_CHAT") {
+
+        icon.textContent = "👥";
+        title.textContent = "모임 채팅방";
+
     } else if (notification.type === "ERROR") {
 
         icon.textContent = "⚠";
@@ -333,6 +349,12 @@ function showNotification(notification) {
             if (notification.type === "NOTICE") {
                 removeNotification(element);
                 openNoticePopup(notification.targetId);
+                return;
+            }
+
+            // 모임 채팅방 개설 → 그 채팅방 (targetId = 방 번호)
+            if (notification.type === "GROUP_CHAT") {
+                location.href = groupChatUrl(notification.targetId);
                 return;
             }
 
@@ -808,6 +830,11 @@ function chatListUrl() {
 
 function chatRoomUrl(matchId) {
     return contextPath + "/chats/" + matchId;
+}
+
+/* 모임 단체 채팅방 */
+function groupChatUrl(roomId) {
+    return contextPath + "/group-chats/" + roomId;
 }
 
 

@@ -524,3 +524,9 @@
 
     font-size: 22px;
 }
+
+/* 아직 안 연 모임 채팅방 (사이드바와 같은 하이라이트) */
+.group-chat-item.new {
+    background: rgba(212, 175, 55, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.45);
+}

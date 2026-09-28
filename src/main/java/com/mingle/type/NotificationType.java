@@ -14,5 +14,6 @@ public enum NotificationType {
     FEED,      // 내 피드 글에 새 댓글 (댓글마다 하나씩)
     FEED_LIKE, // 내 피드 글에 좋아요 ("OO님 외 N명", 글당 안 읽은 알림 한 줄만 남긴다)
     SYSTEM, // 운영 알림 (주간 피드 인기 보상 등)
-    NOTICE  // 관리자 공지사항 (content = 공지 제목, target_id = 공지 id, 누르면 팝업으로 내용)
+    NOTICE, // 관리자 공지사항 (content = 공지 제목, target_id = 공지 id, 누르면 팝업으로 내용)
+    GROUP_CHAT // 모임 단체 채팅방 개설 (content = 방 이름, target_id = 채팅방 id, 방을 열면 읽음)
 }

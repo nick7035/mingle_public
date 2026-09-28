@@ -40,9 +40,17 @@ public interface GroupChatMapper {
 			@Param("roomId") int roomId,
 			@Param("userId") int userId);
 
+	// 방을 열었음 (사이드바 하이라이트를 끈다)
+	int updateOpened(
+			@Param("roomId") int roomId,
+			@Param("userId") int userId);
+
 	int deleteMember(
 			@Param("roomId") int roomId,
 			@Param("userId") int userId);
+
+	// 방 폭파 (멤버 / 메시지도 함께 지워진다)
+	int deleteRoom(int roomId);
 
 	// 메시지 (selectKey로 message.id가 채워짐)
 	int insertMessage(GroupChatMessageResponse message);

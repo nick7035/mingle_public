@@ -36,6 +36,7 @@
             r.id,
             r.feed_id  AS feedId,
             r.title,
+            r.created_by AS createdBy,
             r.created_at AS createdAt,
             (
                 SELECT COUNT(*)
@@ -62,6 +63,7 @@
     </select>
 
 
+    <!-- 내 방 (안 연 방 먼저, 그다음 최근 메시지 순) -->
     <select id="selectMyRooms" parameterType="int" resultType="com.mingle.dto.GroupChatRoomResponse">
         SELECT *
         FROM (
@@ -72,9 +74,24 @@
                 WHERE me.room_id = r.id
                   AND me.user_id = #{userId}
             )
-        )
-        ORDER BY NVL(lastMessageAt, createdAt) DESC, id DESC
+        ) rooms
+        JOIN (
+            SELECT room_id, opened
+            FROM mingle_group_chat_members
+            WHERE user_id = #{userId}
+        ) me
+          ON me.room_id = rooms.id
+        ORDER BY me.opened, NVL(rooms.lastMessageAt, rooms.createdAt) DESC, rooms.id DESC
     </select>
+
+
+    <update id="updateOpened">
+        UPDATE mingle_group_chat_members
+        SET opened = 1
+        WHERE room_id = #{roomId}
+          AND user_id = #{userId}
+          AND opened  = 0
+    </update>
 
 
     <select id="selectMembers" parameterType="int" resultType="com.mingle.dto.GroupChatMemberResponse">
@@ -124,9 +141,16 @@
             SELECT seq_mingle_group_chat_messages.NEXTVAL FROM dual
         </selectKey>
 
-        INSERT INTO mingle_group_chat_messages (id, room_id, sender_id, content)
-        VALUES (#{id}, #{roomId}, #{senderId}, #{content})
+        INSERT INTO mingle_group_chat_messages (id, room_id, sender_id, content, message_type)
+        VALUES (#{id}, #{roomId}, #{senderId}, #{content}, #{messageType})
     </insert>
+
+
+    <!-- 방 폭파 (멤버 / 메시지는 FK의 ON DELETE CASCADE로 함께 지워진다) -->
+    <delete id="deleteRoom" parameterType="int">
+        DELETE FROM mingle_group_chats
+        WHERE id = #{roomId}
+    </delete>
 
 
     <sql id="messageSelectFrom">
@@ -137,6 +161,7 @@
             p.nickname,
             photo.photo_url AS photoUrl,
             msg.content,
+            msg.message_type AS messageType,
             msg.created_at  AS createdAt
         FROM mingle_group_chat_messages msg
         JOIN mingle_user_profiles p

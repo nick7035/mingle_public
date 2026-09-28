@@ -59,7 +59,9 @@
             <span class="group-chat-member-names" id="groupChatMembers"></span>
         </div>
 
-        <button type="button" id="leaveGroupChatBtn" class="leave-match-btn" title="채팅방 나가기">🚪</button>
+        <!-- 방장은 폭파, 나머지는 나가기 (groupChatRoom.js가 방을 불러온 뒤 하나만 보여 준다) -->
+        <button type="button" id="destroyGroupChatBtn" class="leave-match-btn" title="채팅방 폭파" hidden>💣</button>
+        <button type="button" id="leaveGroupChatBtn" class="leave-match-btn" title="채팅방 나가기" hidden>🚪</button>
     </div>
 
     <!-- 메시지 (GET /api/group-chats/{roomId}/messages + 실시간 /user/queue/group-chat) -->
