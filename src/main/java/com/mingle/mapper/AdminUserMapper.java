@@ -60,4 +60,19 @@ public interface AdminUserMapper {
 	int deleteProfile(@Param("userId") int userId);
 	int deleteAuth(@Param("userId") int userId);
 	int deleteUser(@Param("userId") int userId);
+
+
+	/* ================= 스와이프 초기화 (매칭된 두 사람의 스와이프는 빼고) ================= */
+
+	int countSentSwipes(@Param("userId") int userId);
+	int countReceivedSwipes(@Param("userId") int userId);
+	int deleteSentSwipes(@Param("userId") int userId);
+	int deleteReceivedSwipes(@Param("userId") int userId);
+	int deleteTopPicks(@Param("userId") int userId);
+
+	// 테스트 계정 (이메일이 @mingle.test)
+	int countTestUsers();
+	int countTestSwipes();
+	int deleteTestSwipes();
+	int deleteTestTopPicks();
 }

@@ -88,6 +88,25 @@ public class RecommendScorer {
     }
 
 
+    /**
+     * 오늘의 추천: 우선순위(슈퍼 좋아요 / 부스트 / 플래티넘) 없이 점수만으로 상위 size명
+     * 추천 이유를 만들 수 있도록 후보(겹치는 관심사 수 등)를 그대로 돌려준다
+     */
+    public List<RecommendCandidateVO> pickBest(int viewerId, List<RecommendCandidateVO> candidates, int size) {
+
+        long now = System.currentTimeMillis();
+        long today = LocalDate.now().toEpochDay();
+
+        return candidates.stream()
+                .map(candidate -> score(viewerId, candidate, now, today))
+                .sorted(Comparator.comparingInt((Scored s) -> s.total()).reversed()
+                        .thenComparingInt(s -> s.candidate.getCard().getUserId()))
+                .limit(size)
+                .map(scored -> scored.candidate)
+                .collect(Collectors.toList());
+    }
+
+
     /* ================================================================
        점수 항목
        ================================================================ */

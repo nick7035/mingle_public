@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.TopPicksResponse;
 import com.mingle.dto.UserResponse;
 import com.mingle.security.LoginUserId;
 import com.mingle.service.UserService;
@@ -29,6 +30,14 @@ public class UserRestController {
             @LoginUserId int userId) {
 
         return ResponseEntity.ok(userService.getRecommendedUsers(userId));
+    }
+
+    // 오늘의 추천 (디스커버리 위쪽, 무료 1명 가림 / 골드 1명 / 플래티넘 3명)
+    @GetMapping("/top-picks")
+    public ResponseEntity<TopPicksResponse> getTopPicks(
+            @LoginUserId int userId) {
+
+        return ResponseEntity.ok(userService.getTopPicks(userId));
     }
 
     // 내 정보

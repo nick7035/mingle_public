@@ -59,7 +59,7 @@
             <span class="admin-kpi-sub" id="kpiMatchesSub"></span>
         </div>
 
-        <a class="admin-kpi" href="${pageContext.request.contextPath}/admin/billing">
+        <a class="admin-kpi" href="${pageContext.request.contextPath}/admin/payments">
             <span class="admin-kpi-label">이번 달 구독 매출</span>
             <span class="admin-kpi-value" id="kpiRevenue">-</span>
             <span class="admin-kpi-sub" id="kpiRevenueSub"></span>
@@ -160,6 +160,7 @@
 </script>
 
 <script src="${pageContext.request.contextPath}/resources/js/common.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/admin/adminCharts.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/admin/dashboard.js"></script>
 
 </body>

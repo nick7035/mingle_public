@@ -3,6 +3,7 @@ package com.mingle.service;
 import java.util.List;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.TopPicksResponse;
 import com.mingle.dto.UserResponse;
 
 /**
@@ -25,6 +26,15 @@ public interface UserService {
 	 * 슈퍼 좋아요 보낸 회원 → 부스트 → 플래티넘 → 점수 순 (점수 규칙은 RecommendScorer)
 	 */
 	List<UserResponse> getRecommendedUsers(int userId);
+
+	/** 오늘의 추천으로 하루에 뽑아 두는 수 (가장 많이 보는 플래티넘 기준) */
+	int TOP_PICK_COUNT = 3;
+
+	/**
+	 * 오늘의 추천 (그날 처음 부르면 점수 상위 TOP_PICK_COUNT명을 뽑아 저장, 하루 동안 같은 회원)
+	 * 등급만큼 보여 준다: 무료 1명(가림) / 골드 1명 / 플래티넘 3명
+	 */
+	TopPicksResponse getTopPicks(int userId);
 
 	// 회원 한 명 (없거나 ACTIVE가 아니면 null)
 	UserResponse getUser(int userId);
