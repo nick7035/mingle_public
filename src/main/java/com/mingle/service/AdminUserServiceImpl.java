@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.AdminUserResponse;
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.SwipeResetResponse;
+import com.mingle.dto.TestSwipeResetResponse;
 import com.mingle.mapper.AdminUserMapper;
 import com.mingle.util.TransactionUtils;
 
@@ -93,5 +95,80 @@ public class AdminUserServiceImpl implements AdminUserService {
                 + ", email: " + user.getEmail() + ", 파일 " + files.size() + "개");
 
         return user;
+    }
+
+
+    /* ================================================================
+       스와이프 초기화 (테스트용)
+       ================================================================ */
+
+    @Override
+    @Transactional(readOnly = true)
+    public SwipeResetResponse getSwipeCounts(int userId) {
+
+        requireUser(userId);
+
+        return new SwipeResetResponse(
+                adminUserMapper.countSentSwipes(userId),
+                adminUserMapper.countReceivedSwipes(userId));
+    }
+
+    @Override
+    @Transactional
+    public SwipeResetResponse resetSwipes(int userId, boolean sent, boolean received) {
+
+        if (!sent && !received) {
+            throw new IllegalArgumentException("지울 항목을 골라 주세요.");
+        }
+
+        requireUser(userId);
+
+        int sentCount = 0;
+        int receivedCount = 0;
+
+        if (sent) {
+            sentCount = adminUserMapper.deleteSentSwipes(userId);
+
+            // 오늘의 추천은 이미 스와이프한 회원을 빼고 뽑으므로 다시 뽑게 한다
+            adminUserMapper.deleteTopPicks(userId);
+        }
+
+        if (received) {
+            receivedCount = adminUserMapper.deleteReceivedSwipes(userId);
+        }
+
+        log.info("스와이프 초기화 - userId: " + userId + ", 보낸 " + sentCount + "건, 받은 " + receivedCount + "건");
+
+        return new SwipeResetResponse(sentCount, receivedCount);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TestSwipeResetResponse getTestSwipeCounts() {
+
+        return new TestSwipeResetResponse(
+                adminUserMapper.countTestUsers(),
+                adminUserMapper.countTestSwipes());
+    }
+
+    @Override
+    @Transactional
+    public TestSwipeResetResponse resetTestSwipes() {
+
+        int users = adminUserMapper.countTestUsers();
+        int swipes = adminUserMapper.deleteTestSwipes();
+
+        adminUserMapper.deleteTestTopPicks();
+
+        log.info("테스트 계정 전체 스와이프 초기화 - " + users + "명, " + swipes + "건");
+
+        return new TestSwipeResetResponse(users, swipes);
+    }
+
+    private void requireUser(int userId) {
+
+        if (adminUserMapper.selectUser(userId) == null) {
+            throw new IllegalArgumentException("없는 회원입니다.");
+        }
     }
 }

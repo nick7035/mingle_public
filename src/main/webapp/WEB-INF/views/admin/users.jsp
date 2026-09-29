@@ -39,6 +39,23 @@
         완전 삭제는 탈퇴와 달리 되돌릴 수 없습니다. 매칭, 채팅, 피드, 결제, 문의 기록과 올린 사진까지 모두 지워집니다.
     </p>
 
+    <!-- 테스트 계정 전체 스와이프 초기화 (users.js, 누르면 건수를 보여 주고 한 번 더 확인) -->
+    <section class="admin-swipe-bulk">
+        <div class="admin-swipe-bulk-text">
+            <b>테스트 계정 전체 스와이프 초기화</b>
+            <p class="admin-sub">이메일이 <code>@mingle.test</code>인 회원이 보내고 받은 스와이프를 모두 지웁니다. 매칭된 상대와의 스와이프는 남깁니다.</p>
+        </div>
+        <button type="button" id="testSwipeResetBtn" class="admin-swipe-btn primary">전체 초기화</button>
+    </section>
+
+    <div class="admin-swipe-confirm" id="testSwipeConfirm" hidden>
+        <span id="testSwipeConfirmText"></span>
+        <div class="admin-swipe-actions">
+            <button type="button" id="testSwipeCancelBtn" class="admin-swipe-btn">취소</button>
+            <button type="button" id="testSwipeConfirmBtn" class="admin-swipe-btn primary">초기화</button>
+        </div>
+    </div>
+
     <!-- 검색 (users.js, 주소의 ?keyword=&page= 와 맞춘다) -->
     <form id="userSearchForm" class="admin-search">
         <input type="text" name="keyword" placeholder="이메일 또는 닉네임">

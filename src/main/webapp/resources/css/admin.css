@@ -1129,3 +1129,212 @@ a.admin-kpi:hover {
 .admin-count-badge[hidden] {
     display: none;
 }
+
+
+/* =========================================================
+   스와이프 초기화 (admin/users.jsp, js/admin/users.js)
+   auth.css의 button / input / label 기본 모양을 덮는다
+   ========================================================= */
+
+.admin-swipe-btn,
+.admin-table td .admin-swipe-btn {
+    width: auto;
+
+    margin: 0 6px 0 0;
+    padding: 6px 10px;
+
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    border-radius: 8px;
+
+    background: var(--surface-alt);
+    color: #60a5fa;
+
+    font-size: 12px;
+    font-weight: normal;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.admin-swipe-btn:hover,
+.admin-swipe-btn.on {
+    background: rgba(96, 165, 250, 0.14);
+}
+
+.admin-swipe-btn.primary {
+    border-color: #60a5fa;
+
+    background: #60a5fa;
+    color: var(--bg);
+
+    font-weight: bold;
+}
+
+.admin-swipe-btn.primary:hover {
+    background: #93c5fd;
+}
+
+.admin-swipe-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.admin-swipe-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.admin-swipe-actions .admin-swipe-btn {
+    margin: 0;
+}
+
+
+/* 표 위: 테스트 계정 전체 */
+
+.admin-swipe-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+
+    margin-bottom: 8px;
+    padding: 14px 16px;
+
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    border-radius: 12px;
+
+    background: rgba(96, 165, 250, 0.06);
+}
+
+.admin-swipe-bulk-text {
+    flex: 1;
+    min-width: 0;
+
+    color: var(--text);
+    font-size: 14px;
+}
+
+.admin-swipe-bulk-text p {
+    margin: 4px 0 0;
+    line-height: 1.6;
+}
+
+.admin-swipe-bulk-text code {
+    color: #60a5fa;
+}
+
+.admin-swipe-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    margin-bottom: 18px;
+    padding: 10px 14px;
+
+    border-radius: 10px;
+
+    background: var(--surface-alt);
+    color: var(--text);
+
+    font-size: 13px;
+}
+
+.admin-swipe-confirm[hidden] {
+    display: none;
+}
+
+
+/* 회원 줄 아래 패널 */
+
+.admin-table tr.admin-swipe-open td {
+    border-bottom-color: transparent;
+    background: rgba(96, 165, 250, 0.05);
+}
+
+.admin-table tr.admin-swipe-panel-row td {
+    padding: 0 6px 14px;
+    background: rgba(96, 165, 250, 0.05);
+    word-break: keep-all;
+}
+
+.admin-swipe-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    padding: 14px 16px;
+
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    border-radius: 12px;
+
+    background: var(--surface);
+}
+
+.admin-swipe-title {
+    color: var(--text);
+    font-weight: bold;
+}
+
+.admin-swipe-option {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+
+    margin: 0;
+    padding: 9px 10px;
+
+    border-radius: 10px;
+
+    background: var(--surface-alt);
+    color: var(--text);
+
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.admin-swipe-option input {
+    width: 16px;
+    height: 16px;
+
+    margin: 1px 0 0;
+    padding: 0;
+
+    accent-color: var(--gold);
+}
+
+.admin-swipe-option .admin-sub {
+    margin-top: 2px;
+    line-height: 1.5;
+}
+
+.admin-swipe-option.empty {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.admin-swipe-count {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-swipe-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.admin-swipe-result {
+    color: var(--gold);
+    font-size: 13px;
+}
+
+.admin-swipe-result.error {
+    color: var(--danger);
+}
