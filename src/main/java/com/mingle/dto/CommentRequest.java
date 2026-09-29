@@ -15,6 +15,6 @@ public class CommentRequest {
 
     private String content;
 
-    // 답글이면 답글을 다는 댓글 id (답글에 단 답글이어도 된다, 수정할 때는 쓰지 않는다)
+    // 답글이면 답글을 다는 댓글 id (원 댓글만 된다, 답글에는 @닉네임으로 언급한다, 수정할 때는 쓰지 않는다)
     private Integer parentId;
 }

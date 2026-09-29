@@ -685,12 +685,24 @@ img.meetup-seat {
     gap: 8px;
 }
 
+/* 누르면 입력창에 "@닉네임 "이 들어간다 */
 .comment-nickname {
     flex-shrink: 0;
+
+    padding: 0;
+
+    border: none;
+    background: none;
 
     color: var(--gold);
     font-size: 12px;
     font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.comment-nickname:hover {
+    text-decoration: underline;
 }
 
 .comment-content {

@@ -182,6 +182,25 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional
+	public void notifyCommentMention(int feedId, int mentionedId, int writerId, String writerNickname, String comment) {
+
+		NotificationMessage notification = new NotificationMessage(
+				NotificationType.FEED,
+				writerId,
+				writerNickname,
+				writerNickname + "님이 회원님을 언급했어요: " + comment,
+				feedId);   // 누르면 피드 화면의 이 글로
+
+		save(mentionedId, notification);
+
+		TransactionUtils.afterCommit(() ->
+				sendToUser(mentionedId, StompDestinations.NOTIFICATION, notification));
+
+		log.info("Comment mention notification - feedId: " + feedId + ", mentionedId: " + mentionedId + ", writerId: " + writerId);
+	}
+
+	@Override
+	@Transactional
 	public void notifyFeedLike(int feedId, int writerId, int likerId, String likerNickname, int otherLikeCount) {
 
 		// 같은 사람이 이 글에 이미 좋아요 알림을 보냈으면 (좋아요를 껐다 다시 켬) 알리지 않는다

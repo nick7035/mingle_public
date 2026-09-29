@@ -1,8 +1,14 @@
 package com.mingle.service;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +34,12 @@ import lombok.extern.log4j.Log4j;
 @Service
 @Log4j
 public class FeedServiceImpl implements FeedService {
+
+    /** 댓글 속 언급 "@닉네임" (공백 전까지가 닉네임) */
+    private static final Pattern MENTION = Pattern.compile("@(\\S+)");
+
+    /** 한 댓글에서 알림을 보낼 언급 수 */
+    private static final int MAX_MENTIONS = 5;
 
     @Autowired
     private FeedMapper feedMapper;
@@ -344,35 +356,40 @@ public class FeedServiceImpl implements FeedService {
         // 답글이면 답글을 받는 댓글 (일반 댓글이면 null)
         CommentResponse target = (request.getParentId() == null) ? null : findReplyTarget(feedId, request.getParentId());
 
-        // 답글은 한 단계만: 답글에 단 답글도 원 댓글 아래에 붙인다
-        Integer parentId = null;
-
-        if (target != null) {
-            parentId = (target.getParentId() != null) ? target.getParentId() : target.getId();
-        }
-
-        CommentVO comment = new CommentVO(0, feedId, userId, parentId, content);
+        CommentVO comment = new CommentVO(0, feedId, userId, (target == null) ? null : target.getId(), content);
         feedMapper.insertComment(comment);   // selectKey로 comment.id가 채워진다
 
         String nickname = nicknameOf(userId);
 
-        // 남의 댓글에 단 답글이면 그 댓글 작성자에게 알림
-        boolean notifiedTarget = target != null && !target.isDeleted() && target.getUserId() != userId;
+        // 한 사람에게 알림은 하나만 (답글 > 글쓴이 > 언급 순), 나에게는 보내지 않는다
+        Set<Integer> notified = new HashSet<>();
+        notified.add(userId);
 
-        if (notifiedTarget) {
+        // 남의 댓글에 단 답글이면 그 댓글 작성자에게 알림
+        if (target != null && !target.isDeleted() && notified.add(target.getUserId())) {
             notificationService.notifyCommentReply(feedId, target.getUserId(), userId, nickname, content);
         }
 
-        // 남의 글에 단 댓글이면 글쓴이에게 알림 (내 글에 단 댓글은 알리지 않는다, 답글 알림을 받았으면 한 번만)
-        if (feed.getUserId() != userId && !(notifiedTarget && target.getUserId() == feed.getUserId())) {
-
+        // 남의 글에 단 댓글이면 글쓴이에게 알림
+        if (notified.add(feed.getUserId())) {
             notificationService.notifyFeedComment(feedId, feed.getUserId(), userId, nickname, content);
+        }
+
+        // @닉네임으로 언급된 사람에게 알림
+        for (int mentionedId : findMentionedUserIds(content)) {
+
+            if (notified.add(mentionedId)) {
+                notificationService.notifyCommentMention(feedId, mentionedId, userId, nickname, content);
+            }
         }
 
         return feedMapper.selectComment(comment.getId());
     }
 
-    /** 답글을 받을 댓글 (없거나 다른 글의 댓글이면 IllegalArgumentException) */
+    /**
+     * 답글을 받을 댓글 (없거나 다른 글의 댓글이면 IllegalArgumentException)
+     * 답글은 한 단계만: 답글에 다시 답글을 달 수는 없고, 닉네임을 눌러 언급한다
+     */
     private CommentResponse findReplyTarget(int feedId, int commentId) {
 
         CommentResponse target = feedMapper.selectComment(commentId);
@@ -380,7 +397,26 @@ public class FeedServiceImpl implements FeedService {
         if (target == null || target.getFeedId() != feedId) {
             throw new IllegalArgumentException("답글을 달 댓글이 없습니다.");
         }
+        if (target.getParentId() != null) {
+            throw new IllegalArgumentException("답글에는 답글을 달 수 없습니다. 닉네임을 눌러 언급해 주세요.");
+        }
         return target;
+    }
+
+    /** 댓글 속 "@닉네임"의 회원 id (없는 닉네임은 건너뛴다, 한 댓글에 MAX_MENTIONS명까지) */
+    private List<Integer> findMentionedUserIds(String content) {
+
+        Set<String> nicknames = new LinkedHashSet<>();
+        Matcher matcher = MENTION.matcher(content);
+
+        while (matcher.find() && nicknames.size() < MAX_MENTIONS) {
+            nicknames.add(matcher.group(1));
+        }
+
+        if (nicknames.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return feedMapper.selectUserIdsByNicknames(new ArrayList<>(nicknames));
     }
 
     @Override

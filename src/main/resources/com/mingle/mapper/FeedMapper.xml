@@ -353,6 +353,17 @@
     </update>
 
 
+    <!-- 언급(@닉네임) 알림 대상 (닉네임은 uk_profiles_nickname으로 겹치지 않는다) -->
+    <select id="selectUserIdsByNicknames" resultType="int">
+        SELECT user_id
+        FROM mingle_user_profiles
+        WHERE nickname IN
+        <foreach collection="nicknames" item="nickname" open="(" separator="," close=")">
+            #{nickname}
+        </foreach>
+    </select>
+
+
     <!--
         본인 댓글만, 관리자는 작성자 조건 없이 (0건이면 없는 댓글이거나 남의 댓글)
         달려 있던 답글은 FK의 ON DELETE CASCADE로 함께 지워진다

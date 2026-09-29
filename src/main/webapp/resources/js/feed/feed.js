@@ -982,6 +982,11 @@ function createCommentThread(comment, replies, feedId, list, card) {
     thread.classList.add("comment-thread");
     thread.dataset.commentId = comment.id;
 
+    // 답글 입력창 위 "@닉네임 님에게 답글 남기는 중" (삭제된 댓글이면 비워 둔다)
+    if (!comment.deleted) {
+        thread.dataset.nickname = comment.nickname;
+    }
+
     const repliesBox = document.createElement("div");
     repliesBox.classList.add("comment-replies");
     repliesBox.hidden = true;
@@ -1056,9 +1061,16 @@ function createCommentItem(comment, feedId, list, card) {
         return item;
     }
 
-    const nickname = document.createElement("span");
+    // 닉네임을 누르면 그 묶음에 답글을 달면서 "@닉네임 "을 입력창에 넣는다
+    const nickname = document.createElement("button");
+    nickname.type = "button";
     nickname.classList.add("comment-nickname");
     nickname.textContent = comment.nickname;
+    nickname.title = "@" + comment.nickname + " 언급하기";
+
+    nickname.addEventListener("click", function () {
+        mentionInReply(comment.nickname, item.closest(".comment-thread"), card);
+    });
 
     const content = document.createElement("span");
     content.classList.add("comment-content");
@@ -1067,16 +1079,20 @@ function createCommentItem(comment, feedId, list, card) {
     item.appendChild(nickname);
     item.appendChild(content);
 
-    const replyButton = document.createElement("button");
-    replyButton.type = "button";
-    replyButton.classList.add("comment-reply-btn");
-    replyButton.textContent = "답글 달기";
+    // 답글은 원 댓글에만 (답글에 답글은 닉네임을 눌러 언급한다)
+    if (!comment.parentId) {
 
-    replyButton.addEventListener("click", function () {
-        startReply(comment, card);
-    });
+        const replyButton = document.createElement("button");
+        replyButton.type = "button";
+        replyButton.classList.add("comment-reply-btn");
+        replyButton.textContent = "답글 달기";
 
-    item.appendChild(replyButton);
+        replyButton.addEventListener("click", function () {
+            startReply(item.closest(".comment-thread"), card);
+        });
+
+        item.appendChild(replyButton);
+    }
 
     const mine = Number(comment.userId) === Number(userId);
 
@@ -1120,44 +1136,62 @@ function createCommentItem(comment, feedId, list, card) {
 }
 
 
-/* 맨 앞 "@닉네임"은 강조해서 보여 준다 (나머지는 그대로 글자로) */
+/* "@닉네임"은 강조해서 보여 준다 (서버의 언급 규칙과 같게 공백 전까지, 나머지는 그대로 글자로) */
 function fillCommentContent(element, text) {
 
-    const match = /^@(\S+)(\s[\s\S]*)?$/.exec(text || "");
-
-    if (!match) {
-        element.textContent = text;
-        return;
-    }
-
-    const mention = document.createElement("span");
-    mention.classList.add("comment-mention");
-    mention.textContent = "@" + match[1];
-
     element.textContent = "";
-    element.appendChild(mention);
-    element.appendChild(document.createTextNode(match[2] || ""));
+
+    (text || "").split(/(@\S+)/).forEach(function (part) {
+
+        if (part.charAt(0) === "@" && part.length > 1) {
+
+            const mention = document.createElement("span");
+            mention.classList.add("comment-mention");
+            mention.textContent = part;
+
+            element.appendChild(mention);
+
+        } else if (part) {
+            element.appendChild(document.createTextNode(part));
+        }
+    });
 }
 
 
-/* "답글 달기" → 입력창 위에 대상 표시, 답글에 다는 답글이면 "@닉네임 "을 채워 준다 */
-function startReply(comment, card) {
+/* "답글 달기" → 이 묶음의 원 댓글에 답글, 입력창 위에 대상을 보여 준다 */
+function startReply(thread, card) {
 
     const box = card.querySelector(".comment-box");
     const input = box.querySelector(".comment-input");
-    const mention = "@" + comment.nickname + " ";
+    const rootNickname = thread.dataset.nickname;
 
-    box.dataset.replyTo = comment.id;
-    box.querySelector(".comment-reply-target").textContent = mention.trim() + " 님에게 답글 남기는 중";
+    box.dataset.replyTo = thread.dataset.commentId;
+    box.querySelector(".comment-reply-target").textContent = rootNickname
+            ? "@" + rootNickname + " 님에게 답글 남기는 중"
+            : "답글 남기는 중";
     box.querySelector(".comment-reply-bar").hidden = false;
 
     input.placeholder = "답글을 입력하세요";
+    input.focus();
+}
 
-    if (comment.parentId && input.value.indexOf(mention) !== 0) {
-        input.value = mention + input.value;
+
+/* 닉네임 클릭 → 그 묶음에 답글을 달면서 입력창 끝에 "@닉네임 "을 넣는다 (이미 있으면 그대로) */
+function mentionInReply(nickname, thread, card) {
+
+    startReply(thread, card);
+
+    const input = card.querySelector(".comment-input");
+    const mention = "@" + nickname + " ";
+
+    if ((input.value + " ").indexOf(mention) === -1) {
+
+        const needsSpace = input.value !== "" && !/\s$/.test(input.value);
+        input.value = input.value + (needsSpace ? " " : "") + mention;
     }
 
     input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
 }
 
 
@@ -1315,6 +1349,7 @@ function deleteComment(comment, item, list, card) {
             if (!comment.parentId) {
 
                 if (repliesBox.querySelector(".comment-item")) {
+                    delete thread.dataset.nickname;
                     item.replaceWith(createCommentItem(
                             Object.assign({}, comment, { deleted: true, content: null }), comment.feedId, list, card));
                 } else {

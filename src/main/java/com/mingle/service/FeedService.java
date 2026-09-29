@@ -71,7 +71,8 @@ public interface FeedService {
 
     /**
      * 댓글 / 답글 작성 → 방금 쓴 댓글
-     * request.parentId가 있으면 답글 (답글에 단 답글도 원 댓글 아래에 붙는다)
+     * request.parentId가 있으면 답글 (원 댓글에만, 답글에는 달 수 없다)
+     * 글쓴이 / 원 댓글 작성자 / @닉네임으로 언급된 회원에게 알림 (한 사람에게 하나씩)
      */
     CommentResponse addComment(int userId, int feedId, CommentRequest request);
 
