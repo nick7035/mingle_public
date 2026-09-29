@@ -19,16 +19,17 @@
 
 	<!-- Handles HTTP GET requests for /resources/** by efficiently serving up static resources in the ${webappRoot}/resources directory -->
 	<resources mapping="/resources/**" location="/resources/" />
-	<!-- 채팅 첨부 파일만 공개 (C:/upload 전체를 열면 multipart 임시 파일까지 노출됨) -->
-	<resources mapping="/uploads/chat/**" location="file:///C:/upload/chat/" />
+	<!-- 채팅 첨부 파일만 공개 (업로드 폴더 전체를 열면 multipart 임시 파일까지 노출됨) -->
+	<!-- 업로드 파일은 DB 서버(192.168.0.181)의 공유 폴더에 모은다. UploadDir.BASE_DIR과 같아야 함 -->
+	<resources mapping="/uploads/chat/**" location="file:////192.168.0.181/upload/chat/" />
 	<!-- 프로필 사진 -->
-	<resources mapping="/uploads/profile/**" location="file:///C:/upload/profile/" />
+	<resources mapping="/uploads/profile/**" location="file:////192.168.0.181/upload/profile/" />
 	<!-- 피드 첨부 -->
-	<resources mapping="/uploads/feed/**" location="file:///C:/upload/feed/" />
+	<resources mapping="/uploads/feed/**" location="file:////192.168.0.181/upload/feed/" />
 	<!-- 무료 회원에게 보여 줄 흐린 사진 -->
-	<resources mapping="/uploads/blur/**" location="file:///C:/upload/blur/" />
+	<resources mapping="/uploads/blur/**" location="file:////192.168.0.181/upload/blur/" />
 	<!-- 저장 전 미리보기용 임시 파일 -->
-	<resources mapping="/uploads/temp/**" location="file:///C:/upload/temp/" />
+	<resources mapping="/uploads/temp/**" location="file:////192.168.0.181/upload/temp/" />
 	<!-- Resolves views selected for rendering by @Controllers to .jsp resources in the /WEB-INF/views directory -->
 	<beans:bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
 		<beans:property name="prefix" value="/WEB-INF/views/" />

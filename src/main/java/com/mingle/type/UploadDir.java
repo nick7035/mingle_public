@@ -23,8 +23,14 @@ public enum UploadDir {
     /** 무료 회원에게 보여 줄 흐린 사진 (원본에서 만들어 둔 복사본) */
     BLUR("blur");
 
-    /** 모든 업로드의 기준 경로 */
-    public static final String BASE_DIR = "C:/upload/";
+    /**
+     * 모든 업로드의 기준 경로
+     *
+     * PC마다 C:/upload에 따로 저장하면 공유 DB에는 주소가 있는데 파일이 없어 사진이 깨진다.
+     * 그래서 DB 서버(192.168.0.181)의 공유 폴더 한 곳에 모은다.
+     * 바꿀 때는 servlet-context.xml의 /uploads/** 매핑도 같이 바꿔야 한다.
+     */
+    public static final String BASE_DIR = "//192.168.0.181/upload/";
 
     /** 화면에서 쓰는 기준 URL (servlet-context.xml의 resources 매핑) */
     public static final String BASE_URL = "/uploads/";
@@ -35,7 +41,7 @@ public enum UploadDir {
         this.folder = folder;
     }
 
-    /** 저장 경로 (예: C:/upload/profile/) */
+    /** 저장 경로 (예: //192.168.0.181/upload/profile/) */
     public String getDir() {
         return BASE_DIR + folder + "/";
     }

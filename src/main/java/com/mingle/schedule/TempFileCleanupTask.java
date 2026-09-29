@@ -8,6 +8,8 @@ import java.util.Date;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.mingle.type.UploadDir;
+
 import lombok.extern.log4j.Log4j;
 
 /**
@@ -20,8 +22,8 @@ import lombok.extern.log4j.Log4j;
 @Log4j
 public class TempFileCleanupTask {
 
-    /** ProfilePhotoServiceImpl의 TEMP_DIR과 같아야 함 */
-    private static final String TEMP_DIR = "C:/upload/temp/";
+    /** 임시 업로드 폴더 */
+    private static final String TEMP_DIR = UploadDir.TEMP.getDir();
 
     /** 이 시간이 지난 임시 파일은 지운다 */
     private static final long KEEP_HOURS = 24;

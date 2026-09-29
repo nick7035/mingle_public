@@ -77,7 +77,7 @@ public class FileStorageServiceImpl implements FileStorageService {
             return;
         }
 
-        // /uploads/profile/abc.jpg → C:/upload/profile/abc.jpg
+        // /uploads/profile/abc.jpg → //192.168.0.181/upload/profile/abc.jpg
         File file = new File(UploadDir.BASE_DIR + url.substring(UploadDir.BASE_URL.length()));
 
         // 파일이 안 지워져도 화면 동작을 막지는 않는다 (DB에서는 이미 지워졌음)

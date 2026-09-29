@@ -115,7 +115,7 @@ public class ImageBlurServiceImpl implements ImageBlurService {
         }
     }
 
-    /** "/uploads/profile/abc.png" → C:/upload/profile/abc.png */
+    /** "/uploads/profile/abc.png" → //192.168.0.181/upload/profile/abc.png */
     private File toFile(String url) {
 
         if (!url.startsWith(UploadDir.BASE_URL)) {
