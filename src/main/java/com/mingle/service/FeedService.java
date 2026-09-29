@@ -66,15 +66,21 @@ public interface FeedService {
     /** 모임 참가 취소 (글쓴이는 취소할 수 없다, 취소한 뒤의 피드를 돌려준다) */
     FeedResponse leaveMeetup(int userId, int feedId);
 
-    /** 댓글 목록 (오래된 순) */
+    /** 댓글 + 답글 목록 (오래된 순, 답글은 parentId로 원 댓글을 가리킨다) */
     List<CommentResponse> getComments(int feedId);
 
-    /** 댓글 작성 → 방금 쓴 댓글 */
+    /**
+     * 댓글 / 답글 작성 → 방금 쓴 댓글
+     * request.parentId가 있으면 답글 (답글에 단 답글도 원 댓글 아래에 붙는다)
+     */
     CommentResponse addComment(int userId, int feedId, CommentRequest request);
 
     /** 댓글 수정 (본인 댓글만) → 수정한 댓글 */
     CommentResponse updateComment(int userId, int commentId, CommentRequest request);
 
-    /** 댓글 삭제 (일반 회원은 본인 댓글만, 관리자는 누구 댓글이든) */
+    /**
+     * 댓글 삭제 (일반 회원은 본인 댓글만, 관리자는 누구 댓글이든)
+     * 답글이 달린 댓글은 "삭제된 댓글"로 표시만 하고, 답글이 모두 지워지면 그때 지운다
+     */
     void deleteComment(int userId, int commentId, boolean admin);
 }

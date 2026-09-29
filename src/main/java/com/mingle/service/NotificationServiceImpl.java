@@ -163,6 +163,25 @@ public class NotificationServiceImpl implements NotificationService {
 
 	@Override
 	@Transactional
+	public void notifyCommentReply(int feedId, int commentWriterId, int replierId, String replierNickname, String reply) {
+
+		NotificationMessage notification = new NotificationMessage(
+				NotificationType.FEED,
+				replierId,
+				replierNickname,
+				replierNickname + "님이 답글을 남겼어요: " + reply,
+				feedId);   // 누르면 피드 화면의 이 글로
+
+		save(commentWriterId, notification);
+
+		TransactionUtils.afterCommit(() ->
+				sendToUser(commentWriterId, StompDestinations.NOTIFICATION, notification));
+
+		log.info("Comment reply notification - feedId: " + feedId + ", commentWriterId: " + commentWriterId + ", replierId: " + replierId);
+	}
+
+	@Override
+	@Transactional
 	public void notifyFeedLike(int feedId, int writerId, int likerId, String likerNickname, int otherLikeCount) {
 
 		// 같은 사람이 이 글에 이미 좋아요 알림을 보냈으면 (좋아요를 껐다 다시 켬) 알리지 않는다

@@ -341,16 +341,46 @@ public class FeedServiceImpl implements FeedService {
         // 없는 글에는 댓글을 달 수 없다 (FK 위반 대신 안내 문구로)
         FeedResponse feed = getFeed(userId, feedId);
 
-        CommentVO comment = new CommentVO(0, feedId, userId, content);
+        // 답글이면 답글을 받는 댓글 (일반 댓글이면 null)
+        CommentResponse target = (request.getParentId() == null) ? null : findReplyTarget(feedId, request.getParentId());
+
+        // 답글은 한 단계만: 답글에 단 답글도 원 댓글 아래에 붙인다
+        Integer parentId = null;
+
+        if (target != null) {
+            parentId = (target.getParentId() != null) ? target.getParentId() : target.getId();
+        }
+
+        CommentVO comment = new CommentVO(0, feedId, userId, parentId, content);
         feedMapper.insertComment(comment);   // selectKey로 comment.id가 채워진다
 
-        // 남의 글에 단 댓글이면 글쓴이에게 알림 (내 글에 단 댓글은 알리지 않는다)
-        if (feed.getUserId() != userId) {
+        String nickname = nicknameOf(userId);
 
-            notificationService.notifyFeedComment(feedId, feed.getUserId(), userId, nicknameOf(userId), content);
+        // 남의 댓글에 단 답글이면 그 댓글 작성자에게 알림
+        boolean notifiedTarget = target != null && !target.isDeleted() && target.getUserId() != userId;
+
+        if (notifiedTarget) {
+            notificationService.notifyCommentReply(feedId, target.getUserId(), userId, nickname, content);
+        }
+
+        // 남의 글에 단 댓글이면 글쓴이에게 알림 (내 글에 단 댓글은 알리지 않는다, 답글 알림을 받았으면 한 번만)
+        if (feed.getUserId() != userId && !(notifiedTarget && target.getUserId() == feed.getUserId())) {
+
+            notificationService.notifyFeedComment(feedId, feed.getUserId(), userId, nickname, content);
         }
 
         return feedMapper.selectComment(comment.getId());
+    }
+
+    /** 답글을 받을 댓글 (없거나 다른 글의 댓글이면 IllegalArgumentException) */
+    private CommentResponse findReplyTarget(int feedId, int commentId) {
+
+        CommentResponse target = feedMapper.selectComment(commentId);
+
+        if (target == null || target.getFeedId() != feedId) {
+            throw new IllegalArgumentException("답글을 달 댓글이 없습니다.");
+        }
+        return target;
     }
 
     @Override
@@ -359,7 +389,9 @@ public class FeedServiceImpl implements FeedService {
 
         String content = checkCommentContent(request);
 
-        if (feedMapper.selectComment(commentId) == null) {
+        CommentResponse comment = feedMapper.selectComment(commentId);
+
+        if (comment == null || comment.isDeleted()) {
             throw new IllegalArgumentException("없는 댓글입니다.");
         }
 
@@ -374,10 +406,34 @@ public class FeedServiceImpl implements FeedService {
     @Transactional
     public void deleteComment(int userId, int commentId, boolean admin) {
 
-        if (feedMapper.deleteComment(commentId, userId, admin) == 0) {
-            throw new IllegalArgumentException(admin
-                    ? "없는 댓글입니다."
-                    : "내가 쓴 댓글만 지울 수 있습니다.");
+        CommentResponse comment = feedMapper.selectComment(commentId);
+
+        if (comment == null || comment.isDeleted()) {
+            throw new IllegalArgumentException("없는 댓글입니다.");
+        }
+
+        if (!admin && comment.getUserId() != userId) {
+            throw new IllegalArgumentException("내가 쓴 댓글만 지울 수 있습니다.");
+        }
+
+        if (comment.getParentId() == null && feedMapper.countReplies(commentId) > 0) {
+
+            // 답글이 달린 댓글은 답글이 사라지지 않게 "삭제된 댓글"로만 남긴다
+            feedMapper.markCommentDeleted(commentId);
+
+        } else {
+
+            feedMapper.deleteComment(commentId, userId, admin);
+
+            // 마지막 답글이 지워졌고 원 댓글이 이미 삭제 표시였으면 원 댓글도 지운다
+            if (comment.getParentId() != null) {
+
+                CommentResponse parent = feedMapper.selectComment(comment.getParentId());
+
+                if (parent != null && parent.isDeleted() && feedMapper.countReplies(parent.getId()) == 0) {
+                    feedMapper.deleteComment(parent.getId(), userId, true);
+                }
+            }
         }
 
         if (admin) {

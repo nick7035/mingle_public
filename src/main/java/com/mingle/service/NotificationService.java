@@ -38,6 +38,12 @@ public interface NotificationService {
     void notifyFeedComment(int feedId, int writerId, int commenterId, String commenterNickname, String comment);
 
     /**
+     * 내 댓글에 답글 → 댓글 작성자에게 알림함 저장 + 커밋 후 토스트
+     * 누르면 피드 화면의 그 글로 간다. 호출한 쪽(답글 저장) 트랜잭션에 묶인다.
+     */
+    void notifyCommentReply(int feedId, int commentWriterId, int replierId, String replierNickname, String reply);
+
+    /**
      * 내 피드 글에 좋아요 → 글쓴이에게 알림함 저장 (+ 새로 생긴 알림이면 토스트)
      * - 같은 사람이 같은 글에 다시 누른 좋아요(껐다 켜기)는 알리지 않는다 (actor_id로 확인)
      * - 같은 글의 안 읽은 좋아요 알림은 "OO님 외 N명" 한 줄로 바꾼다 (이미 있었으면 토스트는 생략)

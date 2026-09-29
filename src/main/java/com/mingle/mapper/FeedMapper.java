@@ -120,6 +120,12 @@ public interface FeedMapper {
 			@Param("userId") int userId,
 			@Param("admin") boolean admin);
 
-	// 댓글 하나 (없으면 null)
+	// 댓글 하나 (없으면 null, 삭제 표시된 댓글도 돌려준다)
 	CommentResponse selectComment(int commentId);
+
+	// 이 댓글에 달린 답글 수
+	int countReplies(int commentId);
+
+	// 답글이 남아 있는 댓글은 지우지 않고 "삭제된 댓글"로 표시만 한다
+	int markCommentDeleted(int commentId);
 }

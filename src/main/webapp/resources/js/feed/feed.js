@@ -906,7 +906,28 @@ function toggleComments(feedId, card) {
     form.appendChild(input);
     form.appendChild(addButton);
 
+    // "답글 달기"를 누르면 입력창 위에 뜨는 줄 (누구에게 답글을 다는지 + 취소)
+    const replyBar = document.createElement("div");
+    replyBar.classList.add("comment-reply-bar");
+    replyBar.hidden = true;
+
+    const replyTarget = document.createElement("span");
+    replyTarget.classList.add("comment-reply-target");
+
+    const replyCancel = document.createElement("button");
+    replyCancel.type = "button";
+    replyCancel.classList.add("comment-reply-cancel");
+    replyCancel.textContent = "✕ 취소";
+
+    replyCancel.addEventListener("click", function () {
+        cancelReply(box);
+    });
+
+    replyBar.appendChild(replyTarget);
+    replyBar.appendChild(replyCancel);
+
     box.appendChild(list);
+    box.appendChild(replyBar);
     box.appendChild(form);
 
     card.appendChild(box);
@@ -929,24 +950,83 @@ function loadComments(feedId, list, card) {
 }
 
 
+/* 댓글마다 한 묶음(.comment-thread): 원 댓글 + 접힌 답글 + "답글 N개 보기" */
 function renderComments(comments, feedId, list, card) {
 
     list.textContent = "";
 
+    // 답글은 parentId(원 댓글 id)로 묶는다 (답글은 한 단계만)
+    const repliesByParent = {};
+
     comments.forEach(function (comment) {
-        list.appendChild(createCommentItem(comment, feedId, list, card));
+
+        if (comment.parentId) {
+            (repliesByParent[comment.parentId] = repliesByParent[comment.parentId] || []).push(comment);
+        }
+    });
+
+    comments.forEach(function (comment) {
+
+        if (!comment.parentId) {
+            list.appendChild(createCommentThread(comment, repliesByParent[comment.id] || [], feedId, list, card));
+        }
     });
 
     updateCommentCount(list, card);
 }
 
 
-/* 댓글 버튼의 숫자 / 빈 목록 안내를 지금 보이는 댓글 수에 맞춘다 */
+function createCommentThread(comment, replies, feedId, list, card) {
+
+    const thread = document.createElement("div");
+    thread.classList.add("comment-thread");
+    thread.dataset.commentId = comment.id;
+
+    const repliesBox = document.createElement("div");
+    repliesBox.classList.add("comment-replies");
+    repliesBox.hidden = true;
+
+    replies.forEach(function (reply) {
+        repliesBox.appendChild(createCommentItem(reply, feedId, list, card));
+    });
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.classList.add("comment-replies-toggle");
+
+    toggle.addEventListener("click", function () {
+        repliesBox.hidden = !repliesBox.hidden;
+        updateReplyToggle(thread);
+    });
+
+    thread.appendChild(createCommentItem(comment, feedId, list, card));
+    thread.appendChild(repliesBox);
+    thread.appendChild(toggle);
+
+    updateReplyToggle(thread);
+
+    return thread;
+}
+
+
+/* "답글 N개 보기" / "답글 숨기기" (답글이 없으면 숨긴다) */
+function updateReplyToggle(thread) {
+
+    const repliesBox = thread.querySelector(".comment-replies");
+    const toggle = thread.querySelector(".comment-replies-toggle");
+    const count = repliesBox.querySelectorAll(".comment-item").length;
+
+    toggle.hidden = count === 0;
+    toggle.textContent = repliesBox.hidden ? "답글 " + count + "개 보기" : "답글 숨기기";
+}
+
+
+/* 댓글 버튼의 숫자 / 빈 목록 안내를 지금 보이는 댓글 수에 맞춘다 (답글 포함, 삭제된 댓글 제외) */
 function updateCommentCount(list, card) {
 
-    const count = list.querySelectorAll(".comment-item").length;
+    const count = list.querySelectorAll(".comment-item:not(.deleted)").length;
 
-    if (count === 0) {
+    if (!list.querySelector(".comment-thread")) {
         list.textContent = "첫 댓글을 남겨보세요.";
     }
 
@@ -963,16 +1043,40 @@ function createCommentItem(comment, feedId, list, card) {
     const item = document.createElement("div");
     item.classList.add("comment-item");
 
+    // 답글이 남아 있어 자리만 지키는 댓글
+    if (comment.deleted) {
+
+        item.classList.add("deleted");
+
+        const deletedText = document.createElement("span");
+        deletedText.classList.add("comment-deleted");
+        deletedText.textContent = "삭제된 댓글입니다.";
+
+        item.appendChild(deletedText);
+        return item;
+    }
+
     const nickname = document.createElement("span");
     nickname.classList.add("comment-nickname");
     nickname.textContent = comment.nickname;
 
     const content = document.createElement("span");
     content.classList.add("comment-content");
-    content.textContent = comment.content;
+    fillCommentContent(content, comment.content);
 
     item.appendChild(nickname);
     item.appendChild(content);
+
+    const replyButton = document.createElement("button");
+    replyButton.type = "button";
+    replyButton.classList.add("comment-reply-btn");
+    replyButton.textContent = "답글 달기";
+
+    replyButton.addEventListener("click", function () {
+        startReply(comment, card);
+    });
+
+    item.appendChild(replyButton);
 
     const mine = Number(comment.userId) === Number(userId);
 
@@ -1006,13 +1110,63 @@ function createCommentItem(comment, feedId, list, card) {
                 return;
             }
 
-            deleteComment(comment.id, item, list, card);
+            deleteComment(comment, item, list, card);
         });
 
         item.appendChild(deleteButton);
     }
 
     return item;
+}
+
+
+/* 맨 앞 "@닉네임"은 강조해서 보여 준다 (나머지는 그대로 글자로) */
+function fillCommentContent(element, text) {
+
+    const match = /^@(\S+)(\s[\s\S]*)?$/.exec(text || "");
+
+    if (!match) {
+        element.textContent = text;
+        return;
+    }
+
+    const mention = document.createElement("span");
+    mention.classList.add("comment-mention");
+    mention.textContent = "@" + match[1];
+
+    element.textContent = "";
+    element.appendChild(mention);
+    element.appendChild(document.createTextNode(match[2] || ""));
+}
+
+
+/* "답글 달기" → 입력창 위에 대상 표시, 답글에 다는 답글이면 "@닉네임 "을 채워 준다 */
+function startReply(comment, card) {
+
+    const box = card.querySelector(".comment-box");
+    const input = box.querySelector(".comment-input");
+    const mention = "@" + comment.nickname + " ";
+
+    box.dataset.replyTo = comment.id;
+    box.querySelector(".comment-reply-target").textContent = mention.trim() + " 님에게 답글 남기는 중";
+    box.querySelector(".comment-reply-bar").hidden = false;
+
+    input.placeholder = "답글을 입력하세요";
+
+    if (comment.parentId && input.value.indexOf(mention) !== 0) {
+        input.value = mention + input.value;
+    }
+
+    input.focus();
+}
+
+
+/* 답글 쓰기를 그만두고 일반 댓글 입력으로 돌아간다 */
+function cancelReply(box) {
+
+    delete box.dataset.replyTo;
+    box.querySelector(".comment-reply-bar").hidden = true;
+    box.querySelector(".comment-input").placeholder = "댓글을 입력하세요";
 }
 
 
@@ -1088,7 +1242,7 @@ function updateComment(commentId, content, item, feedId, list, card) {
 }
 
 
-/* POST → 201 방금 쓴 댓글 하나를 목록 끝에 붙인다 */
+/* POST → 201 방금 쓴 댓글은 목록 끝에, 답글은 원 댓글의 답글 끝에 붙인다 */
 function addComment(feedId, input, list, card) {
 
     const content = input.value.trim();
@@ -1097,17 +1251,44 @@ function addComment(feedId, input, list, card) {
         return;
     }
 
-    sendJson("POST", "/api/feeds/" + feedId + "/comments", { content: content })
+    const box = card.querySelector(".comment-box");
+    const body = { content: content };
+
+    if (box.dataset.replyTo) {
+        body.parentId = Number(box.dataset.replyTo);
+    }
+
+    sendJson("POST", "/api/feeds/" + feedId + "/comments", body)
     .then(function (comment) {
 
         input.value = "";
+        cancelReply(box);
+
+        if (comment.parentId) {
+
+            const thread = list.querySelector('.comment-thread[data-comment-id="' + comment.parentId + '"]');
+
+            // 그 사이 원 댓글이 목록에서 사라졌으면 새로 불러온다
+            if (!thread) {
+                loadComments(feedId, list, card);
+                return;
+            }
+
+            const repliesBox = thread.querySelector(".comment-replies");
+            repliesBox.appendChild(createCommentItem(comment, feedId, list, card));
+            repliesBox.hidden = false;
+
+            updateReplyToggle(thread);
+            updateCommentCount(list, card);
+            return;
+        }
 
         // 첫 댓글이면 "첫 댓글을 남겨보세요." 안내를 지운다
-        if (!list.querySelector(".comment-item")) {
+        if (!list.querySelector(".comment-thread")) {
             list.textContent = "";
         }
 
-        list.appendChild(createCommentItem(comment, feedId, list, card));
+        list.appendChild(createCommentThread(comment, [], feedId, list, card));
         updateCommentCount(list, card);
     })
     .catch(function (error) {
@@ -1118,13 +1299,41 @@ function addComment(feedId, input, list, card) {
 }
 
 
-/* DELETE → 204 그 줄만 지운다 */
-function deleteComment(commentId, item, list, card) {
+/*
+   DELETE → 204 (서버와 같은 규칙으로 화면을 맞춘다)
+   - 답글이 달린 댓글 : "삭제된 댓글입니다."로 바꾼다
+   - 답글 : 그 줄만 지우고, 삭제된 원 댓글에 남은 답글이 없으면 묶음째 지운다
+*/
+function deleteComment(comment, item, list, card) {
 
-    sendJson("DELETE", "/api/feeds/comments/" + commentId)
+    sendJson("DELETE", "/api/feeds/comments/" + comment.id)
         .then(function () {
 
-            item.remove();
+            const thread = item.closest(".comment-thread");
+            const repliesBox = thread.querySelector(".comment-replies");
+
+            if (!comment.parentId) {
+
+                if (repliesBox.querySelector(".comment-item")) {
+                    item.replaceWith(createCommentItem(
+                            Object.assign({}, comment, { deleted: true, content: null }), comment.feedId, list, card));
+                } else {
+                    thread.remove();
+                }
+
+            } else {
+
+                item.remove();
+
+                const rootDeleted = thread.firstElementChild.classList.contains("deleted");
+
+                if (rootDeleted && !repliesBox.querySelector(".comment-item")) {
+                    thread.remove();
+                } else {
+                    updateReplyToggle(thread);
+                }
+            }
+
             updateCommentCount(list, card);
         })
         .catch(function (error) {

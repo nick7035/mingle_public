@@ -48,6 +48,7 @@
                 SELECT COUNT(*)
                 FROM mingle_feed_comments c
                 WHERE c.feed_id = f.id
+                  AND c.deleted = 0
             ) AS comment_count,
             CASE
                 WHEN EXISTS (
@@ -282,16 +283,29 @@
          댓글
          ================================================================ -->
 
-    <select id="selectComments" parameterType="int" resultType="com.mingle.dto.CommentResponse">
+    <!--
+        댓글 + 답글 공통 SELECT
+        삭제 표시된 댓글은 내용을 내려보내지 않는다 (화면에서 "삭제된 댓글입니다.")
+    -->
+    <sql id="commentSelectFrom">
         SELECT
             c.id,
+            c.feed_id    AS feedId,
+            c.parent_id  AS parentId,
             c.user_id    AS userId,
             p.nickname,
-            c.content,
+            CASE WHEN c.deleted = 1 THEN NULL ELSE c.content END AS content,
+            c.deleted,
             c.created_at AS createdAt
         FROM mingle_feed_comments c
         JOIN mingle_user_profiles p
           ON p.user_id = c.user_id
+    </sql>
+
+
+    <!-- 댓글과 답글을 한 번에 (오래된 순, 화면에서 parentId로 묶는다) -->
+    <select id="selectComments" parameterType="int" resultType="com.mingle.dto.CommentResponse">
+        <include refid="commentSelectFrom"/>
         WHERE c.feed_id = #{feedId}
         ORDER BY c.id
     </select>
@@ -303,27 +317,46 @@
         </selectKey>
 
         INSERT INTO mingle_feed_comments (
-            id, feed_id, user_id, content
+            id, feed_id, user_id, parent_id, content
         )
         VALUES (
             #{id},
             #{feedId},
             #{userId},
+            #{parentId, jdbcType=NUMERIC},
             #{content}
         )
     </insert>
 
 
-    <!-- 본인 댓글만 (0건이면 없는 댓글이거나 남의 댓글) -->
+    <!-- 본인 댓글만, 삭제 표시된 댓글은 고칠 수 없다 (0건이면 없는 댓글이거나 남의 댓글) -->
     <update id="updateComment">
         UPDATE mingle_feed_comments
         SET content = #{content}
         WHERE id      = #{commentId}
           AND user_id = #{userId}
+          AND deleted = 0
     </update>
 
 
-    <!-- 본인 댓글만, 관리자는 작성자 조건 없이 (0건이면 없는 댓글이거나 남의 댓글) -->
+    <select id="countReplies" parameterType="int" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_feed_comments
+        WHERE parent_id = #{commentId}
+    </select>
+
+
+    <update id="markCommentDeleted" parameterType="int">
+        UPDATE mingle_feed_comments
+        SET deleted = 1
+        WHERE id = #{commentId}
+    </update>
+
+
+    <!--
+        본인 댓글만, 관리자는 작성자 조건 없이 (0건이면 없는 댓글이거나 남의 댓글)
+        달려 있던 답글은 FK의 ON DELETE CASCADE로 함께 지워진다
+    -->
     <delete id="deleteComment">
         DELETE FROM mingle_feed_comments
         WHERE id = #{commentId}
@@ -335,15 +368,7 @@
 
     <!-- 댓글 하나 (작성 / 수정 후 돌려줄 때, 없으면 null) -->
     <select id="selectComment" parameterType="int" resultType="com.mingle.dto.CommentResponse">
-        SELECT
-            c.id,
-            c.user_id    AS userId,
-            p.nickname,
-            c.content,
-            c.created_at AS createdAt
-        FROM mingle_feed_comments c
-        JOIN mingle_user_profiles p
-          ON p.user_id = c.user_id
+        <include refid="commentSelectFrom"/>
         WHERE c.id = #{commentId}
     </select>
 

@@ -729,6 +729,123 @@ img.meetup-seat {
     color: var(--gold);
 }
 
+/* 답글 */
+
+.comment-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.comment-replies {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    margin-left: 14px;
+    padding-left: 12px;
+
+    border-left: 2px solid var(--border);
+}
+
+.comment-replies[hidden],
+.comment-replies-toggle[hidden],
+.comment-reply-bar[hidden] {
+    display: none;
+}
+
+.comment-replies-toggle {
+    align-self: flex-start;
+
+    margin-left: 14px;
+    padding: 0;
+
+    border: none;
+    background: none;
+    color: var(--text-dim);
+
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.comment-replies-toggle::before {
+    content: "── ";
+}
+
+.comment-replies-toggle:hover {
+    color: var(--gold);
+}
+
+.comment-reply-btn {
+    flex-shrink: 0;
+
+    padding: 3px 4px;
+
+    border: none;
+    background: none;
+    color: var(--gold);
+
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.comment-reply-btn:hover {
+    color: var(--gold-hover);
+}
+
+.comment-mention {
+    color: var(--gold);
+    font-weight: 600;
+}
+
+.comment-deleted {
+    color: var(--text-dim);
+    font-size: 13px;
+    font-style: italic;
+}
+
+.comment-reply-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    margin-bottom: 6px;
+    padding: 6px 12px;
+
+    border-radius: 10px;
+    background: var(--surface-alt);
+
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.comment-reply-target {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.comment-reply-cancel {
+    flex-shrink: 0;
+
+    padding: 0;
+
+    border: none;
+    background: none;
+    color: var(--text-dim);
+
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.comment-reply-cancel:hover {
+    color: var(--gold);
+}
+
 .comment-edit-input {
     flex: 1;
     min-width: 0;
