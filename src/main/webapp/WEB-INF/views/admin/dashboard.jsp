@@ -61,6 +61,12 @@
             <span>상품 관리</span>
         </a>
 
+        <!-- 오래된 알림 / 끝난 채팅 / 더미 회원 등 정리 -->
+        <a class="admin-dashboard-card" href="${pageContext.request.contextPath}/admin/database">
+            <span class="admin-dashboard-icon">🗄️</span>
+            <span>데이터 정리</span>
+        </a>
+
     </div>
 
 </div>
