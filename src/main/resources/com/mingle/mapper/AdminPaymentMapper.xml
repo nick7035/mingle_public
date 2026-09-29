@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.AdminPaymentMapper">
+
+    <!--
+        pay = 결제, u = 결제한 회원, p = 프로필
+        보상 지급은 amount = 0 (service.FeedRewardServiceImpl → SubscriptionService.grantBonusSubscription)
+    -->
+    <sql id="paymentFrom">
+        FROM mingle_payments pay
+        JOIN mingle_users u
+          ON u.id = pay.user_id
+        LEFT JOIN mingle_user_profiles p
+          ON p.user_id = u.id
+    </sql>
+
+    <sql id="paymentWhere">
+        WHERE pay.status  = 'PAID'
+          AND pay.paid_at &lt; #{to}
+        <if test="from != null">
+          AND pay.paid_at &gt;= #{from}
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND (LOWER(u.email) LIKE '%' || LOWER(#{keyword}) || '%'
+               OR p.nickname  LIKE '%' || #{keyword} || '%')
+        </if>
+    </sql>
+
+
+    <select id="selectSummary" resultType="map">
+        SELECT
+            NVL(SUM(CASE WHEN pay.amount &gt; 0 THEN pay.amount END), 0)        AS revenue,
+            COUNT(CASE WHEN pay.amount &gt; 0 THEN 1 END)                         AS payment_count,
+            COUNT(CASE WHEN pay.amount = 0 THEN 1 END)                            AS reward_count,
+            COUNT(DISTINCT CASE WHEN pay.amount &gt; 0 THEN pay.user_id END)      AS payer_count
+        <include refid="paymentFrom"/>
+        <include refid="paymentWhere"/>
+    </select>
+
+
+    <select id="countRepeatPayers" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT pay.user_id
+            <include refid="paymentFrom"/>
+            <include refid="paymentWhere"/>
+              AND pay.amount &gt; 0
+            GROUP BY pay.user_id
+            HAVING COUNT(*) &gt;= 2
+        )
+    </select>
+
+
+    <!-- 결제가 있던 날(달)만 온다, 빈 날은 서비스가 0으로 채운다 -->
+    <select id="selectChart" resultType="com.mingle.dto.DailyAmount">
+        SELECT
+            <choose>
+                <when test="monthly">TO_CHAR(TRUNC(pay.paid_at, 'MM'), 'YYYY-MM')</when>
+                <otherwise>TO_CHAR(TRUNC(pay.paid_at), 'YYYY-MM-DD')</otherwise>
+            </choose>                  AS "date",
+            NVL(SUM(pay.amount), 0)    AS "amount",
+            COUNT(*)                   AS "count"
+        <include refid="paymentFrom"/>
+        <include refid="paymentWhere"/>
+          AND pay.amount &gt; 0
+        GROUP BY
+            <choose>
+                <when test="monthly">TO_CHAR(TRUNC(pay.paid_at, 'MM'), 'YYYY-MM')</when>
+                <otherwise>TO_CHAR(TRUNC(pay.paid_at), 'YYYY-MM-DD')</otherwise>
+            </choose>
+        ORDER BY 1
+    </select>
+
+
+    <select id="selectTiers" resultType="com.mingle.dto.TierCount">
+        SELECT
+            pr.tier                AS "tier",
+            COUNT(*)               AS "count",
+            NVL(SUM(pay.amount), 0) AS "amount"
+        <include refid="paymentFrom"/>
+        JOIN mingle_products pr
+          ON pr.id = pay.product_id
+        <include refid="paymentWhere"/>
+          AND pay.amount &gt; 0
+        GROUP BY pr.tier
+    </select>
+
+
+    <sql id="paymentColumns">
+            pay.id              AS paymentId,
+            u.id                AS userId,
+            u.email,
+            p.nickname,
+            pay.product_name    AS productName,
+            pr.tier,
+            pay.amount,
+            CASE WHEN pay.amount = 0 THEN 1 ELSE 0 END AS reward,
+            pay.paid_at         AS paidAt,
+            s.start_date        AS startDate,
+            s.end_date          AS endDate,
+            CASE
+                WHEN s.id IS NULL           THEN NULL
+                WHEN s.end_date &lt; SYSDATE THEN 'EXPIRED'
+                WHEN s.status = 'CANCELLED' THEN 'CANCELLED'
+                ELSE 'ACTIVE'
+            END                 AS subscriptionStatus
+    </sql>
+
+    <select id="selectPayments" resultType="com.mingle.dto.AdminPaymentResponse">
+        SELECT *
+        FROM (
+            SELECT paged.*, ROWNUM AS rn
+            FROM (
+                SELECT <include refid="paymentColumns"/>
+                <include refid="paymentFrom"/>
+                LEFT JOIN mingle_products pr
+                  ON pr.id = pay.product_id
+                LEFT JOIN mingle_subscriptions s
+                  ON s.payment_id = pay.id
+                <include refid="paymentWhere"/>
+                ORDER BY pay.paid_at DESC, pay.id DESC
+            ) paged
+            WHERE ROWNUM &lt;= #{offset} + #{size}
+        )
+        WHERE rn &gt; #{offset}
+
+        ORDER BY rn
+    </select>
+
+    <select id="countPayments" resultType="int">
+        SELECT COUNT(*)
+        <include refid="paymentFrom"/>
+        <include refid="paymentWhere"/>
+    </select>
+</mapper>
