@@ -100,6 +100,11 @@ document.addEventListener("click", function (event) {
                 decreaseRemainingSuperLikes();
             }
 
+            // 오늘의 추천에 있는 회원이면 그 카드도 "좋아요 보냄" / "넘김"으로 (topPicks.js)
+            if (typeof markTopPickSwiped === "function") {
+                markTopPickSwiped(targetId, action);
+            }
+
             // 매칭되면 채팅방이 생기므로 되돌릴 수 없다
             if (result === "MATCHED") {
                 forgetLastSwipe();

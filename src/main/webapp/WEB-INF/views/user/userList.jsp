@@ -99,6 +99,32 @@
 
     <main class="discover-main">
 
+        <!-- 오늘의 추천 (topPicks.js가 /api/users/top-picks로 채움, 무료 1명 흐림 / 골드 1명 / 플래티넘 3명) -->
+        <section class="top-picks" id="topPicks" hidden>
+
+            <div class="top-picks-head">
+                <button type="button" class="top-picks-title" id="topPicksToggle" aria-expanded="true">
+                    <span class="top-picks-spark">✦</span>오늘의 추천
+                    <small>나와 잘 맞는 회원</small>
+                    <span class="top-picks-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="top-picks-refill">새 추천까지 <b id="topPicksCountdown">--:--:--</b></div>
+            </div>
+
+            <div class="top-picks-body" id="topPicksBody">
+
+                <div class="top-picks-row" id="topPicksRow"></div>
+
+                <!-- 무료 회원 -->
+                <div class="top-picks-unlock" id="topPicksUnlock" hidden>
+                    <p>오늘 회원님과 잘 맞는 회원이 도착했어요.<br><span>골드는 흐림 없이 보고 바로 좋아요를 보낼 수 있어요.</span></p>
+                    <a class="top-picks-upgrade" href="${pageContext.request.contextPath}/subscription">골드로 보기</a>
+                </div>
+
+            </div>
+
+        </section>
+
         <!-- 부스트 (골드 이상, userList.js가 /api/boosts로 처리) -->
         <div class="boost-bar">
             <button type="button" id="boostBtn" class="boost-btn">⚡ 부스트</button>
@@ -149,6 +175,7 @@
 <script src="${pageContext.request.contextPath}/resources/js/support/supportTicket.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/discoverModals.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/user/userList.js"></script>
+<script src="${pageContext.request.contextPath}/resources/js/user/topPicks.js"></script>
 
 </body>
 </html>

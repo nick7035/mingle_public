@@ -24,7 +24,8 @@ const DRINK_STATUS_LABEL = {
 };
 
 
-function openUserDetail(targetUserId) {
+/* badges: 이름 아래에 붙일 표시 문구 (선택, 예: ["✦ 오늘의 추천", "공통 관심사 4개"]) */
+function openUserDetail(targetUserId, badges) {
 
     if (!targetUserId) {
         return;
@@ -34,12 +35,39 @@ function openUserDetail(targetUserId) {
         .then(function (user) {
 
             showUserDetail(user);
+            renderUserDetailBadges(badges);
         })
         .catch(function (error) {
 
             console.error(error);
             alert("유저 정보를 불러오는 중 오류가 발생했습니다.");
         });
+}
+
+
+function renderUserDetailBadges(badges) {
+
+    const box =
+        document.getElementById("userDetailBadges");
+
+    if (!box) {
+        return;
+    }
+
+    box.innerHTML = "";
+
+    (badges || []).filter(Boolean).forEach(function (text) {
+
+        const badge =
+            document.createElement("span");
+
+        badge.classList.add("user-detail-badge");
+        badge.textContent = text;
+
+        box.appendChild(badge);
+    });
+
+    box.hidden = box.childElementCount === 0;
 }
 
 

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.TopPickMapper">
+
+    <!-- 카드는 UserMapper의 회원 카드와 같은 컬럼 / 매핑을 쓴다 -->
+    <!-- id가 없으면 추천 이유가 같은 두 줄이 한 명으로 합쳐지므로 rank_no로 구분한다 -->
+    <resultMap id="topPickMap" type="com.mingle.dto.TopPickResponse">
+        <id     column="rank_no"   property="rank"/>
+        <result column="reason"    property="reason"/>
+        <result column="my_action" property="myAction"/>
+        <association property="user" resultMap="com.mingle.mapper.UserMapper.userResponseMap"/>
+    </resultMap>
+
+
+    <select id="countTodayPicks" parameterType="int" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_top_picks
+        WHERE user_id   = #{userId}
+          AND pick_date = TRUNC(SYSDATE)
+    </select>
+
+
+    <delete id="deleteOldPicks" parameterType="int">
+        DELETE FROM mingle_top_picks
+        WHERE user_id   = #{userId}
+          AND pick_date &lt; TRUNC(SYSDATE)
+    </delete>
+
+
+    <insert id="insertPick">
+        INSERT INTO mingle_top_picks (user_id, pick_date, rank_no, target_id, reason, created_at)
+        VALUES (#{userId}, TRUNC(SYSDATE), #{rankNo}, #{targetId}, #{reason, jdbcType=VARCHAR}, SYSDATE)
+    </insert>
+
+
+    <!--
+        tp   = 오늘의 추천
+        u    = 추천된 회원 (p, photo는 UserMapper.userCardJoins)
+        mine = 내가 그 회원에게 보낸 스와이프 (좋아요 보냄 / 넘김 표시)
+    -->
+    <select id="selectTodayPicks" resultMap="topPickMap">
+        SELECT
+            <include refid="com.mingle.mapper.UserMapper.userCardColumns"/>,
+            <include refid="com.mingle.mapper.UserMapper.activityColumns"><property name="alias" value="u"/></include>,
+            tp.rank_no,
+            tp.reason,
+            mine.action AS my_action
+
+        FROM mingle_top_picks tp
+
+        JOIN mingle_users u
+          ON u.id = tp.target_id
+
+        <include refid="com.mingle.mapper.UserMapper.userCardJoins"/>
+
+        LEFT JOIN mingle_swipes mine
+          ON mine.swiper_id = tp.user_id
+         AND mine.target_id = tp.target_id
+
+        WHERE tp.user_id   = #{userId}
+          AND tp.pick_date = TRUNC(SYSDATE)
+          AND tp.rank_no  &lt;= #{limit}
+          AND u.status     = 'ACTIVE'
+
+        ORDER BY tp.rank_no
+    </select>
+</mapper>

@@ -25,6 +25,9 @@
             <h2 id="userDetailNickname"></h2>
             <div id="userDetailJobRegion" class="user-detail-subtext"></div>
 
+            <!-- 연 곳에서 넘겨준 표시 (예: 오늘의 추천 → "✦ 오늘의 추천", 추천 이유) -->
+            <div id="userDetailBadges" class="user-detail-badges" hidden></div>
+
             <!-- 학력 / 신장 / 흡연 / 음주 / 종교 / MBTI (값이 있는 항목만 보인다) -->
             <div id="userDetailInfoGrid" class="user-detail-info-grid"></div>
 
