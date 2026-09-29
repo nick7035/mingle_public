@@ -2,7 +2,7 @@ package com.mingle.type;
 
 /**
  * 신고 사유 (mingle_reports.reason_type)
- * 기존 mingle_reports에 이미 쓰이던 코드(FAKE_PROFILE / INAPPROPRIATE / ABUSE / SPAM / ETC)와 맞춘다
+ * DB 허용 코드와 일치시킨다.
  */
 public enum ReportReason {
 

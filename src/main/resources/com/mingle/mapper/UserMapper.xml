@@ -567,6 +567,58 @@
     </update>
 
 
+    <select id="selectReportModerationHistoryForUpdate"
+            resultType="com.mingle.dto.ReportModerationHistory">
+        SELECT report_warning_count AS warningCount,
+               CASE
+                   WHEN last_report_suspension_at > ADD_MONTHS(SYSDATE, -3)
+                   THEN report_suspension_days
+                   ELSE 0
+               END AS suspensionDays
+        FROM mingle_users
+        WHERE id = #{userId}
+        FOR UPDATE
+    </select>
+
+
+    <update id="incrementReportModerationHistory">
+        UPDATE mingle_users
+        SET report_warning_count = report_warning_count + 1,
+            report_suspension_days = CASE
+                WHEN last_report_suspension_at IS NULL
+                  OR last_report_suspension_at &lt;= ADD_MONTHS(SYSDATE, -3)
+                THEN #{suspensionDays}
+                ELSE report_suspension_days + #{suspensionDays}
+            END,
+            last_report_suspension_at = CASE
+                WHEN #{suspensionApplied} = 1 THEN SYSDATE
+                WHEN last_report_suspension_at &lt;= ADD_MONTHS(SYSDATE, -3) THEN NULL
+                ELSE last_report_suspension_at
+            END,
+            updated_at = SYSDATE
+        WHERE id = #{userId}
+    </update>
+
+
+    <update id="resetExpiredReportModerationHistory">
+        UPDATE mingle_users
+        SET status = CASE
+                WHEN status = 'BANNED' AND suspended_until IS NOT NULL THEN 'ACTIVE'
+                ELSE status
+            END,
+            suspended_until = CASE
+                WHEN status = 'BANNED' AND suspended_until IS NOT NULL THEN NULL
+                ELSE suspended_until
+            END,
+            report_suspension_days = 0,
+            last_report_suspension_at = NULL,
+            updated_at = SYSDATE
+        WHERE report_suspension_days &gt; 0
+          AND last_report_suspension_at &lt;= ADD_MONTHS(SYSDATE, -3)
+          AND NOT (status = 'BANNED' AND suspended_until IS NULL)
+    </update>
+
+
     <!--
         복구 기간이 지난 탈퇴 계정 정리 (type.AccountStatus.MASKED_*)
         계정 행은 남겨 두고(대화 / 결제 기록이 참조) 다시 가입할 수 있게 고유 값만 가린다.

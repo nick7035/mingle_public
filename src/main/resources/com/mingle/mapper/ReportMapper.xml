@@ -38,6 +38,10 @@
             r.target_id         AS targetUserId,
             targetProfile.nickname   AS targetNickname,
             r.target_type       AS targetType,
+            NVL(targetUser.report_warning_count, 0) AS warningCount,
+            NVL(targetUser.report_suspension_days, 0) AS totalSuspensionDays,
+            targetUser.status   AS targetStatus,
+            targetUser.suspended_until AS targetSuspendedUntil,
             r.reason_type       AS reason,
             r.reason_detail     AS detail,
             r.status,
@@ -50,6 +54,8 @@
                ON reporterProfile.user_id = r.reporter_id
         LEFT JOIN mingle_user_profiles targetProfile
                ON targetProfile.user_id = r.target_id
+         LEFT JOIN mingle_users targetUser
+             ON targetUser.id = r.target_id
     </sql>
 
 

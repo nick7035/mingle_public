@@ -25,6 +25,10 @@ public class ReportResponse {
     private int targetUserId;
     private String targetNickname;
     private String targetType;
+    private int warningCount;
+    private int totalSuspensionDays;
+    private String targetStatus;
+    private Date targetSuspendedUntil;
 
     private String reason;    // type.ReportReason
     private String detail;
@@ -52,6 +56,10 @@ public class ReportResponse {
 
     public String getSeverityGuidance() {
         return getSeverity().getGuidance();
+    }
+
+    public boolean isTargetPermanentlyBanned() {
+        return "BANNED".equals(targetStatus) && targetSuspendedUntil == null;
     }
 
     public boolean isPending() {

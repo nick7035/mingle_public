@@ -27,4 +27,7 @@ public interface ReportService {
 
     /** 처리 (다시 처리하면 상태만 바뀐다), 없는 신고거나 상태가 잘못됐으면 IllegalArgumentException */
     void processReport(int reportId, ReportProcessRequest request);
+
+    /** 정지 후 3개월간 추가 위반이 없는 회원의 누적 정지일을 초기화한다. */
+    int resetExpiredModerationHistory();
 }

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.ReportModerationHistory;
 import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportRequest;
 import com.mingle.dto.ReportResponse;
@@ -24,6 +25,9 @@ public class ReportServiceImpl implements ReportService {
 
     /** 관리자 목록 한 페이지 */
     private static final int ADMIN_PAGE_SIZE = 20;
+
+    /** 누적 정지 기간이 이 값 이상이면 영구 정지한다. */
+    private static final int PERMANENT_BAN_THRESHOLD_DAYS = 50;
 
     @Autowired
     private ReportMapper reportMapper;
@@ -144,9 +148,27 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("정지 기간은 1일 ~ " + MAX_BAN_DAYS + "일 또는 영구 정지만 고를 수 있습니다.");
         }
 
-        // 기간이 있으면 그 날짜가 지나 로그인할 때 풀린다 (type.AccountStatus.canLogin)
-        if ("RESOLVED".equals(request.getStatus()) && request.isBanTarget()) {
-            userMapper.banUser(report.getTargetUserId(), banDays);
+        // 처음 처리할 때만 누적 경고/정지 이력을 갱신한다.
+        if (report.isPending() && "RESOLVED".equals(request.getStatus())) {
+            ReportModerationHistory history = userMapper
+                    .selectReportModerationHistoryForUpdate(report.getTargetUserId());
+
+            if (history == null) {
+                throw new IllegalArgumentException("신고 대상 회원을 찾을 수 없습니다.");
+            }
+
+            int addedSuspensionDays = request.isBanTarget() && banDays != null ? banDays : 0;
+            boolean thresholdReached = request.isBanTarget()
+                    && (banDays == null
+                    || history.getSuspensionDays() + banDays >= PERMANENT_BAN_THRESHOLD_DAYS);
+
+                userMapper.incrementReportModerationHistory(report.getTargetUserId(), addedSuspensionDays,
+                    request.isBanTarget() ? 1 : 0);
+
+            // 기간이 있으면 만료 후 풀리고, 누적 50일 도달 또는 수동 영구 선택은 만료일 없이 정지한다.
+            if (request.isBanTarget()) {
+                userMapper.banUser(report.getTargetUserId(), thresholdReached ? null : banDays);
+            }
         }
 
         reportMapper.updateReportStatus(reportId, request.getStatus());
@@ -164,5 +186,11 @@ public class ReportServiceImpl implements ReportService {
         log.info("신고 처리 - reportId: " + reportId + ", status: " + request.getStatus()
                 + ", banTarget: " + request.isBanTarget()
                 + (request.isBanTarget() ? ", banDays: " + (banDays == null ? "영구" : banDays) : ""));
+    }
+
+    @Override
+    @Transactional
+    public int resetExpiredModerationHistory() {
+        return userMapper.resetExpiredReportModerationHistory();
     }
 }

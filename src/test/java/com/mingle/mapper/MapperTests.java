@@ -1,6 +1,7 @@
 package com.mingle.mapper;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.sql.Connection;
@@ -13,6 +14,7 @@ import java.util.Map;
 
 import javax.sql.DataSource;
 
+import com.mingle.dto.ReportModerationHistory;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.Test;
@@ -34,6 +36,9 @@ public class MapperTests {
 
 	@Autowired
 	ReportMapper reportMapper;
+
+	@Autowired
+	UserMapper userMapper;
 
 	@Autowired
 	SqlSessionFactory sqlSessionFactory;
@@ -120,5 +125,53 @@ public class MapperTests {
 		}
 		assertTrue(unsupportedValues + "reason checks=" + reasonChecks + "; target checks=" + targetChecks,
 				unsupportedValues.length() == 0);
+	}
+
+	@Test
+	public void reportReasonColumnCommentListsAllCodes() throws SQLException {
+		String comment = null;
+		try (Connection connection = dataSource.getConnection();
+				PreparedStatement statement = connection.prepareStatement(
+						"SELECT comments FROM user_col_comments "
+						+ "WHERE table_name = 'MINGLE_REPORTS' AND column_name = 'REASON_TYPE'");
+				ResultSet result = statement.executeQuery()) {
+			if (result.next()) {
+				comment = result.getString("comments");
+			}
+		}
+
+		assertNotNull(comment);
+		for (ReportReason reason : ReportReason.values()) {
+			assertTrue("reason_type comment excludes " + reason.name(), comment.contains(reason.name()));
+		}
+	}
+
+	@Test
+	public void reportModerationHistoryCanBeRead() throws SQLException {
+		Integer userId = null;
+		try (Connection connection = dataSource.getConnection();
+				PreparedStatement statement = connection.prepareStatement(
+						"SELECT id FROM mingle_users WHERE ROWNUM = 1");
+				ResultSet result = statement.executeQuery()) {
+			if (result.next()) {
+				userId = result.getInt("id");
+			}
+		}
+
+		assertNotNull(userId);
+		ReportModerationHistory history = userMapper.selectReportModerationHistoryForUpdate(userId);
+		assertNotNull(history);
+    }
+
+	@Test
+	public void reportModerationResetOnlyTargetsThreeMonthCleanAccounts() {
+		BoundSql boundSql = sqlSessionFactory.getConfiguration()
+				.getMappedStatement("com.mingle.mapper.UserMapper.resetExpiredReportModerationHistory")
+				.getBoundSql(new HashMap<String, Object>());
+		String sql = boundSql.getSql();
+
+		assertTrue(sql.contains("ADD_MONTHS(SYSDATE, -3)"));
+		assertTrue(sql.contains("suspended_until IS NOT NULL"));
+		assertTrue(sql.contains("suspended_until IS NULL"));
 	}
 }

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import com.mingle.dto.ReportModerationHistory;
 import com.mingle.dto.UserResponse;
 import com.mingle.vo.InterestVO;
 import com.mingle.vo.RecommendCandidateVO;
@@ -184,6 +185,18 @@ public interface UserMapper {
 	int banUser(
 			@Param("userId") int userId,
 			@Param("days") Integer days);
+
+	// 신고 대상 회원의 누적 제재 기록 (동시 신고 처리를 막기 위해 행 잠금)
+	ReportModerationHistory selectReportModerationHistoryForUpdate(@Param("userId") int userId);
+
+	// 최초 신고 처리 시 경고 횟수와 실제 부과한 정지 일수를 누적
+	int incrementReportModerationHistory(
+			@Param("userId") int userId,
+			@Param("suspensionDays") int suspensionDays,
+			@Param("suspensionApplied") int suspensionApplied);
+
+	// 3개월 무사고 회원의 누적 정지일을 초기화하고 기간 정지 상태를 복구
+	int resetExpiredReportModerationHistory();
 
 	// days일 넘게 접속하지 않은 ACTIVE 회원을 휴면으로 (바뀐 수)
 	int updateDormantAccounts(@Param("days") int days);

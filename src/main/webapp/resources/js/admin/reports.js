@@ -162,6 +162,11 @@ function createReportCard(report) {
     card.appendChild(element("div", "ticket-title",
         "#" + report.id + " " + report.targetNickname + "님 신고"));
 
+    const moderation = element("div", "report-moderation-badge",
+        "누적 경고: " + report.warningCount + "회 / 최근 3개월 정지: " + report.totalSuspensionDays + "일"
+        + (report.targetPermanentlyBanned ? " · 현재 영구 정지" : ""));
+    card.appendChild(moderation);
+
     card.appendChild(element("div", "ticket-writer",
         "접수 경로: " + (REPORT_TARGET_LABEL[report.targetType] || "회원")
         + " · 신고자: " + report.reporterNickname + " · " + formatDateTime(report.createdAt)));
