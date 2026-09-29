@@ -33,6 +33,10 @@ public class ReportServiceImpl implements ReportService {
     @Autowired
     private UserService userService;
 
+     /** 신고와 함께 차단 처리 */
+    @Autowired
+    private BlockService blockService;
+
     /** 처리 결과 알림 */
     @Autowired
     private NotificationService notificationService;
@@ -100,6 +104,11 @@ public class ReportServiceImpl implements ReportService {
         }
 
         reportMapper.insertReport(reporterId, targetUserId,typeString ,request.getReason(), detail.isEmpty() ? null : detail);
+
+        // 채팅방에서 신고한 경우(matchId 있음)에는 신고와 동시에 차단
+        if (request.getMatchId() != null) {
+            blockService.blockUser(reporterId, targetUserId);
+        }
 
         log.info("회원 신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
                 + ", reason: " + request.getReason());

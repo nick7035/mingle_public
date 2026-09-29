@@ -15,6 +15,7 @@ import com.mingle.dto.UserResponse;
 import com.mingle.exception.MatchAlreadyCancelledException;
 import com.mingle.exception.MatchNotFoundException;
 import com.mingle.mapper.MatchMapper;
+import com.mingle.mapper.BlockMapper;
 import com.mingle.util.TransactionUtils;
 import com.mingle.vo.MatchAccessVO;
 import com.mingle.websocket.StompDestinations;
@@ -27,6 +28,9 @@ public class MatchServiceImpl implements MatchService {
 
 	@Autowired
     private MatchMapper matchMapper;
+
+	@Autowired
+	private BlockMapper blockMapper;
 
 	@Autowired
 	private SimpMessagingTemplate messagingTemplate;
@@ -58,14 +62,24 @@ public class MatchServiceImpl implements MatchService {
 
 		MatchAccessVO access = getReadableAccess(matchId, userId);
 
-		UserResponse partner = userService.getUser(access.getPartnerId());
+		int partnerId = access.getPartnerId();
+
+		UserResponse partner = userService.getUser(partnerId);
+
+		// 내가 차단했거나(신고 처리) 상대가 나를 차단한 경우 대화 내용만 볼 수 있다 (둘 다면 내가 차단한 쪽 문구)
+		boolean blockedByMe = blockMapper.existsBlock(userId, partnerId) > 0;
+		boolean blockedByPartner = blockMapper.existsBlock(partnerId, userId) > 0;
+
+		String readOnlyReason = blockedByMe ? "BLOCKED_BY_ME"
+			: (blockedByPartner ? "BLOCKED_ME" : null);
 
 		return new ChatRoomResponse(
-				matchId,
-				!isActive(access),
-				access.getPartnerId(),
+			matchId,
+				!isActive(access) || readOnlyReason != null,
+				partnerId,
 				(partner == null) ? null : partner.getNickname(),
-				(partner == null) ? null : partner.getPhotoUrl());
+				(partner == null) ? null : partner.getPhotoUrl(),
+				readOnlyReason);
 	}
 
 	@Override

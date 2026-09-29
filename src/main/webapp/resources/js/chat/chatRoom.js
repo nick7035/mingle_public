@@ -144,8 +144,8 @@ function loadChatRoom() {
 
             showChatPartner(room);
 
-            if (room.readOnly) {
-                switchToReadOnly(false);
+           if (room.readOnly) {
+                switchToReadOnly(false, room.readOnlyReason);
             }
 
             loadMessages();
@@ -186,7 +186,16 @@ function leaveRoomOnError(error) {
 
 
 /* 대화 내용만 볼 수 있게 (입력창 숨김, 매칭 나가기 버튼은 그대로) */
-function switchToReadOnly(notify) {
+function switchToReadOnly(notify, reason) {
+
+    const notice = document.getElementById("readOnlyNotice");
+
+    // 이유별 안내 문구 (이미 읽기 전용이어도 차단 문구로는 덮어쓴다)
+    if (notice && reason === "BLOCKED_BY_ME") {
+        notice.textContent = "차단한 계정이기에 메시지를 보낼 수 없습니다.";
+    } else if (notice && reason === "BLOCKED_ME") {
+        notice.textContent = "상대방의 설정에 의해 메시지를 보낼 수 없습니다.";
+    }
 
     if (readOnly) {
         return;
@@ -195,7 +204,6 @@ function switchToReadOnly(notify) {
     readOnly = true;
 
     const inputArea = document.getElementById("chatInputArea");
-    const notice = document.getElementById("readOnlyNotice");
 
     if (inputArea) {
         inputArea.hidden = true;
@@ -855,48 +863,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
-    const blockBtn = document.getElementById("blockBtn");
-
-    if (blockBtn) {
-        blockBtn.addEventListener("click", function () {
-            const targetId = blockBtn.getAttribute("data-target-id");
-            
-            if (!targetId || targetId === "") {
-                alert("차단할 상대방 유저 정보를 찾을 수 없습니다.");
-                return;
-            }
-
-            if (confirm("이 유저를 차단하시겠습니까?")) {
-                // 비동기로 백엔드에 차단 신호 전달
-                fetch(`${contextPath}/api/blocks`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        blockedId: Number(targetId)
-                    })
-                })
-                .then(response => {
-                    if (response.ok) return response.json();
-                    throw new Error("서버 통신 실패");
-                })
-                .then(data => {
-                    if (data.success) {
-                        alert("차단이 완료되었습니다.");
-                        location.href = `${contextPath}/chats`; // 차단 후 목록으로 이동
-                    } else {
-                        alert(data.message || "차단 처리 중 실패했습니다.");
-                    }
-                })
-                .catch(error => {
-                    console.error("에러:", error);
-                    alert("차단 요청 중 오류가 발생했습니다.");
-                });
-            }
-        });
-    }
-});
+    // 이 방에서 신고(=차단)가 완료되면 바로 읽기 전용으로
+    document.addEventListener("report:blocked", function (event) {
+    
+        if (Number(event.detail.matchId) === Number(matchId)) {
+            switchToReadOnly(false, "BLOCKED_BY_ME");
+        }
+    });
 
 });
