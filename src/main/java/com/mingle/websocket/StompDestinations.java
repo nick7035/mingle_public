@@ -18,6 +18,12 @@ public final class StompDestinations {
     /** 채팅 목록 항목 갱신 (MatchChatResponse) */
     public static final String CHAT_LIST = "/queue/chat-list";
 
+    /** 상대가 메시지를 입력 중 (ChatTypingEvent { matchId, userId }, 몇 초마다 다시 온다) */
+    public static final String CHAT_TYPING = "/queue/chat-typing";
+
+    /** 매칭 상대의 접속 상태가 바뀜 (PresenceEvent { userId, online, lastActiveAt }) */
+    public static final String PRESENCE = "/queue/presence";
+
     /** 상대가 매칭을 취소함 { matchId } (채팅방 화면을 읽기 전용으로) */
     public static final String MATCH_CANCELLED = "/queue/match-cancelled";
 

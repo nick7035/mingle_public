@@ -29,13 +29,22 @@ public class UserServiceImpl implements UserService {
 	@Autowired
 	private RecommendScorer recommendScorer;
 
+	@Autowired
+	private PresenceService presenceService;
+
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getRecommendedUsers(int userId) {
-        return recommendScorer.rank(
+
+        List<UserResponse> users = recommendScorer.rank(
                 userId,
                 userMapper.selectRecommendCandidates(userId, RECOMMEND_CANDIDATE_LIMIT),
                 RECOMMEND_BATCH_SIZE);
+
+        // 카드 왼쪽 위 "지금 접속 중" / "3시간 전 활동"
+        presenceService.apply(users);
+
+        return users;
     }
 
 	@Override

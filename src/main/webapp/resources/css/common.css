@@ -12,6 +12,7 @@
     --gold-hover: #f5dd90;
     --danger: #fb7185;
     --info: #3b82f6;
+    --online: #34d399;
 }
 
 * {
@@ -520,4 +521,106 @@ body.has-header {
 
 .chat-dot[hidden] {
     display: none;
+}
+
+
+/* =========================================================
+   접속 상태 / 입력 중 (common.js의 createPresenceDot, bindPresenceText, renderTypingBubble)
+   ========================================================= */
+
+/* 접속 중 초록 점 */
+.presence-dot {
+    display: inline-block;
+    flex-shrink: 0;
+
+    width: 9px;
+    height: 9px;
+
+    border-radius: 50%;
+
+    background: var(--online);
+    box-shadow: 0 0 0 2px var(--bg);
+}
+
+.presence-dot[hidden] {
+    display: none;
+}
+
+/* 채팅방 헤더 이름 아래 "지금 접속 중" / "3시간 전 활동" */
+.chat-room-title #chatPartnerName,
+.chat-room-title #discoverChatName {
+    display: block;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-room-status {
+    display: block;
+
+    margin-top: 2px;
+
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.chat-room-status.online {
+    color: var(--online);
+}
+
+.chat-room-status.online::before {
+    content: "● ";
+}
+
+.chat-room-status[hidden] {
+    display: none;
+}
+
+/* 상대가 입력 중일 때 메시지 맨 아래의 "..." 말풍선 */
+.typing-bubble {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 4px;
+
+    margin-bottom: 12px;
+    padding: 13px 14px;
+
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+
+    background: var(--surface-alt);
+}
+
+.typing-bubble i {
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+
+    background: var(--text-muted);
+
+    animation: typing-blink 1.2s infinite;
+}
+
+.typing-bubble i:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-bubble i:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing-blink {
+    0%, 60%, 100% { opacity: 0.25; }
+    30%           { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .typing-bubble i {
+        animation: none;
+        opacity: 0.7;
+    }
 }

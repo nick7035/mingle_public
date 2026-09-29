@@ -29,4 +29,10 @@ public interface ChatMessageService {
      * 참여자 확인 → 상대 메시지 읽음 처리 → 읽은 게 있으면 커밋 후 읽음 이벤트 브로드캐스트
      */
     int readMessages(int userId, int matchId);
+
+    /**
+     * 입력 중 (STOMP /app/chat/typing)
+     * 진행 중인 매칭이면 상대에게 /user/queue/chat-typing, 아니면 아무것도 하지 않는다 (오류도 알리지 않음)
+     */
+    void sendTyping(int userId, int matchId);
 }

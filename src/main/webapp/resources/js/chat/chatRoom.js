@@ -168,7 +168,23 @@ function showChatPartner(room) {
         photoEl.src = avatarUrl(room.photoUrl, room.nickname);
         photoEl.hidden = false;
     }
+
+    // 대화가 끝난 방에서는 접속 상태를 보여 주지 않는다
+    const statusEl = document.getElementById("chatPartnerStatus");
+
+    if (statusEl && !room.readOnly) {
+        bindPresenceText(statusEl, room.partnerId, room);
+    }
 }
+
+
+/* 상대가 입력 중이면 메시지 맨 아래에 "..." 말풍선 (common.js setTyping) */
+document.addEventListener("mingle:typing", function (event) {
+
+    if (Number(event.detail.matchId) === Number(matchId) && !readOnly) {
+        renderTypingBubble(document.getElementById("chatMessages"), event.detail.typing);
+    }
+});
 
 
 /* 볼 수 없는 채팅방 (없는 매칭·참여자 아님 404 / 이미 끝난 매칭 409) → 목록으로 */
@@ -204,6 +220,16 @@ function switchToReadOnly(notify) {
     if (notice) {
         notice.hidden = false;
     }
+
+    // 끝난 대화에는 접속 상태 / 입력 중을 보여 주지 않는다
+    const statusEl = document.getElementById("chatPartnerStatus");
+
+    if (statusEl) {
+        statusEl.removeAttribute("data-presence-user-id");
+        statusEl.hidden = true;
+    }
+
+    renderTypingBubble(document.getElementById("chatMessages"), false);
 
     if (notify) {
 
@@ -345,6 +371,9 @@ function addMessage(message) {
     }
 
     chatMessages.appendChild(createMessageElement(message));
+
+    // 상대가 아직 입력 중이면 말풍선은 계속 맨 아래
+    keepTypingBubbleLast(chatMessages);
 
     // 마지막으로 이동
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -584,6 +613,8 @@ function sendMessage() {
 
     input.value = "";
     input.focus();
+
+    resetTypingNotice();
 }
 
 
@@ -775,6 +806,14 @@ function initMessageInput() {
 
             event.preventDefault();
             sendMessage();
+        }
+    });
+
+    // 글자를 치는 동안 상대에게 입력 중 알림 (common.js notifyTyping)
+    input.addEventListener("input", function () {
+
+        if (!readOnly && input.value.trim() !== "") {
+            notifyTyping(Number(matchId));
         }
     });
 }

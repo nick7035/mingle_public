@@ -35,6 +35,9 @@ public interface MatchMapper {
             @Param("matchId") int matchId,
             @Param("userId") int userId);
 
+    // 진행 중인 매칭의 상대 ID 전체 (접속 상태가 바뀌면 알려 줄 회원)
+    List<Integer> selectActivePartnerIds(int userId);
+
     // 채팅방 접근 권한 확인용 (없는 매칭이면 null)
     MatchAccessVO selectMatchAccess(
             @Param("matchId") int matchId,

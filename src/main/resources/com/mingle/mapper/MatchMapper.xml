@@ -24,6 +24,9 @@
         <result column="read_only"         property="readOnly"/>
         <result column="new_match"         property="newMatch"/>
         <result column="unseen"            property="unseen"/>
+        <!-- 상대 접속 상태 (표시 여부는 service.PresenceService가 정한다) -->
+        <result column="last_active_at"    property="lastActiveAt"/>
+        <result column="activity_hidden"   property="activityHidden"/>
     </resultMap>
 
 
@@ -81,7 +84,8 @@
                       AND n.is_read   = 0
                 )
                 THEN 1 ELSE 0
-            END                                               AS unseen
+            END                                               AS unseen,
+            <include refid="com.mingle.mapper.UserMapper.activityColumns"><property name="alias" value="partner"/></include>
 
         FROM mingle_matches m
 
@@ -197,6 +201,15 @@
             cancelled_by                                                            AS cancelledBy
         FROM mingle_matches
         WHERE id = #{matchId}
+    </select>
+
+
+    <!-- 진행 중인 매칭의 상대 ID 전체 (접속 상태가 바뀌면 알려 줄 회원) -->
+    <select id="selectActivePartnerIds" parameterType="int" resultType="int">
+        SELECT CASE WHEN user1_id = #{userId} THEN user2_id ELSE user1_id END
+        FROM mingle_matches
+        WHERE (user1_id = #{userId} OR user2_id = #{userId})
+          AND status = 'ACTIVE'
     </select>
 
 

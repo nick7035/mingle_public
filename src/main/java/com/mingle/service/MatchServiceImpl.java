@@ -1,6 +1,7 @@
 package com.mingle.service;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,9 @@ public class MatchServiceImpl implements MatchService {
 	@Autowired
 	private UserService userService;
 
+	@Autowired
+	private PresenceService presenceService;
+
 	@Override
 	@Transactional(readOnly = true)
 	public void checkParticipant(int matchId, int userId) {
@@ -60,12 +64,28 @@ public class MatchServiceImpl implements MatchService {
 
 		UserResponse partner = userService.getUser(access.getPartnerId());
 
+		presenceService.apply(partner);
+
 		return new ChatRoomResponse(
 				matchId,
 				!isActive(access),
 				access.getPartnerId(),
 				(partner == null) ? null : partner.getNickname(),
-				(partner == null) ? null : partner.getPhotoUrl());
+				(partner == null) ? null : partner.getPhotoUrl(),
+				partner != null && partner.isOnline(),
+				(partner == null) ? null : partner.getLastActiveAt());
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Integer findActivePartnerId(int matchId, int userId) {
+
+		MatchAccessVO access = matchMapper.selectMatchAccess(matchId, userId);
+
+		if (access == null || !access.isParticipant() || !isActive(access)) {
+			return null;
+		}
+		return access.getPartnerId();
 	}
 
 	@Override
@@ -97,8 +117,12 @@ public class MatchServiceImpl implements MatchService {
 		int size = CHAT_PAGE_SIZE;
 		int offset = PageResponse.toOffset(page, size);
 
+		List<MatchChatResponse> matches = matchMapper.selectMatches(userId, validSection, offset, size);
+
+		presenceService.apply(matches);
+
 		return PageResponse.of(
-				matchMapper.selectMatches(userId, validSection, offset, size),
+				matches,
 				page,
 				size,
 				matchMapper.countMatches(userId, validSection));
@@ -107,7 +131,12 @@ public class MatchServiceImpl implements MatchService {
 	@Override
 	@Transactional(readOnly = true)
 	public MatchChatResponse getMatchChat(int matchId, int userId) {
-		return matchMapper.selectMatchChat(matchId, userId);
+
+		MatchChatResponse match = matchMapper.selectMatchChat(matchId, userId);
+
+		presenceService.apply(match);
+
+		return match;
 	}
 
 

@@ -28,6 +28,19 @@ public interface UserMapper {
 	// 마지막 로그인 일시 갱신 (로그인 성공 시)
 	int updateLastLoginAt(int userId);
 
+	// 마지막 활동 일시 갱신 (WebSocket 연결 / 모든 연결이 끊김)
+	int updateLastActiveAt(int userId);
+
+	// 다른 회원에게 접속 상태를 숨기는지 (설정을 켰고 지금 골드 이상, 없는 회원이면 null)
+	Boolean selectActivityHidden(int userId);
+
+	// 접속 상태 숨기기 설정값 (구독과 상관없이 저장된 값)
+	boolean selectHideActivity(int userId);
+
+	int updateHideActivity(
+			@Param("userId") int userId,
+			@Param("hidden") boolean hidden);
+
 	// 추천 후보 limit명 + 순위에 쓸 값 (순위는 service.RecommendScorer)
 	List<RecommendCandidateVO> selectRecommendCandidates(
 			@Param("userId") int userId,

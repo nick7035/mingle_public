@@ -291,6 +291,13 @@ function updateChatItem(chatItem, data) {
 
     updateReadOnlyBadge(chatItem, data.readOnly);
     updateNewMatchBadge(chatItem, data.newMatch);
+
+    const presenceDot =
+        chatItem.querySelector(".presence-dot");
+
+    if (presenceDot) {
+        presenceDot.hidden = !(data.online && !data.readOnly);
+    }
 }
 
 
@@ -367,6 +374,9 @@ function createChatItem(data) {
 
     chatProfile.appendChild(image);
 
+    // 상대가 접속 중이면 사진 오른쪽 아래 초록 점 (끝난 대화는 표시하지 않음)
+    chatProfile.appendChild(createPresenceDot(data.userId, data.online && !data.readOnly));
+
 
     /* -------------------------------------------------
        정보
@@ -417,7 +427,15 @@ function createChatItem(data) {
     lastMessage.classList.add("last-message");
     lastMessage.textContent = getLastMessagePreview(data);
 
+    // 상대가 입력 중이면 미리보기 대신 보인다 (.chat-item.typing)
+    const typingText =
+        document.createElement("span");
+
+    typingText.classList.add("typing-text");
+    typingText.textContent = "입력 중…";
+
     chatBottom.appendChild(lastMessage);
+    chatBottom.appendChild(typingText);
 
 
     chatInfo.appendChild(chatTop);
@@ -431,8 +449,22 @@ function createChatItem(data) {
     updateReadOnlyBadge(chatItem, data.readOnly);
     updateNewMatchBadge(chatItem, data.newMatch);
 
+    chatItem.classList.toggle("typing", isTyping(data.matchId));
+
     return chatItem;
 }
+
+
+/* 상대가 입력 중인 대화는 미리보기 자리에 "입력 중…" (common.js setTyping) */
+document.addEventListener("mingle:typing", function (event) {
+
+    const chatItem =
+        findChatItem(event.detail.matchId);
+
+    if (chatItem) {
+        chatItem.classList.toggle("typing", event.detail.typing);
+    }
+});
 
 
 /* =========================================================

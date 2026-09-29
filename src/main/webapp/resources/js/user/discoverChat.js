@@ -48,6 +48,7 @@ function openChatPanel(matchId, nickname, photoUrl) {
 
     // 목록에서 클릭한 즉시 알던 정보로 먼저 보여주고, 상세는 서버 응답으로 갱신
     setChatPanelHeader(nickname, photoUrl);
+    setChatPanelStatus(null);
 
     document.getElementById("discoverChatPanel").hidden = false;
     document.getElementById("discoverLayout").classList.add("chat-open");
@@ -70,6 +71,33 @@ function setChatPanelHeader(nickname, photoUrl) {
     document.getElementById("discoverChatName").textContent = nickname || "채팅";
     document.getElementById("discoverChatPhoto").src = avatarUrl(photoUrl, nickname);
 }
+
+
+/* 헤더 이름 아래 접속 상태 (room이 없거나 끝난 대화면 숨김) */
+function setChatPanelStatus(room) {
+
+    const statusEl = document.getElementById("discoverChatStatus");
+
+    if (!room || room.readOnly) {
+        statusEl.removeAttribute("data-presence-user-id");
+        statusEl.hidden = true;
+        return;
+    }
+
+    bindPresenceText(statusEl, room.partnerId, room);
+}
+
+
+/* 열려 있는 대화의 상대가 입력 중이면 "..." 말풍선 (common.js setTyping) */
+document.addEventListener("mingle:typing", function (event) {
+
+    if (activeChatMatchId !== null
+            && Number(event.detail.matchId) === Number(activeChatMatchId)
+            && !discoverChatReadOnly) {
+
+        renderTypingBubble(document.getElementById("discoverChatMessages"), event.detail.typing);
+    }
+});
 
 
 /* =========================================================
@@ -180,6 +208,12 @@ function loadDiscoverChatRoom() {
             discoverPartnerId = room.partnerId;
 
             setChatPanelHeader(room.nickname, room.photoUrl);
+            setChatPanelStatus(room);
+
+            // 이 대화의 상대가 이미 입력 중이었으면 바로 표시
+            renderTypingBubble(
+                document.getElementById("discoverChatMessages"),
+                !room.readOnly && isTyping(matchId));
 
             if (room.readOnly) {
                 switchDiscoverToReadOnly(false);
@@ -213,6 +247,10 @@ function switchDiscoverToReadOnly(notify) {
 
     document.getElementById("discoverChatInputArea").hidden = true;
     document.getElementById("discoverReadOnlyNotice").hidden = false;
+
+    // 끝난 대화에는 접속 상태 / 입력 중을 보여 주지 않는다
+    setChatPanelStatus(null);
+    renderTypingBubble(document.getElementById("discoverChatMessages"), false);
 
     if (notify) {
 
@@ -339,6 +377,7 @@ function addDiscoverMessage(message) {
     }
 
     chatMessages.appendChild(createDiscoverMessageElement(message));
+    keepTypingBubbleLast(chatMessages);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
@@ -532,6 +571,8 @@ function sendDiscoverMessage() {
 
     input.value = "";
     input.focus();
+
+    resetTypingNotice();
 }
 
 
@@ -691,6 +732,14 @@ function initDiscoverMessageInput() {
         if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
             sendDiscoverMessage();
+        }
+    });
+
+    // 글자를 치는 동안 상대에게 입력 중 알림 (common.js notifyTyping)
+    input.addEventListener("input", function () {
+
+        if (activeChatMatchId && !discoverChatReadOnly && input.value.trim() !== "") {
+            notifyTyping(Number(activeChatMatchId));
         }
     });
 }

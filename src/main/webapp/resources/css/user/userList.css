@@ -689,6 +689,50 @@
     font-weight: 700;
 }
 
+/* 접속 상태 "지금 접속 중" / "3시간 전 활동" (사진 왼쪽 위, 슈퍼 좋아요 배너가 있으면 그 아래) */
+.activity-chip {
+    position: absolute;
+    left: 20px;
+    top: 18px;
+    z-index: 1;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 5px 11px;
+
+    border-radius: 999px;
+
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    color: var(--text-muted);
+
+    font-size: 12px;
+}
+
+.activity-chip.online {
+    color: var(--online);
+}
+
+.activity-chip-dot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+
+    background: var(--text-dim);
+}
+
+.activity-chip.online .activity-chip-dot {
+    background: var(--online);
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+}
+
+.user-card.super-liked-me .activity-chip {
+    top: 56px;
+}
+
 /* 매칭 전 메시지 (플래티넘의 슈퍼 좋아요) */
 .like-message-bubble {
     position: absolute;

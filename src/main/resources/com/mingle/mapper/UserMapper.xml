@@ -29,6 +29,9 @@
         <!-- 매칭 전 메시지 (받은 좋아요 / 추천 카드 / 보낸 좋아요에서만) -->
         <result column="like_message" property="likeMessage"/>
         <result column="liked_at"     property="likedAt"/>
+        <!-- 접속 상태 (추천 카드 / 회원 한 명 조회에서만, 표시 여부는 service.PresenceService가 정한다) -->
+        <result column="last_active_at"  property="lastActiveAt"/>
+        <result column="activity_hidden" property="activityHidden"/>
     </resultMap>
 
 
@@ -75,6 +78,31 @@
         WHERE pp.tier    = 'PLATINUM'
           AND ps.status IN ('ACTIVE', 'CANCELLED')
           AND SYSDATE BETWEEN ps.start_date AND ps.end_date
+    </sql>
+
+    <!-- 지금 골드 이상 구독 중인 회원 id (platinumUserIds와 같은 기준) -->
+    <sql id="goldOrAboveUserIds">
+        SELECT gs.user_id
+        FROM mingle_subscriptions gs
+        JOIN mingle_products gp
+          ON gp.id = gs.product_id
+        WHERE gp.tier   IN ('GOLD', 'PLATINUM')
+          AND gs.status IN ('ACTIVE', 'CANCELLED')
+          AND SYSDATE BETWEEN gs.start_date AND gs.end_date
+    </sql>
+
+    <!--
+        접속 상태 컬럼 (alias = mingle_users 별칭, MatchMapper도 가져다 쓴다)
+        last_active_at  : 마지막 활동 (WebSocket 기준, 없으면 마지막 로그인)
+        activity_hidden : 접속 상태 숨기기를 켰고 지금 골드 이상이면 1 (구독이 끝나면 다시 보인다)
+    -->
+    <sql id="activityColumns">
+            NVL(${alias}.last_active_at, ${alias}.last_login_at) AS last_active_at,
+            CASE
+                WHEN ${alias}.hide_activity = 1
+                 AND ${alias}.id IN (<include refid="com.mingle.mapper.UserMapper.goldOrAboveUserIds"/>)
+                THEN 1 ELSE 0
+            END                                               AS activity_hidden
     </sql>
 
     <!--
@@ -147,6 +175,44 @@
     <update id="updateLastLoginAt" parameterType="int">
         UPDATE mingle_users
         SET last_login_at = SYSDATE
+        WHERE id = #{userId}
+    </update>
+
+
+    <!-- ================================================================
+         접속 상태 (service.PresenceService)
+         ================================================================ -->
+
+    <!-- 마지막 활동 일시 (WebSocket 연결 / 모든 연결이 끊김) -->
+    <update id="updateLastActiveAt" parameterType="int">
+        UPDATE mingle_users
+        SET last_active_at = SYSDATE
+        WHERE id = #{userId}
+    </update>
+
+    <!-- 다른 회원에게 접속 상태를 숨기는지 (설정을 켰고 지금 골드 이상) -->
+    <select id="selectActivityHidden" parameterType="int" resultType="boolean">
+        SELECT
+            CASE
+                WHEN u.hide_activity = 1
+                 AND u.id IN (<include refid="goldOrAboveUserIds"/>)
+                THEN 1 ELSE 0
+            END
+        FROM mingle_users u
+        WHERE u.id = #{userId}
+    </select>
+
+    <!-- 접속 상태 숨기기 설정값 (환경설정 화면, 구독과 상관없이 저장된 값) -->
+    <select id="selectHideActivity" parameterType="int" resultType="boolean">
+        SELECT hide_activity
+        FROM mingle_users
+        WHERE id = #{userId}
+    </select>
+
+    <update id="updateHideActivity">
+        UPDATE mingle_users
+        SET hide_activity = #{hidden},
+            updated_at    = SYSDATE
         WHERE id = #{userId}
     </update>
 
@@ -584,6 +650,7 @@
                 CASE WHEN boost.user_id IS NOT NULL THEN 1 ELSE 0 END AS boosted,
                 <include refid="priorityLike"/>                       AS platinum,
                 NVL(common.cnt, 0)                                    AS common_interests,
+                <include refid="activityColumns"><property name="alias" value="u"/></include>,
                 u.last_login_at,
                 u.created_at
 
@@ -619,6 +686,14 @@
               AND u.status  = 'ACTIVE'
               AND p.gender != me.gender
 
+              <!-- 관리자 계정은 추천하지 않음 -->
+              AND NOT EXISTS (
+                      SELECT 1
+                      FROM mingle_auth a
+                      WHERE a.user_id = u.id
+                        AND a.role    = 'ADMIN'
+                  )
+
               AND NOT EXISTS (
                       SELECT 1
                       FROM mingle_swipes s
@@ -636,7 +711,8 @@
     <!-- 회원 상세 (ACTIVE 회원만) -->
     <select id="selectUser" parameterType="int" resultMap="userResponseMap">
         SELECT
-            <include refid="userCardColumns"/>
+            <include refid="userCardColumns"/>,
+            <include refid="activityColumns"><property name="alias" value="u"/></include>
 
         FROM mingle_users u
         <include refid="userCardJoins"/>

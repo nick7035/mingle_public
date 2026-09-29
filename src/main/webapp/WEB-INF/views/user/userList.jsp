@@ -69,6 +69,8 @@
 
             <div class="chat-room-title">
                 <span id="discoverChatName">채팅</span>
+                <!-- "지금 접속 중" / "3시간 전 활동" (common.js bindPresenceText) -->
+                <span id="discoverChatStatus" class="chat-room-status" hidden></span>
             </div>
             <button type="button" id="discoverReportBtn" class="report-trigger-btn" title="신고하기">🚩</button>
             <button type="button" id="discoverLeaveBtn" class="leave-match-btn" title="매칭 나가기">🚪</button>

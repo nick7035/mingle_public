@@ -1,5 +1,6 @@
 package com.mingle.service;
 
+import com.mingle.dto.ActivitySettingResponse;
 import com.mingle.vo.UserVO;
 
 /**
@@ -23,6 +24,15 @@ public interface AccountService {
      * 카카오로 가입한 계정은 비밀번호가 없어 바꿀 수 없다
      */
     void changePassword(int userId, String currentPassword, String newPassword, String newPasswordConfirm);
+
+    /** 접속 상태 숨기기 설정 (저장된 값 + 지금 쓸 수 있는 등급인지) */
+    ActivitySettingResponse getActivitySetting(int userId);
+
+    /**
+     * 접속 상태 숨기기 켜기 / 끄기
+     * 켜기는 골드 이상만 (아니면 SubscriptionRequiredException), 끄기는 누구나
+     */
+    void setHideActivity(int userId, boolean hidden);
 
     /**
      * 복구 기간이 지난 탈퇴 계정의 이메일 / 카카오 ID / 휴대폰 / 닉네임을 가린다 (schedule.AccountTask)

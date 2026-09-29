@@ -1,5 +1,7 @@
 package com.mingle.dto;
 
+import java.util.Date;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,4 +21,8 @@ public class ChatRoomResponse {
     private int partnerId;
     private String nickname;
     private String photoUrl;
+
+    // 상대 접속 상태 (헤더 이름 아래 "지금 접속 중" / "3시간 전 활동", 숨겼으면 false / null)
+    private boolean online;
+    private Date lastActiveAt;
 }
