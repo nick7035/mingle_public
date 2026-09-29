@@ -9,12 +9,12 @@ import com.mingle.dto.ReportResponse;
 
 /**
  * 신고 (mingle_reports)
- * target_type은 USER로 고정 (회원 신고만 지원, 나중에 FEED / COMMENT / MESSAGE로 넓힐 수 있게 남겨둔 컬럼)
+ * USER / MESSAGE / FEED / COMMENT 신고를 관리한다.
  */
 @Mapper
 public interface ReportMapper {
 
-	// 신고 저장 (target_type = 'USER' 고정)
+	// target_type은 접수 경로, target_id는 신고당한 회원 ID
 	int insertReport(
 			@Param("reporterId") int reporterId,
 			@Param("targetUserId") int targetUserId,
@@ -30,11 +30,12 @@ public interface ReportMapper {
 	// 관리자 목록 (status가 null이면 전체, 대기 중이 먼저, offset부터 size개)
 	List<ReportResponse> selectReports(
 			@Param("status") String status,
+			@Param("severity") String severity,
 			@Param("offset") int offset,
 			@Param("size") int size);
 
 	// 관리자 목록 전체 수
-	int countReports(@Param("status") String status);
+	 int countReports(@Param("status") String status, @Param("severity") String severity);
 
 	// 신고 한 건 (없으면 null)
 	ReportResponse selectReport(@Param("reportId") int reportId);

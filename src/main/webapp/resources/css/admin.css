@@ -246,6 +246,87 @@
    신고 관리 (admin/reports.jsp)
    ========================================================= */
 
+.auth-container-admin.admin-reports {
+    width: min(1160px, calc(100% - 36px));
+}
+
+.report-severity-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 28px 0 22px;
+}
+
+.report-severity-card {
+    display: flex;
+    width: auto;
+    min-height: 132px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--surface-alt);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+}
+
+.report-severity-card:hover,
+.report-severity-card.active {
+    border-color: var(--gold);
+}
+
+.report-severity-card strong {
+    font-size: 15px;
+}
+
+.report-severity-card > span:last-child {
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.report-severity-code {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.report-severity-code.level-1,
+.report-ticket.severity-level_1 .report-level {
+    color: #f59e0b;
+}
+
+.report-severity-code.level-2,
+.report-ticket.severity-level_2 .report-level {
+    color: #fb7185;
+}
+
+.report-severity-code.level-3,
+.report-ticket.severity-level_3 .report-level {
+    color: #a78bfa;
+}
+
+.report-severity-code.manual,
+.report-ticket.severity-manual .report-level {
+    color: #60a5fa;
+}
+
+.report-ticket .ticket-category {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.report-guidance {
+    margin: 0 0 8px;
+    color: var(--text-dim);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
 .report-actions {
     display: flex;
     align-items: center;
@@ -299,6 +380,22 @@
     padding: 8px 16px;
 
     font-size: 13px;
+}
+
+@media (max-width: 760px) {
+    .report-severity-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-container-admin.admin-reports {
+        width: calc(100% - 24px);
+    }
+
+    .report-severity-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .report-reject-btn {

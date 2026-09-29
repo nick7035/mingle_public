@@ -11,6 +11,7 @@ import com.mingle.dto.ReportResponse;
 import com.mingle.mapper.ReportMapper;
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.ReportReason;
+import com.mingle.type.ReportSeverity;
 
 import lombok.extern.log4j.Log4j;
 
@@ -107,18 +108,20 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<ReportResponse> getReports(String status, int page) {
+    public PageResponse<ReportResponse> getReports(String status, String severity, int page) {
 
         String validStatus = ("PENDING".equals(status) || "RESOLVED".equals(status) || "REJECTED".equals(status))
                 ? status : null;
+        ReportSeverity reportSeverity = ReportSeverity.of(severity);
+        String validSeverity = reportSeverity == null ? null : reportSeverity.name();
 
         int offset = PageResponse.toOffset(page, ADMIN_PAGE_SIZE);
 
         return PageResponse.of(
-                reportMapper.selectReports(validStatus, offset, ADMIN_PAGE_SIZE),
+                reportMapper.selectReports(validStatus, validSeverity, offset, ADMIN_PAGE_SIZE),
                 Math.max(page, 1),
                 ADMIN_PAGE_SIZE,
-                reportMapper.countReports(validStatus));
+                reportMapper.countReports(validStatus, validSeverity));
     }
 
     @Override

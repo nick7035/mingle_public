@@ -69,13 +69,14 @@ public class ReportRestController {
 
     /* ================= 관리자 ================= */
 
-    // status: PENDING / RESOLVED / REJECTED, 없으면 전체
+    // status: PENDING / RESOLVED / REJECTED, severity: LEVEL_1 / LEVEL_2 / LEVEL_3 / MANUAL
     @GetMapping("/api/admin/reports")
     public ResponseEntity<PageResponse<ReportResponse>> getReports(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String severity,
             @RequestParam(defaultValue = "1") int page) {
 
-        return ResponseEntity.ok(reportService.getReports(status, page));
+        return ResponseEntity.ok(reportService.getReports(status, severity, page));
     }
 
     @PutMapping("/api/admin/reports/{reportId:\\d+}")

@@ -3,6 +3,7 @@ package com.mingle.dto;
 import java.util.Date;
 
 import com.mingle.type.ReportReason;
+import com.mingle.type.ReportSeverity;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -23,6 +24,7 @@ public class ReportResponse {
 
     private int targetUserId;
     private String targetNickname;
+    private String targetType;
 
     private String reason;    // type.ReportReason
     private String detail;
@@ -38,6 +40,18 @@ public class ReportResponse {
         ReportReason reportReason = ReportReason.of(this.reason);
 
         return (reportReason == null) ? this.reason : reportReason.getDisplayName();
+    }
+
+    public ReportSeverity getSeverity() {
+        return ReportReason.severityOf(reason);
+    }
+
+    public String getSeverityName() {
+        return getSeverity().getDisplayName();
+    }
+
+    public String getSeverityGuidance() {
+        return getSeverity().getGuidance();
     }
 
     public boolean isPending() {

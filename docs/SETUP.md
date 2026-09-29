@@ -45,7 +45,7 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 
 > 이 키들은 비공개 저장소 + 팀 공유를 전제로 커밋한 것입니다. 저장소가 외부에 공개되거나 유출되면 카카오/옥토모/JWT 키를 전부 재발급해야 합니다.
 >
-> 참고용으로 `src/main/resources/*.properties.example`도 남겨뒀습니다 (어떤 키가 필요한지 확인용, 실제 사용 안 함).
+> 참고용으로 `src/main/resources/*.properties.example`도 남겨뒀습니다 (어떤 키가 필요한지 확인용, 실제 사용 안 함)..
 
 ## 4. VS Code에서 실행
 
