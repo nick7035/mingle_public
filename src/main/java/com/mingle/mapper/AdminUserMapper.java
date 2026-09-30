@@ -28,6 +28,8 @@ public interface AdminUserMapper {
 	// 회원 한 명이 있는지 / ADMIN인지 (없으면 null)
 	AdminUserResponse selectUser(@Param("userId") int userId);
 
+	int updateUserStatus(@Param("userId") int userId, @Param("status") String status);
+
 
 	/* ================= 삭제 전에 모아 둘 파일 주소 ================= */
 

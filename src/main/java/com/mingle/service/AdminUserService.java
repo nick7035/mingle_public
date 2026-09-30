@@ -16,6 +16,9 @@ public interface AdminUserService {
     /** 회원 목록 (keyword: 이메일 / 닉네임 검색, 없으면 전체) */
     PageResponse<AdminUserResponse> getUsers(String keyword, int page);
 
+    /** 계정 상태 변경 (ACTIVE / BANNED / WITHDRAWN만 가능) */
+    AdminUserResponse updateUserStatus(int adminId, int userId, String status);
+
     /**
      * 회원 완전 삭제
      * 자기 자신 / 다른 관리자 / 없는 회원이면 IllegalArgumentException
