@@ -15,7 +15,8 @@ public class SupportTicketResponse {
     private int id;
     private int userId;
     private String nickname;    // 관리자 목록에서 누가 쓴 문의인지
-    private String email;
+    private String email;       // 로그인 전 문의면 적힌 연락용 이메일
+    private boolean guest;      // 로그인 전 고객센터에서 쓴 문의 (답변은 관리자가 이메일로 연락)
 
     private String category;
     private String title;

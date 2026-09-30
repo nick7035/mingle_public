@@ -20,12 +20,34 @@
     </insert>
 
 
-    <!-- 목록 공통 컬럼 (t = 문의, u = 작성자 계정, p = 작성자 프로필) -->
+    <!-- 로그인 전 문의 (user_id는 가입한 이메일일 때만) -->
+    <insert id="insertGuestTicket">
+        INSERT INTO mingle_support_tickets (
+            id, user_id, contact_email, category, title, content, status, created_at
+        )
+        VALUES (
+            seq_mingle_support_tickets.NEXTVAL,
+            #{userId, jdbcType=INTEGER},
+            #{contactEmail},
+            #{category},
+            #{title},
+            #{content},
+            'PENDING',
+            SYSDATE
+        )
+    </insert>
+
+
+    <!--
+        목록 공통 컬럼 (t = 문의, u = 작성자 계정, p = 작성자 프로필)
+        로그인 전 문의는 적힌 연락용 이메일을 보여 준다 (회원과 연결되지 않으면 u, p가 비어 있다)
+    -->
     <sql id="ticketColumns">
             t.id,
             t.user_id     AS userId,
             p.nickname,
-            u.email,
+            NVL(t.contact_email, u.email) AS email,
+            CASE WHEN t.contact_email IS NULL THEN 0 ELSE 1 END AS guest,
             t.category,
             t.title,
             t.content,
@@ -36,7 +58,7 @@
     </sql>
 
     <sql id="ticketJoins">
-        JOIN mingle_users u
+        LEFT JOIN mingle_users u
           ON u.id = t.user_id
         LEFT JOIN mingle_user_profiles p
           ON p.user_id = t.user_id

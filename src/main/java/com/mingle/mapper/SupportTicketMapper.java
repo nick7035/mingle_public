@@ -20,6 +20,14 @@ public interface SupportTicketMapper {
 			@Param("title") String title,
 			@Param("content") String content);
 
+	// 로그인 전 문의 저장 (userId는 가입한 이메일일 때만, 아니면 null)
+	int insertGuestTicket(
+			@Param("userId") Integer userId,
+			@Param("contactEmail") String contactEmail,
+			@Param("category") String category,
+			@Param("title") String title,
+			@Param("content") String content);
+
 	// 내 문의 (최근 순)
 	List<SupportTicketResponse> selectTicketsByUser(@Param("userId") int userId);
 
