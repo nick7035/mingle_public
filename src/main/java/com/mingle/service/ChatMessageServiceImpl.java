@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mingle.dto.ChatMessageResponse;
 import com.mingle.dto.ChatMessageSendRequest;
 import com.mingle.dto.ChatReadEvent;
+import com.mingle.dto.ChatTypingEvent;
 import com.mingle.dto.MatchChatResponse;
 import com.mingle.dto.NotificationMessage;
 import com.mingle.mapper.BlockMapper;
@@ -202,6 +203,16 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 			return "동영상";
 		default:
 			return message.getContent();
+		}
+	}
+
+	@Override
+	public void sendTyping(int userId, int matchId) {
+
+		Integer partnerId = matchService.findActivePartnerId(matchId, userId);
+
+		if (partnerId != null) {
+			sendToUser(partnerId, StompDestinations.CHAT_TYPING, new ChatTypingEvent(matchId, userId));
 		}
 	}
 

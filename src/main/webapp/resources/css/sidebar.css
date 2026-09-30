@@ -191,6 +191,38 @@
     font-weight: 600;
 }
 
+/* 상대 접속 중 (이름 앞 초록 점) */
+.sidebar-chat-nickname {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    min-width: 0;
+}
+
+.sidebar-chat-nickname .presence-dot {
+    width: 7px;
+    height: 7px;
+
+    box-shadow: none;
+}
+
+/* 상대 입력 중 (미리보기 자리) */
+.sidebar-chat-typing {
+    display: none;
+
+    color: var(--gold);
+    font-size: 12px;
+}
+
+.sidebar-chat-item.typing .sidebar-chat-typing {
+    display: block;
+}
+
+.sidebar-chat-item.typing .sidebar-chat-preview {
+    display: none;
+}
+
 .sidebar-empty {
     margin: 0;
     padding: 4px;

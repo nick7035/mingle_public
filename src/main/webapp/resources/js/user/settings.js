@@ -22,24 +22,78 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("unpauseBtn").addEventListener("click", unpauseAccount);
     document.getElementById("withdrawBtn").addEventListener("click", withdrawAccount);
 
-    loadAccountStatus();
-
-        loadBlockedUsers();
-
-    // 차단 해제 버튼 (목록을 다시 그려도 동작하도록 부모에서 받는다)
-    document.getElementById("blockedList").addEventListener("click", function (event) {
-
-        const button = event.target.closest(".unblock-btn");
-
-        if (!button) {
-            return;
-        }
-
-        const item = button.closest(".blocked-item");
-
-        unblockUser(item.dataset.userId, item.dataset.nickname, button);
+    document.getElementById("hideActivityToggle").addEventListener("change", function () {
+        saveHideActivity(this);
     });
+
+    loadAccountStatus();
 });
+
+
+/* =========================================================
+   접속 상태 숨기기 (골드 이상)
+   GET /api/account/activity → { hidden, available }
+   PUT /api/account/activity   { hidden } (켜기는 골드 이상, 아니면 403)
+
+   구독이 끝나 켜 둔 값이 적용되지 않는 경우에도 끌 수는 있게 둔다
+   ========================================================= */
+
+function loadActivitySetting() {
+
+    fetchJson(ACCOUNT_API + "/activity")
+        .then(renderActivitySetting)
+        .catch(function (error) {
+
+            console.error("접속 상태 설정 오류:", error);
+        });
+}
+
+
+function renderActivitySetting(setting) {
+
+    const toggle = document.getElementById("hideActivityToggle");
+
+    toggle.checked = setting.hidden && setting.available;
+    toggle.disabled = !setting.available;
+
+    document.getElementById("hideActivityLocked").hidden = setting.available;
+}
+
+
+function saveHideActivity(toggle) {
+
+    const hidden = toggle.checked;
+    const box = document.getElementById("hideActivityResult");
+
+    toggle.disabled = true;
+
+    sendJson("PUT", ACCOUNT_API + "/activity", { hidden: hidden })
+        .then(function () {
+
+            box.textContent = hidden
+                ? "이제 다른 회원에게 접속 상태가 보이지 않아요."
+                : "다시 접속 상태가 보여요.";
+            box.className = "settings-message";
+            box.hidden = false;
+        })
+        .catch(function (error) {
+
+            toggle.checked = !hidden;
+
+            if (error.status === 403) {
+                confirmSubscription(error.message);
+                return;
+            }
+
+            box.textContent = error.message;
+            box.className = "settings-error";
+            box.hidden = false;
+        })
+        .finally(function () {
+
+            loadActivitySetting();
+        });
+}
 
 
 function loadAccountStatus() {

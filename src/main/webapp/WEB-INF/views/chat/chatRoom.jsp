@@ -64,6 +64,8 @@
 
     <div class="chat-room-title">
         <span id="chatPartnerName">채팅</span>
+        <!-- "지금 접속 중" / "3시간 전 활동" (common.js bindPresenceText, 숨긴 회원이면 비어 있음) -->
+        <span id="chatPartnerStatus" class="chat-room-status" hidden></span>
     </div>
 
     

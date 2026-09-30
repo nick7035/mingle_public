@@ -2,6 +2,7 @@
    회원 관리 (관리자)
    - 목록 / 검색 : GET    /api/admin/users?keyword=&page=  (PageResponse<AdminUserResponse>)
    - 완전 삭제   : DELETE /api/admin/users/{userId}        → 지운 회원
+   - 스와이프 초기화 (회원 한 명 / 테스트 계정 전체) : 아래 "스와이프 초기화" 참고
 
    검색어 / 페이지는 주소(?keyword=&page=)에도 남겨 새로고침해도 그대로 보이게 한다
    ========================================================= */
@@ -117,6 +118,17 @@ function createUserRow(user) {
     // 관리자는 삭제할 수 없다 (서버에서도 막는다)
     if (!user.admin) {
 
+        const resetButton = document.createElement("button");
+        resetButton.type = "button";
+        resetButton.className = "admin-swipe-btn";
+        resetButton.textContent = "스와이프 초기화";
+
+        resetButton.addEventListener("click", function () {
+            toggleSwipePanel(user, row, resetButton);
+        });
+
+        actionCell.appendChild(resetButton);
+
         const button = document.createElement("button");
         button.type = "button";
         button.className = "danger-btn";
@@ -159,6 +171,263 @@ function deleteUser(user, button) {
             button.disabled = false;
         });
 }
+
+
+/* =========================================================
+   스와이프 초기화 (테스트용, 매칭된 상대와의 스와이프는 서버가 남긴다)
+   - 회원 한 명 : GET / DELETE /api/admin/users/{userId}/swipes?sent=&received=
+                 버튼을 누르면 그 줄 아래에 패널이 펼쳐진다 (한 번에 한 줄만)
+   - 테스트 계정 전체 : GET / DELETE /api/admin/users/test-swipes (한 번 더 확인)
+   ========================================================= */
+
+function toggleSwipePanel(user, row, button) {
+
+    const opened = row.nextElementSibling && row.nextElementSibling.classList.contains("admin-swipe-panel-row");
+
+    closeSwipePanels();
+
+    if (opened) {
+        return;
+    }
+
+    button.classList.add("on");
+    row.classList.add("admin-swipe-open");
+
+    const panelRow = document.createElement("tr");
+    panelRow.className = "admin-swipe-panel-row";
+
+    const td = document.createElement("td");
+    td.colSpan = 5;
+
+    const box = document.createElement("div");
+    box.className = "admin-swipe-panel";
+
+    const title = document.createElement("div");
+    title.className = "admin-swipe-title";
+    title.textContent = user.nickname + "의 스와이프 초기화";
+    box.appendChild(title);
+
+    const sentOption = createSwipeOption("보낸 스와이프",
+        "좋아요 · 슈퍼 좋아요 · 넘기기를 지워 디스커버리에 모든 회원이 다시 나옵니다. 오늘의 추천도 새로 뽑습니다.", true);
+    const receivedOption = createSwipeOption("받은 스와이프",
+        "다른 회원이 이 회원에게 보낸 좋아요 · 넘기기. 상대 화면에도 이 회원이 다시 나옵니다.", false);
+
+    box.appendChild(sentOption.element);
+    box.appendChild(receivedOption.element);
+
+    const foot = document.createElement("div");
+    foot.className = "admin-swipe-foot";
+
+    const result = document.createElement("span");
+    result.className = "admin-swipe-result";
+
+    const actions = document.createElement("div");
+    actions.className = "admin-swipe-actions";
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "admin-swipe-btn";
+    cancel.textContent = "닫기";
+    cancel.addEventListener("click", closeSwipePanels);
+
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "admin-swipe-btn primary";
+    go.textContent = "초기화";
+    go.disabled = true;
+
+    actions.appendChild(cancel);
+    actions.appendChild(go);
+    foot.appendChild(result);
+    foot.appendChild(actions);
+    box.appendChild(foot);
+
+    td.appendChild(box);
+    panelRow.appendChild(td);
+    row.after(panelRow);
+
+    const url = ADMIN_USER_API + "/" + user.userId + "/swipes";
+
+    const showCounts = function (counts) {
+
+        sentOption.setCount(counts.sent);
+        receivedOption.setCount(counts.received);
+
+        go.disabled = counts.sent === 0 && counts.received === 0;
+    };
+
+    [sentOption, receivedOption].forEach(function (option) {
+        option.checkbox.addEventListener("change", function () {
+            go.disabled = !sentOption.checkbox.checked && !receivedOption.checkbox.checked;
+        });
+    });
+
+    fetchJson(url)
+        .then(showCounts)
+        .catch(function (error) {
+            result.textContent = error.message;
+            result.classList.add("error");
+        });
+
+    go.addEventListener("click", function () {
+
+        go.disabled = true;
+        result.classList.remove("error");
+
+        const query = "?sent=" + sentOption.checkbox.checked + "&received=" + receivedOption.checkbox.checked;
+
+        sendJson("DELETE", url + query)
+            .then(function (deleted) {
+
+                const parts = [];
+
+                if (sentOption.checkbox.checked) {
+                    parts.push("보낸 스와이프 " + deleted.sent + "건");
+                }
+                if (receivedOption.checkbox.checked) {
+                    parts.push("받은 스와이프 " + deleted.received + "건");
+                }
+
+                result.textContent = "✓ " + parts.join(", ") + "을 지웠어요.";
+
+                return fetchJson(url).then(showCounts);
+            })
+            .catch(function (error) {
+
+                result.textContent = error.message;
+                result.classList.add("error");
+                go.disabled = false;
+            });
+    });
+}
+
+
+/* 체크 항목 한 줄 { element, checkbox, setCount(n) } (0건이면 고를 수 없다) */
+function createSwipeOption(label, description, checked) {
+
+    const element = document.createElement("label");
+    element.className = "admin-swipe-option";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = checked;
+
+    const text = document.createElement("div");
+
+    const name = document.createElement("b");
+    name.textContent = label;
+
+    const desc = document.createElement("div");
+    desc.className = "admin-sub";
+    desc.textContent = description;
+
+    text.appendChild(name);
+    text.appendChild(desc);
+
+    const count = document.createElement("span");
+    count.className = "admin-swipe-count";
+    count.textContent = "…";
+
+    element.appendChild(checkbox);
+    element.appendChild(text);
+    element.appendChild(count);
+
+    return {
+        element: element,
+        checkbox: checkbox,
+        setCount: function (n) {
+
+            count.textContent = n + "건";
+            element.classList.toggle("empty", n === 0);
+
+            checkbox.disabled = n === 0;
+
+            if (n === 0) {
+                checkbox.checked = false;
+            }
+        }
+    };
+}
+
+
+function closeSwipePanels() {
+
+    document.querySelectorAll(".admin-swipe-panel-row").forEach(function (row) {
+        row.remove();
+    });
+
+    document.querySelectorAll(".admin-swipe-open").forEach(function (row) {
+        row.classList.remove("admin-swipe-open");
+    });
+
+    document.querySelectorAll(".admin-swipe-btn.on").forEach(function (button) {
+        button.classList.remove("on");
+    });
+}
+
+
+/* 테스트 계정 전체: 건수를 보여 주고 한 번 더 확인 */
+function askTestSwipeReset() {
+
+    const confirmBox = document.getElementById("testSwipeConfirm");
+
+    fetchJson(ADMIN_USER_API + "/test-swipes")
+        .then(function (counts) {
+
+            if (counts.swipes === 0) {
+                showResultMessage("userResult", "지울 테스트 계정 스와이프가 없습니다.", true);
+                confirmBox.hidden = true;
+                return;
+            }
+
+            document.getElementById("testSwipeConfirmText").textContent =
+                "정말 초기화할까요? 테스트 계정 " + counts.users + "명의 스와이프 " + counts.swipes + "건이 지워집니다.";
+
+            confirmBox.hidden = false;
+        })
+        .catch(function (error) {
+
+            showResultMessage("userResult", error.message, false);
+        });
+}
+
+
+function resetTestSwipes() {
+
+    const button = document.getElementById("testSwipeConfirmBtn");
+
+    button.disabled = true;
+
+    sendJson("DELETE", ADMIN_USER_API + "/test-swipes")
+        .then(function (deleted) {
+
+            document.getElementById("testSwipeConfirm").hidden = true;
+            closeSwipePanels();
+
+            showResultMessage("userResult",
+                "테스트 계정 " + deleted.users + "명의 스와이프 " + deleted.swipes + "건을 지웠습니다.", true);
+        })
+        .catch(function (error) {
+
+            showResultMessage("userResult", error.message, false);
+        })
+        .finally(function () {
+
+            button.disabled = false;
+        });
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.getElementById("testSwipeResetBtn").addEventListener("click", askTestSwipeReset);
+
+    document.getElementById("testSwipeCancelBtn").addEventListener("click", function () {
+        document.getElementById("testSwipeConfirm").hidden = true;
+    });
+
+    document.getElementById("testSwipeConfirmBtn").addEventListener("click", resetTestSwipes);
+});
 
 
 function cell(text) {

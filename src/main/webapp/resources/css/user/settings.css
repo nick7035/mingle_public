@@ -175,6 +175,104 @@
     background: rgba(251, 113, 133, 0.12);
 }
 
+
+/* =========================================================
+   켜기 / 끄기 스위치 (접속 상태 숨기기)
+   ========================================================= */
+
+.settings-toggle-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.settings-toggle-row h3 {
+    margin-bottom: 6px;
+}
+
+.settings-switch {
+    position: relative;
+    flex-shrink: 0;
+
+    width: 46px;
+    height: 26px;
+
+    margin-top: 2px;
+}
+
+.settings-card .settings-switch input {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    margin: 0;
+    padding: 0;
+
+    opacity: 0;
+    cursor: pointer;
+}
+
+.settings-card .settings-switch input:disabled {
+    cursor: not-allowed;
+}
+
+.settings-switch-slider {
+    position: absolute;
+    inset: 0;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    background: var(--surface-alt);
+
+    pointer-events: none;
+    transition: background 0.2s ease;
+}
+
+.settings-switch-slider::after {
+    content: "";
+
+    position: absolute;
+    left: 3px;
+    top: 3px;
+
+    width: 18px;
+    height: 18px;
+
+    border-radius: 50%;
+
+    background: var(--text-dim);
+
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.settings-switch input:checked + .settings-switch-slider {
+    border-color: var(--gold);
+    background: rgba(212, 175, 55, 0.25);
+}
+
+.settings-switch input:checked + .settings-switch-slider::after {
+    transform: translateX(20px);
+
+    background: var(--gold);
+}
+
+.settings-switch input:disabled + .settings-switch-slider {
+    opacity: 0.45;
+}
+
+.settings-switch input:focus-visible + .settings-switch-slider {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.settings-locked a {
+    color: var(--gold);
+}
+
 /* =========================================================
    차단 유저 목록
    ========================================================= */

@@ -74,6 +74,33 @@
     </section>
 
 
+    <!-- ================= 접속 상태 숨기기 (골드 이상) ================= -->
+    <section class="settings-card">
+
+        <div class="settings-toggle-row">
+
+            <div>
+                <h3>접속 상태 숨기기</h3>
+                <p class="settings-guide">켜면 다른 회원에게 "지금 접속 중"과 마지막 활동 시간이 보이지 않아요.</p>
+            </div>
+
+            <label class="settings-switch">
+                <input type="checkbox" id="hideActivityToggle" disabled>
+                <span class="settings-switch-slider"></span>
+            </label>
+
+        </div>
+
+        <!-- 골드 이상이 아니면 settings.js가 보여 준다 -->
+        <p id="hideActivityLocked" class="settings-guide settings-locked" hidden>
+            골드 이상 구독 회원만 쓸 수 있어요. <a href="${pageContext.request.contextPath}/subscription">구독 보기</a>
+        </p>
+
+        <div id="hideActivityResult" hidden></div>
+
+    </section>
+
+
     <!-- ================= 휴면 ================= -->
     <section class="settings-card">
 

@@ -176,6 +176,30 @@
     font-size: 14px;
 }
 
+/* 연 곳에서 넘겨준 표시 (오늘의 추천 등) */
+.user-detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    margin: -6px 0 16px;
+}
+
+.user-detail-badges[hidden] {
+    display: none;
+}
+
+.user-detail-badge {
+    padding: 3px 10px;
+
+    border-radius: 999px;
+
+    background: rgba(212, 175, 55, 0.16);
+    color: var(--gold);
+
+    font-size: 12px;
+}
+
 
 /* 학력 / 신장 / 흡연 여부 / 음주 빈도 / 종교 / MBTI (입력된 항목만 렌더링된다) */
 

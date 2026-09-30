@@ -2,6 +2,8 @@ package com.mingle.service;
 
 import com.mingle.dto.AdminUserResponse;
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.SwipeResetResponse;
+import com.mingle.dto.TestSwipeResetResponse;
 
 /**
  * 관리자 회원 관리 (PJ1의 개발자용 회원 삭제를 관리자 전용으로 옮김)
@@ -21,4 +23,29 @@ public interface AdminUserService {
      * @return 지운 회원 (화면 안내용)
      */
     AdminUserResponse deleteUser(int adminId, int userId);
+
+
+    /* ================= 스와이프 초기화 (테스트용) =================
+       매칭된 두 사람의 스와이프는 세지도 지우지도 않는다. 매칭 / 채팅은 건드리지 않는다. */
+
+    /** 회원 한 명의 보낸 / 받은 스와이프 수 (없는 회원이면 IllegalArgumentException) */
+    SwipeResetResponse getSwipeCounts(int userId);
+
+    /**
+     * 회원 한 명의 스와이프 지우기 (보낸 것을 지우면 오늘의 추천도 다시 뽑는다)
+     * 둘 다 고르지 않았으면 IllegalArgumentException
+     *
+     * @return 지운 수
+     */
+    SwipeResetResponse resetSwipes(int userId, boolean sent, boolean received);
+
+    /** 테스트 계정(@mingle.test) 수와 그 계정들이 보내거나 받은 스와이프 수 */
+    TestSwipeResetResponse getTestSwipeCounts();
+
+    /**
+     * 테스트 계정이 보내거나 받은 스와이프를 모두 지우고 오늘의 추천도 다시 뽑는다
+     *
+     * @return 테스트 계정 수 / 지운 스와이프 수
+     */
+    TestSwipeResetResponse resetTestSwipes();
 }

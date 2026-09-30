@@ -1,5 +1,7 @@
 package com.mingle.dto;
 
+import java.util.Date;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,12 +21,4 @@ public class ChatRoomResponse {
     private int partnerId;
     private String nickname;
     private String photoUrl;
-
-    // readOnly인 이유: 차단당했으면 "BLOCKED_ME", 그 외에는 null
-    private String readOnlyReason;
-
-    // 기존 호출부(5개 인자)가 깨지지 않게 남겨 둔 생성자
-    public ChatRoomResponse(int matchId, boolean readOnly, int partnerId, String nickname, String photoUrl) {
-        this(matchId, readOnly, partnerId, nickname, photoUrl, null);
-    }
 }

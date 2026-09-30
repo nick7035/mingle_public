@@ -1,14 +1,24 @@
 package com.mingle.service;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.TopPickResponse;
+import com.mingle.dto.TopPicksResponse;
 import com.mingle.dto.UserResponse;
 import com.mingle.exception.SubscriptionRequiredException;
+import com.mingle.mapper.TopPickMapper;
 import com.mingle.mapper.UserMapper;
+import com.mingle.type.SubscriptionTier;
+import com.mingle.vo.RecommendCandidateVO;
+import com.mingle.vo.UserProfileVO;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 
 @Service
@@ -29,14 +39,130 @@ public class UserServiceImpl implements UserService {
 	@Autowired
 	private RecommendScorer recommendScorer;
 
+	@Autowired
+	private PresenceService presenceService;
+
+	@Autowired
+	private TopPickMapper topPickMapper;
+
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getRecommendedUsers(int userId) {
-        return recommendScorer.rank(
+
+        List<UserResponse> users = recommendScorer.rank(
                 userId,
                 userMapper.selectRecommendCandidates(userId, RECOMMEND_CANDIDATE_LIMIT),
                 RECOMMEND_BATCH_SIZE);
+
+        // 카드 왼쪽 위 "지금 접속 중" / "3시간 전 활동"
+        presenceService.apply(users);
+
+        return users;
     }
+
+	@Override
+	@Transactional
+	public TopPicksResponse getTopPicks(int userId) {
+
+		pickTodayIfNeeded(userId);
+
+		SubscriptionTier tier = subscriptionService.getTier(userId);
+
+		boolean locked = tier == SubscriptionTier.BASIC;
+		int visible = (tier == SubscriptionTier.PLATINUM) ? TOP_PICK_COUNT : 1;
+
+		List<TopPickResponse> picks = topPickMapper.selectTodayPicks(userId, visible);
+
+		for (TopPickResponse pick : picks) {
+
+			UserResponse user = pick.getUser();
+
+			// 이유가 없던 회원이 지금 접속 중이면 그걸 이유로
+			presenceService.apply(user);
+
+			if (pick.getReason() == null) {
+				pick.setReason(user.isOnline() ? "지금 접속 중" : "잘 맞을 것 같아요");
+			}
+
+			// 무료 회원은 흐린 카드만 (상세 조회로 알아낼 수 없게 id도 감춘다)
+			if (locked) {
+				mask(user);
+				user.setUserId(0);
+				user.setOnline(false);
+				user.setLastActiveAt(null);
+
+				// 지역도 가린다 ("같은 지역 · 서울 마포구" → "같은 지역")
+				if (pick.getReason().startsWith("같은 지역")) {
+					pick.setReason("같은 지역");
+				}
+			}
+		}
+
+		Date refreshAt = Date.from(
+				LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+		return new TopPicksResponse(tier.name(), locked, refreshAt, picks);
+	}
+
+	/**
+	 * 오늘 처음이면 점수 상위 TOP_PICK_COUNT명을 뽑아 저장 (어제까지의 추천은 지운다)
+	 * 두 탭이 동시에 뽑으면 늦은 쪽은 기본 키에 걸리므로 먼저 저장된 것을 쓴다
+	 */
+	private void pickTodayIfNeeded(int userId) {
+
+		if (topPickMapper.countTodayPicks(userId) > 0) {
+			return;
+		}
+
+		topPickMapper.deleteOldPicks(userId);
+
+		List<RecommendCandidateVO> best = recommendScorer.pickBest(
+				userId,
+				userMapper.selectRecommendCandidates(userId, RECOMMEND_CANDIDATE_LIMIT),
+				TOP_PICK_COUNT);
+
+		UserProfileVO me = userMapper.selectProfile(userId);
+		String myRegion = (me == null) ? null : me.getRegion();
+
+		try {
+			for (int i = 0; i < best.size(); i++) {
+
+				RecommendCandidateVO candidate = best.get(i);
+
+				topPickMapper.insertPick(
+						userId, i + 1, candidate.getCard().getUserId(), topPickReason(candidate, myRegion));
+			}
+		} catch (DuplicateKeyException e) {
+			// 다른 요청이 먼저 뽑았다
+		}
+	}
+
+	/** 카드 아래 추천 이유 (관심사 2개 이상 → 같은 시/도 → 관심사 1개, 없으면 null) */
+	private String topPickReason(RecommendCandidateVO candidate, String myRegion) {
+
+		int common = candidate.getCommonInterests();
+		String region = candidate.getCard().getRegion();
+
+		if (common >= 2) {
+			return "공통 관심사 " + common + "개";
+		}
+
+		if (region != null && myRegion != null
+				&& firstWord(region).equals(firstWord(myRegion))) {
+			return "같은 지역 · " + region;
+		}
+
+		if (common == 1) {
+			return "공통 관심사 1개";
+		}
+
+		return null;
+	}
+
+	/** "서울 강남구" → "서울" */
+	private String firstWord(String region) {
+		return region.trim().split("\\s+")[0];
+	}
 
 	@Override
 	@Transactional(readOnly = true)

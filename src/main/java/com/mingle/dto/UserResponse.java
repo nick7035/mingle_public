@@ -2,6 +2,8 @@ package com.mingle.dto;
 
 import java.util.Date;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,7 +15,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserResponse {
+public class UserResponse implements ActivityStatus {
 
     private int userId;
     private String nickname;
@@ -50,4 +52,16 @@ public class UserResponse {
 
     /** 좋아요를 보낸 시각 (보낸 좋아요 목록) */
     private Date likedAt;
+
+    /* 접속 상태 (추천 카드 / 채팅방 헤더, service.PresenceService.apply가 채운다) */
+
+    /** 지금 접속 중 */
+    private boolean online;
+
+    /** 마지막 활동 (접속 중이거나 7일이 지났거나 숨겼으면 null) */
+    private Date lastActiveAt;
+
+    /** 접속 상태 숨기기를 켰고 지금 골드 이상 (화면에는 보내지 않는다) */
+    @JsonIgnore
+    private boolean activityHidden;
 }

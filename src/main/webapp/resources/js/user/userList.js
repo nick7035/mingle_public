@@ -142,6 +142,28 @@ function createUserCard(user) {
 
     photo.appendChild(reportBtn);
 
+    // 왼쪽 위 "지금 접속 중" / "3시간 전 활동" (숨긴 회원 / 7일이 지난 회원은 없음)
+    const activity = activityLabel(user);
+
+    if (activity) {
+
+        const chip =
+            document.createElement("span");
+
+        chip.classList.add("activity-chip");
+        chip.classList.toggle("online", !!user.online);
+
+        const dot =
+            document.createElement("span");
+
+        dot.classList.add("activity-chip-dot");
+
+        chip.appendChild(dot);
+        chip.appendChild(document.createTextNode(activity));
+
+        photo.appendChild(chip);
+    }
+
     if (user.superLike) {
 
         const banner =

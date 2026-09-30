@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
+import com.mingle.dto.ReportModerationHistory;
 import com.mingle.dto.UserResponse;
 import com.mingle.vo.InterestVO;
 import com.mingle.vo.RecommendCandidateVO;
@@ -27,6 +28,19 @@ public interface UserMapper {
 
 	// 마지막 로그인 일시 갱신 (로그인 성공 시)
 	int updateLastLoginAt(int userId);
+
+	// 마지막 활동 일시 갱신 (WebSocket 연결 / 모든 연결이 끊김)
+	int updateLastActiveAt(int userId);
+
+	// 다른 회원에게 접속 상태를 숨기는지 (설정을 켰고 지금 골드 이상, 없는 회원이면 null)
+	Boolean selectActivityHidden(int userId);
+
+	// 접속 상태 숨기기 설정값 (구독과 상관없이 저장된 값)
+	boolean selectHideActivity(int userId);
+
+	int updateHideActivity(
+			@Param("userId") int userId,
+			@Param("hidden") boolean hidden);
 
 	// 추천 후보 limit명 + 순위에 쓸 값 (순위는 service.RecommendScorer)
 	List<RecommendCandidateVO> selectRecommendCandidates(
@@ -171,6 +185,18 @@ public interface UserMapper {
 	int banUser(
 			@Param("userId") int userId,
 			@Param("days") Integer days);
+
+	// 신고 대상 회원의 누적 제재 기록 (동시 신고 처리를 막기 위해 행 잠금)
+	ReportModerationHistory selectReportModerationHistoryForUpdate(@Param("userId") int userId);
+
+	// 최초 신고 처리 시 경고 횟수와 실제 부과한 정지 일수를 누적
+	int incrementReportModerationHistory(
+			@Param("userId") int userId,
+			@Param("suspensionDays") int suspensionDays,
+			@Param("suspensionApplied") int suspensionApplied);
+
+	// 3개월 무사고 회원의 누적 정지일을 초기화하고 기간 정지 상태를 복구
+	int resetExpiredReportModerationHistory();
 
 	// days일 넘게 접속하지 않은 ACTIVE 회원을 휴면으로 (바뀐 수)
 	int updateDormantAccounts(@Param("days") int days);

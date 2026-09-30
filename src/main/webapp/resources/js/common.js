@@ -78,6 +78,8 @@ function connectWebSocket() {
                 // 공통 구독
                 subscribeNotifications();
                 subscribeErrors();
+                subscribePresence();
+                subscribeChatTyping();
 
                 // 페이지별 구독
                 if (typeof onChatListConnect === "function") {
@@ -180,6 +182,261 @@ function subscribeErrors() {
             });
         }
     );
+}
+
+
+/* =========================================================
+   접속 상태 (지금 접속 중 / 마지막 활동)
+   서버가 online / lastActiveAt을 채워 준다 (숨긴 회원은 false / null)
+
+   실시간 갱신: 매칭 상대의 접속 상태가 바뀌면 /user/queue/presence
+   → data-presence-user-id가 붙은 점(.presence-dot)과 문구(.presence-text)를 바꾼다
+   ========================================================= */
+
+function subscribePresence() {
+
+    stompClient.subscribe(
+
+        "/user/queue/presence",
+
+        function (frame) {
+
+            const presence =
+                JSON.parse(frame.body);
+
+            document
+                .querySelectorAll('[data-presence-user-id="' + presence.userId + '"]')
+                .forEach(function (element) {
+                    applyPresence(element, presence);
+                });
+        }
+    );
+}
+
+
+/* "지금 접속 중" / "N분 전 활동" / 보여 줄 게 없으면 null */
+function activityLabel(user) {
+
+    if (!user) {
+        return null;
+    }
+
+    if (user.online) {
+        return "지금 접속 중";
+    }
+
+    if (!user.lastActiveAt) {
+        return null;
+    }
+
+    const minutes =
+        Math.floor((Date.now() - Number(user.lastActiveAt)) / 60000);
+
+    if (minutes < 1) {
+        return "방금 전 활동";
+    }
+
+    if (minutes < 60) {
+        return minutes + "분 전 활동";
+    }
+
+    const hours = Math.floor(minutes / 60);
+
+    if (hours < 24) {
+        return hours + "시간 전 활동";
+    }
+
+    return Math.floor(hours / 24) + "일 전 활동";
+}
+
+
+/* 접속 중일 때만 보이는 초록 점 (userId의 접속 상태가 바뀌면 같이 바뀐다) */
+function createPresenceDot(userId, online) {
+
+    const dot =
+        document.createElement("span");
+
+    dot.classList.add("presence-dot");
+    dot.dataset.presenceUserId = userId;
+    dot.hidden = !online;
+
+    return dot;
+}
+
+
+/* 접속 상태 문구를 채울 요소로 등록 (채팅방 헤더 등) */
+function bindPresenceText(element, userId, user) {
+
+    element.classList.add("presence-text");
+    element.dataset.presenceUserId = userId;
+
+    applyPresence(element, user);
+}
+
+
+function applyPresence(element, user) {
+
+    if (element.classList.contains("presence-dot")) {
+        element.hidden = !user.online;
+        return;
+    }
+
+    const label = activityLabel(user);
+
+    element.textContent = label || "";
+    element.hidden = !label;
+    element.classList.toggle("online", !!user.online);
+}
+
+
+/* =========================================================
+   입력 중 표시
+   - 보내기: 입력창에 글자를 치면 notifyTyping(matchId) (TYPING_SEND_INTERVAL마다 한 번만)
+   - 받기  : /user/queue/chat-typing → TYPING_SHOW_MS 동안 입력 중
+            상대 메시지가 도착하면 바로 끝낸다
+   화면은 document의 "mingle:typing" 이벤트 { matchId, typing }를 받아 표시한다
+   ========================================================= */
+
+const TYPING_SEND_INTERVAL = 2000;
+
+const TYPING_SHOW_MS = 4000;
+
+let lastTypingSent = { matchId: null, at: 0 };
+
+const typingTimers = {};
+
+
+function notifyTyping(matchId) {
+
+    if (!matchId || !stompClient || !stompClient.connected) {
+        return;
+    }
+
+    const now = Date.now();
+
+    if (lastTypingSent.matchId === matchId && now - lastTypingSent.at < TYPING_SEND_INTERVAL) {
+        return;
+    }
+
+    lastTypingSent = { matchId: matchId, at: now };
+
+    stompClient.publish({
+        destination: "/app/chat/typing",
+        body: JSON.stringify({ matchId: matchId })
+    });
+}
+
+
+/* 메시지를 보낸 뒤 다시 치기 시작하면 바로 알리도록 */
+function resetTypingNotice() {
+
+    lastTypingSent = { matchId: null, at: 0 };
+}
+
+
+function subscribeChatTyping() {
+
+    stompClient.subscribe(
+
+        "/user/queue/chat-typing",
+
+        function (frame) {
+
+            setTyping(JSON.parse(frame.body).matchId, true);
+        }
+    );
+
+    // 상대 메시지가 도착하면 입력 중 끝
+    stompClient.subscribe(
+
+        "/user/queue/chat",
+
+        function (frame) {
+
+            const message =
+                JSON.parse(frame.body);
+
+            if (Number(message.senderId) !== Number(userId) && isTyping(message.matchId)) {
+                setTyping(message.matchId, false);
+            }
+        }
+    );
+}
+
+
+function setTyping(matchId, typing) {
+
+    const key = Number(matchId);
+
+    clearTimeout(typingTimers[key]);
+    delete typingTimers[key];
+
+    if (typing) {
+        typingTimers[key] = setTimeout(function () {
+            setTyping(key, false);
+        }, TYPING_SHOW_MS);
+    }
+
+    document.dispatchEvent(
+        new CustomEvent("mingle:typing", { detail: { matchId: key, typing: typing } })
+    );
+}
+
+
+function isTyping(matchId) {
+
+    return typingTimers[Number(matchId)] !== undefined;
+}
+
+
+/* 채팅 메시지 영역 맨 아래의 "..." 말풍선 (새 메시지가 붙으면 keepTypingBubbleLast로 다시 맨 아래로) */
+function renderTypingBubble(container, typing) {
+
+    if (!container) {
+        return;
+    }
+
+    let bubble =
+        container.querySelector(".typing-bubble");
+
+    if (!typing) {
+
+        if (bubble) {
+            bubble.remove();
+        }
+        return;
+    }
+
+    const atBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+
+    if (!bubble) {
+
+        bubble = document.createElement("div");
+        bubble.classList.add("typing-bubble");
+        bubble.setAttribute("aria-label", "상대가 입력 중");
+
+        for (let i = 0; i < 3; i++) {
+            bubble.appendChild(document.createElement("i"));
+        }
+    }
+
+    container.appendChild(bubble);
+
+    if (atBottom) {
+        container.scrollTop = container.scrollHeight;
+    }
+}
+
+
+function keepTypingBubbleLast(container) {
+
+    const bubble =
+        container && container.querySelector(".typing-bubble");
+
+    if (bubble) {
+        container.appendChild(bubble);
+    }
 }
 
 

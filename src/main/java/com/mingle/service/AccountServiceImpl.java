@@ -5,8 +5,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mingle.dto.ActivitySettingResponse;
+import com.mingle.exception.SubscriptionRequiredException;
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.AccountStatus;
+import com.mingle.type.SubscriptionTier;
 import com.mingle.vo.UserVO;
 
 import lombok.extern.log4j.Log4j;
@@ -24,6 +27,10 @@ public class AccountServiceImpl implements AccountService {
     /** security-context.xml의 bcryptPasswordEncoder */
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    /** 접속 상태 숨기기는 골드 이상 */
+    @Autowired
+    private SubscriptionService subscriptionService;
 
     @Override
     @Transactional
@@ -81,6 +88,32 @@ public class AccountServiceImpl implements AccountService {
         userMapper.updatePassword(userId, passwordEncoder.encode(newPassword));
 
         log.info("비밀번호 변경 - userId: " + userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ActivitySettingResponse getActivitySetting(int userId) {
+
+        return new ActivitySettingResponse(
+                userMapper.selectHideActivity(userId),
+                canHideActivity(userId));
+    }
+
+    @Override
+    @Transactional
+    public void setHideActivity(int userId, boolean hidden) {
+
+        if (hidden && !canHideActivity(userId)) {
+            throw new SubscriptionRequiredException("접속 상태 숨기기는 골드 이상 구독 회원만 쓸 수 있어요.");
+        }
+
+        userMapper.updateHideActivity(userId, hidden);
+
+        log.info("접속 상태 숨기기 " + (hidden ? "켬" : "끔") + " - userId: " + userId);
+    }
+
+    private boolean canHideActivity(int userId) {
+        return subscriptionService.getTier(userId).getLevel() >= SubscriptionTier.GOLD.getLevel();
     }
 
     @Override

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mingle.mapper.AdminStatsMapper">
+
+    <!-- 오늘까지 days일 (오래된 날부터) -->
+    <sql id="recentDays">
+        SELECT TRUNC(SYSDATE) - LEVEL + 1 AS dt
+        FROM dual
+        CONNECT BY LEVEL &lt;= #{days}
+    </sql>
+
+    <!-- u = mingle_users -->
+    <sql id="notAdmin">
+        NOT EXISTS (
+            SELECT 1
+            FROM mingle_auth a
+            WHERE a.user_id = u.id
+              AND a.role    = 'ADMIN'
+        )
+    </sql>
+
+
+    <select id="selectDailySignups" resultType="com.mingle.dto.DailyCount">
+        SELECT
+            TO_CHAR(d.dt, 'YYYY-MM-DD') AS "date",
+            NVL(c.cnt, 0)               AS "count"
+        FROM (<include refid="recentDays"/>) d
+        LEFT JOIN (
+            SELECT TRUNC(u.created_at) AS dt, COUNT(*) AS cnt
+            FROM mingle_users u
+            WHERE u.created_at &gt;= TRUNC(SYSDATE) - #{days} + 1
+              AND <include refid="notAdmin"/>
+            GROUP BY TRUNC(u.created_at)
+        ) c
+          ON c.dt = d.dt
+        ORDER BY d.dt
+    </select>
+
+
+    <select id="selectDailyMatches" resultType="com.mingle.dto.DailyCount">
+        SELECT
+            TO_CHAR(d.dt, 'YYYY-MM-DD') AS "date",
+            NVL(c.cnt, 0)               AS "count"
+        FROM (<include refid="recentDays"/>) d
+        LEFT JOIN (
+            SELECT TRUNC(m.matched_at) AS dt, COUNT(*) AS cnt
+            FROM mingle_matches m
+            WHERE m.matched_at &gt;= TRUNC(SYSDATE) - #{days} + 1
+            GROUP BY TRUNC(m.matched_at)
+        ) c
+          ON c.dt = d.dt
+        ORDER BY d.dt
+    </select>
+
+
+    <!-- 해지 예약(CANCELLED)도 종료일까지는 그 등급 (UserMapper의 구독 조건과 같다) -->
+    <select id="selectTierCounts" resultType="com.mingle.dto.TierCount">
+        SELECT
+            t.tier   AS "tier",
+            COUNT(*) AS "count",
+            0        AS "amount"
+        FROM (
+            SELECT
+                CASE
+                    WHEN u.id IN (<include refid="com.mingle.mapper.UserMapper.platinumUserIds"/>)    THEN 'PLATINUM'
+                    WHEN u.id IN (<include refid="com.mingle.mapper.UserMapper.goldOrAboveUserIds"/>) THEN 'GOLD'
+                    ELSE 'BASIC'
+                END AS tier
+            FROM mingle_users u
+            WHERE u.status = 'ACTIVE'
+              AND <include refid="notAdmin"/>
+        ) t
+        GROUP BY t.tier
+    </select>
+
+
+    <select id="selectMonthPayments" resultType="com.mingle.dto.TierCount">
+        SELECT
+            pp.tier                AS "tier",
+            COUNT(*)               AS "count",
+            NVL(SUM(pay.amount), 0) AS "amount"
+        FROM mingle_payments pay
+        JOIN mingle_products pp
+          ON pp.id = pay.product_id
+        WHERE pay.status  = 'PAID'
+          AND pay.amount  &gt; 0
+          AND pay.paid_at &gt;= TRUNC(SYSDATE, 'MM')
+        GROUP BY pp.tier
+    </select>
+
+
+    <select id="countPendingReports" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_reports
+        WHERE status = 'PENDING'
+    </select>
+
+
+    <select id="countPendingTickets" resultType="int">
+        SELECT COUNT(*)
+        FROM mingle_support_tickets
+        WHERE status = 'PENDING'
+    </select>
+</mapper>

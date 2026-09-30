@@ -18,18 +18,26 @@ const BAN_DAY_OPTIONS = [
     { value: "", label: "영구 정지" }
 ];
 
-const DEFAULT_BAN_DAYS = "7";
-
 const REPORT_STATUS_LABEL = {
     PENDING: "대기",
     RESOLVED: "처리 완료",
     REJECTED: "반려"
 };
 
+const REPORT_TARGET_LABEL = {
+    USER: "회원",
+    MESSAGE: "메시지",
+    FEED: "피드",
+    COMMENT: "댓글"
+};
+
 const reportState = {
     status: "",
+    severity: "",
     page: 1
 };
+
+let reportRequestSequence = 0;
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -37,34 +45,44 @@ document.addEventListener("DOMContentLoaded", function () {
     const params = new URLSearchParams(location.search);
 
     reportState.status = params.get("status") || "";
+    reportState.severity = params.get("severity") || "";
     reportState.page = Math.max(1, Number(params.get("page")) || 1);
 
-    document.querySelectorAll(".ticket-filter a").forEach(function (link) {
+    document.querySelectorAll(".report-status-filter a").forEach(function (link) {
 
         link.addEventListener("click", function (event) {
             event.preventDefault();
-            loadReports(link.dataset.status, 1);
+            loadReports(link.dataset.status, reportState.severity, 1);
+        });
+    });
+
+    document.querySelectorAll(".report-severity-card").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const severity = reportState.severity === button.dataset.severity ? "" : button.dataset.severity;
+            loadReports("", severity, 1, true);
         });
     });
 
     document.getElementById("prevPage").addEventListener("click", function (event) {
         event.preventDefault();
-        loadReports(reportState.status, reportState.page - 1);
+        loadReports(reportState.status, reportState.severity, reportState.page - 1);
     });
 
     document.getElementById("nextPage").addEventListener("click", function (event) {
         event.preventDefault();
-        loadReports(reportState.status, reportState.page + 1);
+        loadReports(reportState.status, reportState.severity, reportState.page + 1);
     });
 
-    loadReports(reportState.status, reportState.page);
+    loadReports(reportState.status, reportState.severity, reportState.page);
 });
 
 
-function loadReports(status, page) {
+function loadReports(status, severity, page, scrollToList) {
 
     reportState.status = status;
+    reportState.severity = severity;
     reportState.page = page;
+    const requestSequence = ++reportRequestSequence;
 
     let query = "?page=" + page;
 
@@ -72,12 +90,28 @@ function loadReports(status, page) {
         query += "&status=" + encodeURIComponent(status);
     }
 
+    if (severity) {
+        query += "&severity=" + encodeURIComponent(severity);
+    }
+
     history.replaceState(null, "", location.pathname + query);
 
     fetchJson(ADMIN_REPORT_API + query)
-        .then(renderReports)
-        .catch(function (error) {
+        .then(function (data) {
+            if (requestSequence !== reportRequestSequence) {
+                return;
+            }
 
+            renderReports(data);
+
+            if (scrollToList) {
+                document.getElementById("reportList").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        })
+        .catch(function (error) {
+            if (requestSequence !== reportRequestSequence) {
+                return;
+            }
             showResultMessage("reportResult", error.message, false);
         });
 }
@@ -85,8 +119,11 @@ function loadReports(status, page) {
 
 function renderReports(data) {
 
-    document.querySelectorAll(".ticket-filter a").forEach(function (link) {
+    document.querySelectorAll(".report-status-filter a").forEach(function (link) {
         link.classList.toggle("active", link.dataset.status === reportState.status);
+    });
+    document.querySelectorAll(".report-severity-card").forEach(function (button) {
+        button.classList.toggle("active", button.dataset.severity === reportState.severity);
     });
 
     document.getElementById("reportCount").textContent = data.totalCount + "건";
@@ -112,17 +149,29 @@ function createReportCard(report) {
 
     const card = element("div", "ticket");
     card.classList.toggle("resolved", !report.pending);
+    card.classList.add("report-ticket", "severity-" + String(report.severity || "MANUAL").toLowerCase());
 
     const head = element("div", "ticket-head");
-    head.appendChild(element("span", "ticket-category", report.reasonName));
+    const category = element("span", "ticket-category");
+    category.appendChild(element("strong", "report-level", report.severityName || "운영자 재량"));
+    category.appendChild(document.createTextNode(" · " + report.reasonName));
+    head.appendChild(category);
     head.appendChild(element("span", "ticket-status", REPORT_STATUS_LABEL[report.status] || report.status));
     card.appendChild(head);
 
     card.appendChild(element("div", "ticket-title",
         "#" + report.id + " " + report.targetNickname + "님 신고"));
 
+    const moderation = element("div", "report-moderation-badge",
+        "누적 경고: " + report.warningCount + "회 / 최근 3개월 정지: " + report.totalSuspensionDays + "일"
+        + (report.targetPermanentlyBanned ? " · 현재 영구 정지" : ""));
+    card.appendChild(moderation);
+
     card.appendChild(element("div", "ticket-writer",
-        "신고자: " + report.reporterNickname + " · " + formatDateTime(report.createdAt)));
+        "접수 경로: " + (REPORT_TARGET_LABEL[report.targetType] || "회원")
+        + " · 신고자: " + report.reporterNickname + " · " + formatDateTime(report.createdAt)));
+
+    card.appendChild(element("div", "report-guidance", report.severityGuidance || "증빙을 확인한 뒤 운영자가 판단"));
 
     if (report.detail) {
         card.appendChild(element("div", "ticket-content", report.detail));
@@ -142,6 +191,12 @@ function createReportCard(report) {
 function createReportActions(report) {
 
     const wrap = element("form", "ticket-answer-form report-actions");
+    const recommendedBanDays = {
+        LEVEL_1: "1",
+        LEVEL_2: "30",
+        LEVEL_3: "",
+        MANUAL: "7"
+    }[report.severity] || "7";
 
     const banLabel = element("label", "report-ban-check");
     const banCheck = document.createElement("input");
@@ -159,7 +214,7 @@ function createReportActions(report) {
 
         const item = element("option", null, option.label);
         item.value = option.value;
-        item.selected = option.value === DEFAULT_BAN_DAYS;
+        item.selected = option.value === recommendedBanDays;
         banDays.appendChild(item);
     });
 
@@ -216,7 +271,7 @@ function processReport(reportId, status, banTarget, banDays, buttons) {
             showResultMessage("reportResult",
                 "#" + reportId + " 신고를 " + REPORT_STATUS_LABEL[status] + " 처리했습니다." + banText, true);
 
-            loadReports(reportState.status, reportState.page);
+            loadReports(reportState.status, reportState.severity, reportState.page);
         })
         .catch(function (error) {
 

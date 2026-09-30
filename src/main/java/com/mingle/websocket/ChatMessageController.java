@@ -48,6 +48,14 @@ public class ChatMessageController {
         chatMessageService.readMessages(getLoginUserId(headerAccessor), read.getMatchId());
     }
 
+    /** 입력 중 (본문 { matchId }, 입력하는 동안 화면이 몇 초마다 보낸다) */
+    @MessageMapping("/chat/typing")
+    public void typing(@Payload ChatReadRequest typing,
+                       SimpMessageHeaderAccessor headerAccessor) {
+
+        chatMessageService.sendTyping(getLoginUserId(headerAccessor), typing.getMatchId());
+    }
+
     /**
      * 처리 실패를 요청한 연결(탭)에만 알림 → /user/queue/errors, 본문 { "message": "..." }
      */

@@ -29,14 +29,37 @@
 
 </header>
 
-<div class="auth-container auth-container-admin">
+<div class="auth-container auth-container-admin admin-reports">
 
     <h1>신고 관리</h1>
 
     <div id="reportResult" hidden></div>
 
-    <!-- 상태 필터 (admin/reports.js, 주소의 ?status=&page= 와 맞춘다) -->
-    <div class="ticket-filter">
+    <section class="report-severity-grid" aria-label="신고 심각도 분류">
+        <button type="button" class="report-severity-card" data-severity="LEVEL_1">
+            <span class="report-severity-code level-1">LEVEL 1</span>
+            <strong>경미한 위반</strong>
+            <span>욕설·비방·스팸 · 반복 여부에 따라 단계적 정지</span>
+        </button>
+        <button type="button" class="report-severity-card" data-severity="LEVEL_2">
+            <span class="report-severity-code level-2">LEVEL 2</span>
+            <strong>중대 위반</strong>
+            <span>도용·부적절 콘텐츠·미성년 의심 · 증빙 검토 후 정지 검토</span>
+        </button>
+        <button type="button" class="report-severity-card" data-severity="LEVEL_3">
+            <span class="report-severity-code level-3">LEVEL 3</span>
+            <strong>원 스트라이크</strong>
+            <span>음란물·사기·약물 · 즉시 차단 검토</span>
+        </button>
+        <button type="button" class="report-severity-card" data-severity="MANUAL">
+            <span class="report-severity-code manual">OVERRIDE</span>
+            <strong>운영자 수동 재량</strong>
+            <span>기타 사유 · 증빙 검토 후 운영자 판단</span>
+        </button>
+    </section>
+
+    <!-- 상태 필터와 레벨 필터를 함께 적용한다 -->
+    <div class="ticket-filter report-status-filter">
         <a href="#" data-status="">전체</a>
         <a href="#" data-status="PENDING">대기</a>
         <a href="#" data-status="RESOLVED">처리 완료</a>

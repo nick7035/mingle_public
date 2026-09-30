@@ -116,7 +116,11 @@ function createRecentChatItem(match) {
     const name =
         document.createElement("span");
 
+    name.classList.add("sidebar-chat-nickname");
     name.textContent = match.nickname || "";
+
+    // 상대가 접속 중이면 이름 앞에 초록 점 (끝난 대화는 표시하지 않음)
+    name.prepend(createPresenceDot(match.userId, match.online && !match.readOnly));
 
     const time =
         document.createElement("span");
@@ -135,14 +139,37 @@ function createRecentChatItem(match) {
         ? "매칭 성사! 인사를 건네보세요"
         : (match.lastMessage || "");
 
+    // 상대가 입력 중이면 미리보기 대신 보인다 (.sidebar-chat-item.typing)
+    const typingText =
+        document.createElement("div");
+
+    typingText.classList.add("sidebar-chat-typing");
+    typingText.textContent = "입력 중…";
+
     text.appendChild(nameRow);
     text.appendChild(preview);
+    text.appendChild(typingText);
 
     item.appendChild(avatar);
     item.appendChild(text);
 
+    item.dataset.matchId = match.matchId;
+    item.classList.toggle("typing", isTyping(match.matchId));
+
     return item;
 }
+
+
+/* 상대가 입력 중인 대화는 미리보기 자리에 "입력 중…" (common.js setTyping) */
+document.addEventListener("mingle:typing", function (event) {
+
+    const item =
+        document.querySelector('.sidebar-chat-item[data-match-id="' + event.detail.matchId + '"]');
+
+    if (item) {
+        item.classList.toggle("typing", event.detail.typing);
+    }
+});
 
 
 /* =========================================================

@@ -2,6 +2,8 @@ package com.mingle.dto;
 
 import java.util.Date;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class MatchChatResponse {
+public class MatchChatResponse implements ActivityStatus {
 
     private int matchId;
     private int userId;
@@ -42,4 +44,16 @@ public class MatchChatResponse {
 
     // 상대가 매칭을 취소한 대화 (대화 내용만 볼 수 있음, 목록에 "대화 종료" 표시)
     private boolean readOnly;
+
+    /* 상대 접속 상태 (service.PresenceService.apply가 채운다) */
+
+    // 지금 접속 중
+    private boolean online;
+
+    // 마지막 활동 (접속 중이거나 7일이 지났거나 숨겼으면 null)
+    private Date lastActiveAt;
+
+    // 접속 상태 숨기기를 켰고 지금 골드 이상 (화면에는 보내지 않는다)
+    @JsonIgnore
+    private boolean activityHidden;
 }

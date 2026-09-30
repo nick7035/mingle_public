@@ -1,6 +1,7 @@
 package com.mingle.service;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +39,9 @@ public class MatchServiceImpl implements MatchService {
 	@Autowired
 	private UserService userService;
 
+	@Autowired
+	private PresenceService presenceService;
+
 	@Override
 	@Transactional(readOnly = true)
 	public void checkParticipant(int matchId, int userId) {
@@ -62,24 +66,14 @@ public class MatchServiceImpl implements MatchService {
 
 		MatchAccessVO access = getReadableAccess(matchId, userId);
 
-		int partnerId = access.getPartnerId();
-
-		UserResponse partner = userService.getUser(partnerId);
-
-		// 내가 차단했거나(신고 처리) 상대가 나를 차단한 경우 대화 내용만 볼 수 있다 (둘 다면 내가 차단한 쪽 문구)
-		boolean blockedByMe = blockMapper.existsBlock(userId, partnerId) > 0;
-		boolean blockedByPartner = blockMapper.existsBlock(partnerId, userId) > 0;
-
-		String readOnlyReason = blockedByMe ? "BLOCKED_BY_ME"
-			: (blockedByPartner ? "BLOCKED_ME" : null);
+		UserResponse partner = userService.getUser(access.getPartnerId());
 
 		return new ChatRoomResponse(
 			matchId,
 				!isActive(access) || readOnlyReason != null,
 				partnerId,
 				(partner == null) ? null : partner.getNickname(),
-				(partner == null) ? null : partner.getPhotoUrl(),
-				readOnlyReason);
+				(partner == null) ? null : partner.getPhotoUrl());
 	}
 
 	@Override
@@ -111,8 +105,12 @@ public class MatchServiceImpl implements MatchService {
 		int size = CHAT_PAGE_SIZE;
 		int offset = PageResponse.toOffset(page, size);
 
+		List<MatchChatResponse> matches = matchMapper.selectMatches(userId, validSection, offset, size);
+
+		presenceService.apply(matches);
+
 		return PageResponse.of(
-				matchMapper.selectMatches(userId, validSection, offset, size),
+				matches,
 				page,
 				size,
 				matchMapper.countMatches(userId, validSection));
@@ -121,7 +119,12 @@ public class MatchServiceImpl implements MatchService {
 	@Override
 	@Transactional(readOnly = true)
 	public MatchChatResponse getMatchChat(int matchId, int userId) {
-		return matchMapper.selectMatchChat(matchId, userId);
+
+		MatchChatResponse match = matchMapper.selectMatchChat(matchId, userId);
+
+		presenceService.apply(match);
+
+		return match;
 	}
 
 

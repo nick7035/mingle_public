@@ -25,6 +25,12 @@ public interface MatchService {
     void checkActiveParticipant(int matchId, int userId);
 
     /**
+     * 진행 중인 매칭의 상대 ID (참여자가 아니거나 ACTIVE가 아니면 예외 대신 null)
+     * 입력 중 표시처럼 실패해도 알릴 필요 없는 곳에서 쓴다
+     */
+    Integer findActivePartnerId(int matchId, int userId);
+
+    /**
      * 채팅방 정보 (볼 수 없는 채팅방이면 checkReadableParticipant와 같은 예외)
      */
     ChatRoomResponse getChatRoom(int matchId, int userId);

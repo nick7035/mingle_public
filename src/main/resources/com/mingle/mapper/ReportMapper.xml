@@ -4,7 +4,7 @@
 
 <mapper namespace="com.mingle.mapper.ReportMapper">
 
-    <!-- target_type은 회원 신고만 지원하는 지금은 'USER' 고정 (나중에 FEED / COMMENT / MESSAGE로 넓힐 수 있다) -->
+    <!-- target_type은 신고가 접수된 경로, target_id는 신고당한 회원 ID -->
     <insert id="insertReport">
         INSERT INTO mingle_reports (
             id, reporter_id, target_type, target_id, reason_type, reason_detail, status, created_at
@@ -26,7 +26,6 @@
         SELECT COUNT(*)
         FROM mingle_reports
         WHERE reporter_id  = #{reporterId}
-          AND target_type  = 'USER'
           AND target_id    = #{targetUserId}
     </select>
 
@@ -38,6 +37,11 @@
             reporterProfile.nickname AS reporterNickname,
             r.target_id         AS targetUserId,
             targetProfile.nickname   AS targetNickname,
+            r.target_type       AS targetType,
+            NVL(targetUser.report_warning_count, 0) AS warningCount,
+            NVL(targetUser.report_suspension_days, 0) AS totalSuspensionDays,
+            targetUser.status   AS targetStatus,
+            targetUser.suspended_until AS targetSuspendedUntil,
             r.reason_type       AS reason,
             r.reason_detail     AS detail,
             r.status,
@@ -50,10 +54,12 @@
                ON reporterProfile.user_id = r.reporter_id
         LEFT JOIN mingle_user_profiles targetProfile
                ON targetProfile.user_id = r.target_id
+         LEFT JOIN mingle_users targetUser
+             ON targetUser.id = r.target_id
     </sql>
 
 
-    <!-- 관리자 목록 (대기 중 → 최근 순이 기본, status를 주면 그 상태만, 회원 신고만) -->
+    <!-- 관리자 목록 (대기 중 → 최근 순이 기본) -->
     <select id="selectReports" resultType="com.mingle.dto.ReportResponse">
         SELECT *
         FROM (
@@ -62,10 +68,22 @@
                 SELECT <include refid="reportColumns"/>
                 FROM mingle_reports r
                 <include refid="reportJoins"/>
-                WHERE r.target_type = 'USER'
+                WHERE 1 = 1
                 <if test="status != null">
                   AND r.status = #{status}
                 </if>
+                                <if test="severity == 'LEVEL_1'">
+                                    AND r.reason_type IN ('ABUSE', 'SPAM')
+                                </if>
+                                <if test="severity == 'LEVEL_2'">
+                                    AND r.reason_type IN ('FAKE_PROFILE', 'INAPPROPRIATE', 'UNDERAGE')
+                                </if>
+                                <if test="severity == 'LEVEL_3'">
+                                    AND r.reason_type IN ('SEXUAL_CONTENT', 'FRAUD', 'DRUGS')
+                                </if>
+                                <if test="severity == 'MANUAL'">
+                                    AND r.reason_type NOT IN ('ABUSE', 'SPAM', 'FAKE_PROFILE', 'INAPPROPRIATE', 'UNDERAGE', 'SEXUAL_CONTENT', 'FRAUD', 'DRUGS')
+                                </if>
                 ORDER BY CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END, r.id DESC
             ) paged
             WHERE ROWNUM &lt;= #{offset} + #{size}
@@ -79,10 +97,22 @@
     <select id="countReports" resultType="int">
         SELECT COUNT(*)
         FROM mingle_reports
-        WHERE target_type = 'USER'
+        WHERE 1 = 1
         <if test="status != null">
           AND status = #{status}
         </if>
+                <if test="severity == 'LEVEL_1'">
+                    AND reason_type IN ('ABUSE', 'SPAM')
+                </if>
+                <if test="severity == 'LEVEL_2'">
+                    AND reason_type IN ('FAKE_PROFILE', 'INAPPROPRIATE', 'UNDERAGE')
+                </if>
+                <if test="severity == 'LEVEL_3'">
+                    AND reason_type IN ('SEXUAL_CONTENT', 'FRAUD', 'DRUGS')
+                </if>
+                <if test="severity == 'MANUAL'">
+                    AND reason_type NOT IN ('ABUSE', 'SPAM', 'FAKE_PROFILE', 'INAPPROPRIATE', 'UNDERAGE', 'SEXUAL_CONTENT', 'FRAUD', 'DRUGS')
+                </if>
     </select>
 
 
@@ -91,7 +121,6 @@
         FROM mingle_reports r
         <include refid="reportJoins"/>
         WHERE r.id = #{reportId}
-          AND r.target_type = 'USER'
     </select>
 
 

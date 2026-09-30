@@ -322,12 +322,45 @@
 }
 
 .chat-profile {
+    position: relative;
+
     width: 50px;
     height: 50px;
 
     flex-shrink: 0;
 
     margin-right: 14px;
+}
+
+/* 상대 접속 중 (사진 오른쪽 아래) */
+.chat-profile .presence-dot {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+
+    width: 12px;
+    height: 12px;
+
+    box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* 상대 입력 중 (미리보기 자리) */
+.typing-text {
+    display: none;
+
+    flex: 1;
+
+    color: var(--gold);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.chat-item.typing .typing-text {
+    display: block;
+}
+
+.chat-item.typing .last-message {
+    display: none;
 }
 
 .chat-profile-image,

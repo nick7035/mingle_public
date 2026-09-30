@@ -23,8 +23,11 @@ public interface ReportService {
      * 관리자 목록 (대기 중 먼저)
      * @param status PENDING / RESOLVED / REJECTED, null이면 전체
      */
-    PageResponse<ReportResponse> getReports(String status, int page);
+    PageResponse<ReportResponse> getReports(String status, String severity, int page);
 
     /** 처리 (다시 처리하면 상태만 바뀐다), 없는 신고거나 상태가 잘못됐으면 IllegalArgumentException */
     void processReport(int reportId, ReportProcessRequest request);
+
+    /** 정지 후 3개월간 추가 위반이 없는 회원의 누적 정지일을 초기화한다. */
+    int resetExpiredModerationHistory();
 }
