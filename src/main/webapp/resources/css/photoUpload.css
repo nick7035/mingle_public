@@ -1,12 +1,72 @@
 /* =========================================================
-   임시로 올린 사진 미리보기 (photoUpload.js와 한 쌍)
-   가입 / 프로필 수정 / 피드 작성 화면이 함께 쓴다.
+   사진 파일 선택 + 임시로 올린 사진 미리보기 (photoUpload.js와 한 쌍)
+   가입 / 카카오 가입 / 프로필 수정 / 피드 작성 화면이 함께 쓴다.
+   색은 화면의 :root 색상 변수를 써서 다크 / 파스텔 테마를 따라간다
    ========================================================= */
+
+/* ---------- 파일 선택 (점선 상자 + 알약 모양 버튼) ---------- */
+
+/* 화면마다 input 기본 스타일이 달라서 id로 덮는다 */
+input[type="file"]#photoInput {
+    display: block;
+
+    width: 100%;
+    height: auto;
+    margin: 0 0 14px;
+    padding: 14px;
+
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+
+    background: var(--surface-alt);
+    color: var(--text-dim);
+
+    font-family: inherit;
+    font-size: 12px;
+
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+input[type="file"]#photoInput:hover {
+    border-color: var(--gold);
+    background: var(--gold-soft);
+}
+
+input[type="file"]#photoInput:focus-visible {
+    outline: none;
+    border-color: var(--gold);
+}
+
+input[type="file"]#photoInput::file-selector-button {
+    margin-right: 12px;
+    padding: 8px 16px;
+
+    border: none;
+    border-radius: 999px;
+
+    background: var(--gold);
+    color: var(--on-gold);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+input[type="file"]#photoInput::file-selector-button:hover {
+    background: var(--gold-hover);
+}
+
+
+/* ---------- 미리보기 ---------- */
 
 .temp-photo-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
 
     margin-bottom: 20px;
 }
@@ -15,38 +75,81 @@
     position: relative;
 
     width: 90px;
+
+    animation: temp-photo-in 0.2s ease;
+}
+
+@keyframes temp-photo-in {
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
 }
 
 .temp-photo img {
+    display: block;
+
     width: 90px;
     height: 115px;
 
     object-fit: cover;
 
     /* 아직 저장 전이라는 뜻으로 점선 */
-    border: 1px dashed #ff4f81;
-    border-radius: 10px;
+    border: 2px dashed var(--gold);
+    border-radius: 14px;
+
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s ease;
 }
 
-.temp-photo-remove {
-    position: absolute;
-    top: -6px;
-    right: -6px;
+.temp-photo:hover img {
+    transform: translateY(-2px);
+}
 
-    width: 22px;
-    height: 22px;
+/* 가입 화면에서는 첫 사진이 대표 사진이 된다 */
+.auth-container .temp-photo:first-child::after {
+    content: "대표";
+
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+
+    padding: 2px 7px;
+
+    border-radius: 999px;
+
+    background: var(--gold);
+    color: var(--on-gold);
+
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.temp-photo .temp-photo-remove {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+
+    width: 24px;
+    height: 24px;
 
     margin: 0;
     padding: 0;
 
-    border: none;
+    border: 2px solid var(--surface);
     border-radius: 50%;
 
-    background: #333;
+    background: var(--danger);
     color: #fff;
 
     font-size: 14px;
-    line-height: 22px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
 
     cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.temp-photo .temp-photo-remove:hover {
+    background: var(--danger);
+    transform: scale(1.1);
 }

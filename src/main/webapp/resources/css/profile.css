@@ -333,13 +333,22 @@
 }
 
 .photo-item img {
+    display: block;
+
     width: 110px;
     height: 140px;
 
     object-fit: cover;
 
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 14px;
+
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s ease;
+}
+
+.photo-item:hover img {
+    transform: translateY(-2px);
 }
 
 .photo-item.primary img {
@@ -439,37 +448,6 @@
 
 
 /* =========================================================
-   관심사 칩 (interest.css를 이 화면에서만 어둡게 덮어쓴다)
-   ========================================================= */
-
-.profile-page .interest-item {
-    border-color: var(--border);
-    background: var(--surface-alt);
-    color: var(--text-muted);
-}
-
-.profile-page .interest-item:has(input:checked) {
-    border-color: var(--gold);
-    color: var(--gold);
-}
-
-
-/* =========================================================
-   임시 사진 미리보기 (photoUpload.css를 이 화면에서만 어둡게 덮어쓴다)
-   ========================================================= */
-
-.profile-page .temp-photo img {
-    border: 1px dashed var(--gold);
-}
-
-.profile-page .temp-photo-remove {
-    background: var(--surface-alt);
-    color: var(--text);
-    border: 1px solid var(--border);
-}
-
-
-/* =========================================================
    크기 계산 / 높이 통일 (auth.css의 box-sizing 없이 쓰므로 여기서 잡는다)
    ========================================================= */
 
@@ -486,14 +464,6 @@
 
 .profile-container input[type="file"] {
     height: auto;
-}
-
-.profile-page .interest-item input {
-    width: auto;
-    height: auto;
-
-    margin: 0;
-    padding: 0;
 }
 
 .profile-container .interest-add button {

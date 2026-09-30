@@ -1,9 +1,12 @@
 /* =========================================================
-   관심사 선택 칩 (가입 / 프로필 수정 공용)
+   관심사 선택 칩 (가입 / 카카오 가입 / 프로필 수정 공용)
 
    화면에 필요한 것
    - <div class="interest-list"> 안에
-     <label class="interest-item"><input type="checkbox" ...> 이름</label>
+     <label class="interest-item"><input type="checkbox" ...><span>이름</span></label>
+     (profileForm.js의 buildInterestChip이 만든다)
+   - 화면의 :root 색상 변수 (--bg, --surface-alt, --border, --gold, --gold-soft, --on-gold ...)
+     다크 / 파스텔 테마를 따라가도록 색은 모두 변수로 쓴다
    ========================================================= */
 
 .interest-list {
@@ -14,24 +17,104 @@
     margin-bottom: 20px;
 }
 
-.interest-item {
-    display: flex;
+.interest-list .interest-item {
+    display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 7px;
 
     margin: 0;
-    padding: 7px 12px;
+    padding: 7px 14px 7px 9px;
 
-    border: 1px solid #ddd;
+    border: 1px solid var(--border);
     border-radius: 999px;
 
-    color: #555;
-    font-size: 13px;
+    background: var(--surface-alt);
+    color: var(--text-muted);
+
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
 
     cursor: pointer;
+    user-select: none;
+
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
-.interest-item input {
-    width: auto;
+.interest-list .interest-item:hover {
+    border-color: var(--gold);
+    color: var(--text);
+}
+
+.interest-list .interest-item:active {
+    transform: scale(0.96);
+}
+
+.interest-list .interest-item:has(input:checked) {
+    border-color: var(--gold);
+    background: var(--gold-soft);
+    color: var(--gold);
+    font-weight: 600;
+}
+
+/* 직접 추가한 관심사는 점선 */
+.interest-list .interest-item.interest-item-custom {
+    border-style: dashed;
+}
+
+
+/* ---------- 체크박스 (브라우저 기본 모양 대신 동그란 체크) ---------- */
+
+.interest-list .interest-item input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    position: relative;
+    flex-shrink: 0;
+
+    width: 16px;
+    height: 16px;
+
     margin: 0;
+    padding: 0;
+
+    border: 1.5px solid var(--text-dim);
+    border-radius: 50%;
+
+    background: var(--bg);
+
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.interest-list .interest-item input[type="checkbox"]:checked {
+    border-color: var(--gold);
+    background: var(--gold);
+}
+
+/* 체크 표시 (선택됐을 때만 보인다) */
+.interest-list .interest-item input[type="checkbox"]::before {
+    content: "";
+
+    position: absolute;
+    top: 2px;
+    left: 4.5px;
+
+    width: 3px;
+    height: 7px;
+
+    border: solid var(--on-gold);
+    border-width: 0 2px 2px 0;
+
+    transform: rotate(45deg) scale(0);
+    transition: transform 0.15s ease;
+}
+
+.interest-list .interest-item input[type="checkbox"]:checked::before {
+    transform: rotate(45deg) scale(1);
+}
+
+.interest-list .interest-item input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
 }

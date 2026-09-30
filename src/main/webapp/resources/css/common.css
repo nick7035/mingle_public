@@ -11,6 +11,7 @@
     --gold: #d4af37;
     --gold-hover: #f5dd90;
     --on-gold: #0b0b10;
+    --gold-soft: rgba(212, 175, 55, 0.12);
     --danger: #fb7185;
     --info: #3b82f6;
     --online: #34d399;
@@ -131,40 +132,6 @@ body {
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
-}
-
-/* 테마 전환 버튼 (theme.js가 .app-nav-right 맨 앞 / .page-header 끝에 넣는다) */
-.theme-toggle-btn {
-    width: auto;
-    margin: 0;
-    padding: 6px 12px;
-
-    border: 1px solid var(--border);
-    border-radius: 999px;
-
-    background: var(--surface-alt);
-    color: var(--text-muted);
-
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.theme-toggle-btn:hover {
-    border-color: var(--gold);
-    background: var(--surface-alt);
-    color: var(--gold);
-}
-
-.theme-toggle-btn.in-page-header {
-    margin-left: auto;
-}
-
-/* .page-header 안에 오른쪽 메뉴가 이미 있으면 그 옆에 붙인다 */
-.page-header .header-nav ~ .theme-toggle-btn.in-page-header {
-    margin-left: 10px;
 }
 
 .app-profile-menu {

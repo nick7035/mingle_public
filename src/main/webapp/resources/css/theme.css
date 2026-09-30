@@ -14,10 +14,72 @@
     --text-dim: #9890ab;
     --gold: #c86a9c;
     --gold-hover: #e79bc2;
+    --gold-soft: rgba(200, 106, 156, 0.12);
     --on-gold: #ffffff;
     --danger: #e0567a;
     --info: #5b8def;
     --online: #3dbb8c;
 
     color-scheme: light;
+}
+
+/* 밝은 배경에서는 검은 그림자가 무거워 보여서 연보라 그림자로 */
+:root[data-theme="pastel"] .auth-container {
+    box-shadow: 0 20px 50px rgba(160, 120, 170, 0.18);
+}
+
+/* 다크용으로 뒤집어 둔 달력 아이콘을 원래대로 */
+:root[data-theme="pastel"] input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none;
+}
+
+
+/* =========================================================
+   테마 전환 버튼 (theme.js가 넣는다)
+   - 상단 네비: .app-nav-right 맨 앞
+   - 카드형 화면: .page-header 끝
+   - 헤더가 없는 화면(로그인 / 가입): 오른쪽 위에 떠 있는 버튼
+   로그인 화면의 button 기본 스타일(골드, width 100%)을 덮어야 해서 속성을 모두 적는다
+   ========================================================= */
+
+.theme-toggle-btn,
+.theme-toggle-btn:hover {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 6px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    background: var(--surface-alt);
+    color: var(--text-muted);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: normal;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.theme-toggle-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.theme-toggle-btn.in-page-header {
+    margin-left: auto;
+}
+
+/* .page-header 안에 오른쪽 메뉴가 이미 있으면 그 옆에 붙인다 */
+.page-header .header-nav ~ .theme-toggle-btn.in-page-header {
+    margin-left: 10px;
+}
+
+.theme-toggle-btn.floating {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 50;
 }
