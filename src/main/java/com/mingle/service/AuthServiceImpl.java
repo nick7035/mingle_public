@@ -257,7 +257,7 @@ public class AuthServiceImpl implements AuthService {
                     ? "이용이 정지된 계정입니다."
                     : new SimpleDateFormat("yyyy.MM.dd HH:mm").format(user.getSuspendedUntil())
                             + "까지 이용이 정지된 계정입니다.")
-                    + (reason == null || reason.isEmpty() ? "" : " (정지 사유: " + reason + ")"));
+                    + (reason == null || reason.isEmpty() ? "" : "\n정지 사유 : " + reason));
         }
 
         if (!AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt(), user.getSuspendedUntil())) {

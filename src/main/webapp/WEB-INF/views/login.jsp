@@ -39,7 +39,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .kakao-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 12px; background: #FEE500; color: #3C1E1E; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
 .kakao-btn:hover { background: #f5dc00; }
 .kakao-btn::before { content: "💬"; }
-.auth-error { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(251, 113, 133, 0.1); color: var(--danger); font-size: 12px; text-align: center; }
+.auth-error { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(251, 113, 133, 0.1); color: var(--danger); font-size: 12px; text-align: center; line-height: 1.6; white-space: pre-line; }
 .auth-message { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(52, 211, 153, 0.1); color: var(--online); font-size: 12px; text-align: center; line-height: 1.6; }
 .auth-guide { margin: -4px 0 14px; font-size: 11px; line-height: 1.6; color: var(--text-dim); }
 .temp-password { margin-bottom: 20px; padding: 16px; border: 1px dashed var(--gold); border-radius: 14px; color: var(--gold); font-size: 20px; font-weight: 700; letter-spacing: 2px; text-align: center; }
