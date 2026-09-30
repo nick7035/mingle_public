@@ -144,6 +144,7 @@
             last_login_at AS lastLoginAt,
             withdrawn_at  AS withdrawnAt,
             suspended_until AS suspendedUntil,
+            suspended_reason AS suspendedReason,
             created_at    AS createdAt,
             updated_at    AS updatedAt
     </sql>
@@ -550,18 +551,20 @@
         SET status          = #{status},
             withdrawn_at    = CASE WHEN #{status} = 'WITHDRAWN' THEN SYSDATE ELSE NULL END,
             suspended_until = NULL,
+            suspended_reason = NULL,
             updated_at      = SYSDATE
         WHERE id = #{userId}
     </update>
 
 
-    <!-- 정지 (days일 뒤에 풀린다, days가 null이면 영구 정지) -->
+    <!-- 정지 (days일 뒤에 풀린다, days가 null이면 영구 정지 / reason은 로그인 시 안내할 사유) -->
     <update id="banUser">
         UPDATE mingle_users
         SET status          = 'BANNED',
             withdrawn_at    = NULL,
             suspended_until = CASE WHEN #{days, jdbcType=INTEGER} IS NULL THEN NULL
                                    ELSE SYSDATE + #{days, jdbcType=INTEGER} END,
+            suspended_reason = #{reason, jdbcType=VARCHAR},
             updated_at      = SYSDATE
         WHERE id = #{userId}
     </update>
@@ -609,6 +612,10 @@
             suspended_until = CASE
                 WHEN status = 'BANNED' AND suspended_until IS NOT NULL THEN NULL
                 ELSE suspended_until
+            END,
+            suspended_reason = CASE
+                WHEN status = 'BANNED' AND suspended_until IS NOT NULL THEN NULL
+                ELSE suspended_reason
             END,
             report_suspension_days = 0,
             last_report_suspension_at = NULL,

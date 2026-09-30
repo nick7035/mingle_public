@@ -176,7 +176,8 @@ public class ReportServiceImpl implements ReportService {
 
             // 기간이 있으면 만료 후 풀리고, 누적 50일 도달 또는 수동 영구 선택은 만료일 없이 정지한다.
             if (request.isBanTarget()) {
-                userMapper.banUser(report.getTargetUserId(), thresholdReached ? null : banDays);
+                userMapper.banUser(report.getTargetUserId(), thresholdReached ? null : banDays,
+                        report.getReasonName());
             }
         }
 
