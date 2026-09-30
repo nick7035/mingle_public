@@ -226,16 +226,22 @@ public class GroupChatServiceImpl implements GroupChatService {
     }
 
 
-    /** 메시지를 저장하고 멤버 전원에게 실시간으로 보낸다 (보낸 사람의 다른 탭도 받는다) */
+    /**
+     * 메시지를 저장하고 멤버 전원에게 실시간으로 보낸다 (보낸 사람의 다른 탭도 받는다)
+     * 전송은 커밋 후에 한다 (롤백된 메시지가 화면에 뜨지 않게, 멤버 목록은 트랜잭션 안에서 미리 읽는다)
+     */
     private GroupChatMessageResponse saveAndBroadcast(GroupChatMessageResponse message) {
 
         groupChatMapper.insertMessage(message);   // selectKey로 message.id가 채워진다
 
         GroupChatMessageResponse saved = groupChatMapper.selectMessage(message.getId());
+        List<Integer> memberIds = groupChatMapper.selectMemberIds(message.getRoomId());
 
-        for (int memberId : groupChatMapper.selectMemberIds(message.getRoomId())) {
-            messagingTemplate.convertAndSendToUser(String.valueOf(memberId), StompDestinations.GROUP_CHAT, saved);
-        }
+        TransactionUtils.afterCommit(() -> {
+            for (int memberId : memberIds) {
+                messagingTemplate.convertAndSendToUser(String.valueOf(memberId), StompDestinations.GROUP_CHAT, saved);
+            }
+        });
 
         return saved;
     }

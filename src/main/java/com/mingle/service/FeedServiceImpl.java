@@ -26,6 +26,7 @@ import com.mingle.dto.PageResponse;
 import com.mingle.dto.UserResponse;
 import com.mingle.mapper.FeedMapper;
 import com.mingle.type.UploadDir;
+import com.mingle.util.TransactionUtils;
 import com.mingle.vo.CommentVO;
 import com.mingle.vo.FeedVO;
 
@@ -188,8 +189,9 @@ public class FeedServiceImpl implements FeedService {
             throw new IllegalArgumentException("내가 쓴 글만 수정할 수 있습니다.");
         }
 
-        // DB가 먼저 바뀐 뒤에 파일을 지운다 (지우고 실패하면 사진 없는 글이 된다)
-        fileStorageService.delete(oldImageUrl);
+        // DB 변경이 커밋된 뒤에 옛 파일을 지운다 (롤백되면 글이 옛 사진을 계속 가리키므로 남겨야 한다)
+        String deleteUrl = oldImageUrl;
+        TransactionUtils.afterCommit(() -> fileStorageService.delete(deleteUrl));
 
         log.info("피드 수정 - userId: " + userId + ", feedId: " + feedId);
 
@@ -212,7 +214,8 @@ public class FeedServiceImpl implements FeedService {
             throw new IllegalArgumentException("내가 쓴 글만 지울 수 있습니다.");
         }
 
-        fileStorageService.delete(feed.getImageUrl());
+        // 파일은 삭제가 커밋된 뒤에 지운다 (롤백되면 글과 사진이 그대로 남아야 한다)
+        TransactionUtils.afterCommit(() -> fileStorageService.delete(feed.getImageUrl()));
 
         // 관리자가 남의 글을 지운 경우는 나중에 확인할 수 있게 따로 남긴다
         if (admin && feed.getUserId() != userId) {
