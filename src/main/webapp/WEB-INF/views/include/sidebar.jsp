@@ -20,8 +20,14 @@
                 <span class="sidebar-count" id="recentChatCount" hidden>0</span>
             </div>
 
-            <!-- 모임 단체 채팅방 (sidebar.js가 GET /api/group-chats로 채운다, 안 연 방은 하이라이트) -->
+            <!--
+                모임 단체 채팅방 (sidebar.js가 GET /api/group-chats로 채운다, 안 연 방은 하이라이트)
+                모임 채팅이 있을 때만 "모임 채팅 / 1:1 채팅" 소제목을 보여 준다
+            -->
+            <div class="sidebar-subheader" id="groupChatSubheader" hidden>모임 채팅</div>
             <div class="sidebar-chat-list" id="recentGroupChatList"></div>
+
+            <div class="sidebar-subheader" id="directChatSubheader" hidden>1:1 채팅</div>
 
             <!-- sidebar.js가 GET /api/chats?section=MESSAGES 로 채운다 -->
             <div class="sidebar-chat-list" id="recentChatList">

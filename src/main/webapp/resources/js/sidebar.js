@@ -194,11 +194,35 @@ function loadSidebarGroupChats() {
             rooms.slice(0, RECENT_CHAT_LIMIT).forEach(function (room) {
                 list.appendChild(createSidebarGroupChatItem(room));
             });
+
+            showChatSubheaders(rooms.length > 0);
         })
         .catch(function (error) {
 
             console.error("모임 채팅 조회 오류:", error);
         });
+}
+
+
+/*
+   모임 채팅이 있으면 "모임 채팅 / 1:1 채팅" 소제목으로 나누고,
+   빈 목록 문구도 1:1 대화만 없다는 뜻으로 바꾼다 (모임 채팅이 없으면 소제목 없이 하나의 목록)
+*/
+function showChatSubheaders(hasGroupChats) {
+
+    const groupHeader = document.getElementById("groupChatSubheader");
+    const directHeader = document.getElementById("directChatSubheader");
+    const emptyMessage = document.getElementById("recentChatEmpty");
+
+    if (groupHeader) {
+        groupHeader.hidden = !hasGroupChats;
+    }
+    if (directHeader) {
+        directHeader.hidden = !hasGroupChats;
+    }
+    if (emptyMessage) {
+        emptyMessage.textContent = hasGroupChats ? "아직 1:1 대화가 없어요." : "아직 대화가 없어요.";
+    }
 }
 
 
