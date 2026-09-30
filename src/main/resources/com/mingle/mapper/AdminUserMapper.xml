@@ -69,6 +69,7 @@
         SET status = #{status},
             withdrawn_at = CASE WHEN #{status} = 'WITHDRAWN' THEN SYSDATE ELSE NULL END,
             suspended_until = NULL,
+            suspended_reason = NULL,
             updated_at = SYSDATE
         WHERE id = #{userId}
           AND status != 'WITHDRAWN'

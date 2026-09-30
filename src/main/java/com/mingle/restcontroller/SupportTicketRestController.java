@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mingle.dto.PageResponse;
 import com.mingle.dto.SupportAnswerRequest;
 import com.mingle.dto.SupportCategoryResponse;
+import com.mingle.dto.SupportGuestTicketRequest;
 import com.mingle.dto.SupportTicketRequest;
 import com.mingle.dto.SupportTicketResponse;
 import com.mingle.security.LoginUserId;
@@ -30,6 +31,8 @@ import com.mingle.type.SupportCategory;
  *   GET  /api/support/categories                     분류 선택지
  *   GET  /api/support/tickets                        내 문의 (최근 순)
  *   POST /api/support/tickets                        문의 작성 → 201
+ * 로그인 전 (로그인 화면 → 고객센터, 정지된 회원 등)
+ *   POST /api/support/guest/tickets                  이메일을 남기고 문의 작성 → 201
  * 관리자 (security-context.xml의 /api/admin/** 는 ROLE_ADMIN만)
  *   GET  /api/admin/support/tickets?status=&page=    문의 목록 (답변 대기 먼저)
  *   PUT  /api/admin/support/tickets/{ticketId}/answer 답변 등록 / 수정 → 204 (처음 답변하면 회원에게 알림)
@@ -52,6 +55,10 @@ public class SupportTicketRestController {
         List<SupportCategoryResponse> categories = new ArrayList<>();
 
         for (SupportCategory category : SupportCategory.values()) {
+
+            if (!category.isForMember()) {
+                continue;
+            }
             categories.add(new SupportCategoryResponse(category.name(), category.getDisplayName()));
         }
 
@@ -70,6 +77,17 @@ public class SupportTicketRestController {
             @LoginUserId int userId) {
 
         supportTicketService.createTicket(userId, request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+
+    /* ================= 로그인 전 (security-context.xml에서 permitAll) ================= */
+
+    @PostMapping("/api/support/guest/tickets")
+    public ResponseEntity<Void> createGuestTicket(@RequestBody SupportGuestTicketRequest request) {
+
+        supportTicketService.createGuestTicket(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }

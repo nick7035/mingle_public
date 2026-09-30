@@ -35,6 +35,9 @@
 		<!-- 로그인 / 로그아웃 / 가입 / 비밀번호 찾기 / 닉네임 중복 확인 API, 가입 화면의 관심사 목록 -->
 		<security:intercept-url pattern="/api/auth/**"    access="permitAll"/>
 		<security:intercept-url pattern="/api/interests"  access="permitAll"/>
+		<!-- 로그인 전 고객센터 (정지된 회원도 문의할 수 있게) -->
+		<security:intercept-url pattern="/support/guest"            access="permitAll"/>
+		<security:intercept-url pattern="/api/support/guest/**"     access="permitAll"/>
 		<security:intercept-url pattern="/resources/**" access="permitAll"/>
 		<!-- 가입 화면에서도 사진을 올리므로 임시 업로드와 미리보기는 열어 둔다 -->
 		<security:intercept-url pattern="/api/uploads/temp" access="permitAll"/>

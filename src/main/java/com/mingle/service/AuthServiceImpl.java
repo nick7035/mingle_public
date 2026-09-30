@@ -251,10 +251,13 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (AccountStatus.isSuspended(user.getStatus(), user.getSuspendedUntil())) {
-            throw new DisabledException(user.getSuspendedUntil() == null
+            String reason = user.getSuspendedReason();
+
+            throw new DisabledException((user.getSuspendedUntil() == null
                     ? "이용이 정지된 계정입니다."
                     : new SimpleDateFormat("yyyy.MM.dd HH:mm").format(user.getSuspendedUntil())
-                            + "까지 이용이 정지된 계정입니다.");
+                            + "까지 이용이 정지된 계정입니다.")
+                    + (reason == null || reason.isEmpty() ? "" : "\n정지 사유 : " + reason));
         }
 
         if (!AccountStatus.canLogin(user.getStatus(), user.getWithdrawnAt(), user.getSuspendedUntil())) {

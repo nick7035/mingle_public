@@ -181,10 +181,11 @@ public interface UserMapper {
 			@Param("userId") int userId,
 			@Param("status") String status);
 
-	// 정지 (days일 뒤에 풀린다, null이면 영구 정지)
+	// 정지 (days일 뒤에 풀린다, null이면 영구 정지 / reason은 로그인 시 안내할 사유)
 	int banUser(
 			@Param("userId") int userId,
-			@Param("days") Integer days);
+			@Param("days") Integer days,
+			@Param("reason") String reason);
 
 	// 신고 대상 회원의 누적 제재 기록 (동시 신고 처리를 막기 위해 행 잠금)
 	ReportModerationHistory selectReportModerationHistoryForUpdate(@Param("userId") int userId);
