@@ -66,14 +66,56 @@ public class MatchServiceImpl implements MatchService {
 
 		MatchAccessVO access = getReadableAccess(matchId, userId);
 
-		UserResponse partner = userService.getUser(access.getPartnerId());
+		int partnerId = access.getPartnerId();
+		String readOnlyReason = findBlockReason(userId, partnerId);
+
+		UserResponse partner = userService.getUser(partnerId);
+
+		// 차단 관계면 접속 상태를 보여 주지 않는다
+		boolean showPresence = partner != null && readOnlyReason == null;
+
+		if (showPresence) {
+			presenceService.apply(partner);
+		}
 
 		return new ChatRoomResponse(
-			matchId,
+				matchId,
 				!isActive(access) || readOnlyReason != null,
+				readOnlyReason,
 				partnerId,
 				(partner == null) ? null : partner.getNickname(),
-				(partner == null) ? null : partner.getPhotoUrl());
+				(partner == null) ? null : partner.getPhotoUrl(),
+				showPresence && partner.isOnline(),
+				showPresence ? partner.getLastActiveAt() : null);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Integer findActivePartnerId(int matchId, int userId) {
+
+		MatchAccessVO access = matchMapper.selectMatchAccess(matchId, userId);
+
+		if (access == null || !access.isParticipant() || !isActive(access)) {
+			return null;
+		}
+
+		// 차단 관계면 입력 중 표시도 보내지 않는다
+		if (findBlockReason(userId, access.getPartnerId()) != null) {
+			return null;
+		}
+		return access.getPartnerId();
+	}
+
+	/** 내가 차단했으면 BLOCKED_BY_ME, 상대가 나를 차단했으면 BLOCKED_ME, 아니면 null */
+	private String findBlockReason(int userId, int partnerId) {
+
+		if (blockMapper.existsBlock(userId, partnerId) > 0) {
+			return "BLOCKED_BY_ME";
+		}
+		if (blockMapper.existsBlock(partnerId, userId) > 0) {
+			return "BLOCKED_ME";
+		}
+		return null;
 	}
 
 	@Override
