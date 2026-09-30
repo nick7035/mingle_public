@@ -134,6 +134,20 @@
     line-height: 1.5;
 }
 
+/* 등급별 자세한 혜택 목록 */
+.product-benefits {
+    margin: 10px 0 0;
+    padding-left: 18px;
+
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.product-benefits li + li {
+    margin-top: 2px;
+}
+
 .product-price {
     margin-top: 12px;
 

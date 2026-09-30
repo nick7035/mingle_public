@@ -21,7 +21,6 @@
     <nav class="header-nav">
         <a class="logout-link chat-link" href="${pageContext.request.contextPath}/chats">💬 채팅<span class="chat-dot" hidden></span></a>
         <a class="logout-link" href="${pageContext.request.contextPath}/feeds">피드</a>
-        <a class="logout-link notification-link" href="${pageContext.request.contextPath}/notifications">🔔 알림<span class="notification-badge" hidden></span></a>
         <a class="logout-link" href="${pageContext.request.contextPath}/subscription">구독</a>
         <a class="logout-link" href="${pageContext.request.contextPath}/profile">내 프로필</a>
         <a class="logout-link logout-action" href="#">로그아웃</a>
