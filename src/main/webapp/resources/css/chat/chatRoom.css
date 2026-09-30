@@ -239,7 +239,7 @@
 
 .my-message .message-content {
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
     border-bottom-right-radius: 4px;
 }
 
@@ -421,7 +421,7 @@
     padding: 11px 20px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-weight: 700;
     cursor: pointer;

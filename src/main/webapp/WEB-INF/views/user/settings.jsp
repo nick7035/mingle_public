@@ -7,6 +7,8 @@
     <title>환경설정</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/user/settings.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/theme.css">
+    <script src="${pageContext.request.contextPath}/resources/js/theme.js"></script>
 </head>
 
 <body class="settings-page">

@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/chat/chatRoom.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/chat/groupChatRoom.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/theme.css">
+    <script src="${pageContext.request.contextPath}/resources/js/theme.js"></script>
 </head>
 
 <body class="chat-page">

@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/photoUpload.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/report.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/theme.css">
+    <script src="${pageContext.request.contextPath}/resources/js/theme.js"></script>
 </head>
 
 <body>

@@ -7,6 +7,8 @@
     <title>보낸 좋아요</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/common.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/user/sentLikes.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/theme.css">
+    <script src="${pageContext.request.contextPath}/resources/js/theme.js"></script>
 </head>
 
 <body>

@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/sidebar.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/subscription.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/appModals.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/theme.css">
+    <script src="${pageContext.request.contextPath}/resources/js/theme.js"></script>
 </head>
 
 <body>

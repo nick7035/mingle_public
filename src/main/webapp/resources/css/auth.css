@@ -15,6 +15,7 @@
     --text-dim: #6b7280;
     --gold: #d4af37;
     --gold-hover: #f5dd90;
+    --on-gold: #0b0b10;
     --danger: #fb7185;
 }
 
@@ -123,7 +124,7 @@ button {
     border-radius: 8px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 15px;
     font-weight: 700;

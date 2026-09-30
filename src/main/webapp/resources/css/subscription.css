@@ -160,7 +160,7 @@
     border-radius: 10px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 14px;
     font-weight: 700;

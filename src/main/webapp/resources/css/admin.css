@@ -1174,7 +1174,7 @@ a.admin-kpi:hover {
     border-color: #60a5fa;
 
     background: #60a5fa;
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-weight: bold;
 }

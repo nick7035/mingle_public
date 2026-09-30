@@ -253,7 +253,7 @@ body {
     border: 0;
     border-radius: 5px;
     background: var(--billing-action);
-    color: var(--bg);
+    color: var(--on-gold);
     font: 600 12px 'Inter', sans-serif;
     cursor: pointer;
     transition: background 150ms ease, transform 150ms ease;

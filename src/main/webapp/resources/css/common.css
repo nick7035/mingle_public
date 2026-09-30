@@ -10,6 +10,7 @@
     --text-dim: #6b7280;
     --gold: #d4af37;
     --gold-hover: #f5dd90;
+    --on-gold: #0b0b10;
     --danger: #fb7185;
     --info: #3b82f6;
     --online: #34d399;
@@ -132,6 +133,40 @@ body {
     white-space: nowrap;
 }
 
+/* 테마 전환 버튼 (theme.js가 .app-nav-right 맨 앞 / .page-header 끝에 넣는다) */
+.theme-toggle-btn {
+    width: auto;
+    margin: 0;
+    padding: 6px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+
+    background: var(--surface-alt);
+    color: var(--text-muted);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.theme-toggle-btn:hover {
+    border-color: var(--gold);
+    background: var(--surface-alt);
+    color: var(--gold);
+}
+
+.theme-toggle-btn.in-page-header {
+    margin-left: auto;
+}
+
+/* .page-header 안에 오른쪽 메뉴가 이미 있으면 그 옆에 붙인다 */
+.page-header .header-nav ~ .theme-toggle-btn.in-page-header {
+    margin-left: 10px;
+}
+
 .app-profile-menu {
     position: relative;
 }
@@ -246,9 +281,9 @@ body {
 
     padding: 14px 15px;
 
-    background: #16161f;
+    background: var(--surface);
 
-    border: 1px solid #262638;
+    border: 1px solid var(--border);
 
     border-radius: 14px;
 
@@ -290,7 +325,7 @@ body {
 
     border-radius: 50%;
 
-    background: #1f1f2e;
+    background: var(--surface-alt);
 
     font-size: 17px;
 }
@@ -310,14 +345,14 @@ body {
 
     font-weight: 700;
 
-    color: #f3f4f6;
+    color: var(--text);
 }
 
 
 .notification-message {
     font-size: 12px;
 
-    color: #9ca3af;
+    color: var(--text-muted);
 
     line-height: 1.4;
 
@@ -339,7 +374,7 @@ body {
 
     background: transparent;
 
-    color: #6b7280;
+    color: var(--text-dim);
 
     font-size: 18px;
 
@@ -369,7 +404,7 @@ body {
 
     padding: 6px 10px;
 
-    color: #9ca3af;
+    color: var(--text-muted);
 
     font-size: 13px;
     text-decoration: none;
@@ -378,7 +413,7 @@ body {
 }
 
 .logout-link:hover {
-    color: #d4af37;
+    color: var(--gold);
 }
 
 
@@ -413,14 +448,14 @@ body.has-header {
 
     padding: 0 20px;
 
-    background: #16161f;
-    border-bottom: 1px solid #262638;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
 }
 
 .page-header h2 {
     margin: 0;
 
-    color: #f3f4f6;
+    color: var(--text);
     font-size: 21px;
     white-space: nowrap;
 }
@@ -435,13 +470,13 @@ body.has-header {
     padding: 0;
 
     background: transparent;
-    color: #9ca3af;
+    color: var(--text-muted);
 
     font-size: 20px;
 }
 
 .page-header .back-btn:hover {
-    color: #f3f4f6;
+    color: var(--text);
 }
 
 

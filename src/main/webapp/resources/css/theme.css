@@ -1,0 +1,23 @@
+/* =========================================================
+   파스텔 테마 (기본은 다크, theme.js가 <html data-theme="pastel">을 붙이면 적용)
+   각 화면 CSS의 :root 색상 변수를 덮어쓴다
+   :root[data-theme]가 :root보다 우선이라 CSS 로드 순서와 상관없이 적용된다
+   ========================================================= */
+
+:root[data-theme="pastel"] {
+    --bg: #fbf5fa;
+    --surface: #ffffff;
+    --surface-alt: #f4ecf8;
+    --border: #e8dcef;
+    --text: #3d3551;
+    --text-muted: #6e6687;
+    --text-dim: #9890ab;
+    --gold: #c86a9c;
+    --gold-hover: #e79bc2;
+    --on-gold: #ffffff;
+    --danger: #e0567a;
+    --info: #5b8def;
+    --online: #3dbb8c;
+
+    color-scheme: light;
+}

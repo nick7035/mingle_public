@@ -40,7 +40,7 @@
     border-radius: 999px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 13px;
     font-weight: 700;
@@ -87,7 +87,7 @@
 .feed-tab.active {
     border-color: var(--gold);
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
     font-weight: 700;
 }
 
@@ -231,7 +231,7 @@
 
 #feedSubmitBtn {
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 }
 
 #feedSubmitBtn:hover {
@@ -638,7 +638,7 @@ img.meetup-seat {
 .meetup-join-btn.join {
     border-color: var(--gold);
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 }
 
 .meetup-join-btn.join:hover {
@@ -917,7 +917,7 @@ img.meetup-seat {
     border-radius: 999px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 12px;
     font-weight: 700;

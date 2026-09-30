@@ -174,7 +174,7 @@
 
 .discover-chat-panel .my-message .message-content {
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
     border-bottom-right-radius: 4px;
 }
 
@@ -346,7 +346,7 @@
     padding: 10px 16px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-weight: 700;
     cursor: pointer;
@@ -413,7 +413,7 @@
 
 .boost-btn.active {
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
     box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.25);
 }
 
@@ -950,7 +950,7 @@
     border-radius: 50%;
 
     background: linear-gradient(155deg, var(--gold-hover), var(--gold));
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 24px;
 
@@ -1344,7 +1344,7 @@
 .top-pick.liked .top-pick-heart {
     border-color: var(--gold);
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 }
 
 .top-pick.passed img {
@@ -1361,7 +1361,7 @@
     border-radius: 999px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 10px;
     font-weight: 700;
@@ -1457,7 +1457,7 @@
     border-radius: 999px;
 
     background: var(--gold);
-    color: var(--bg);
+    color: var(--on-gold);
 
     font-size: 13px;
     font-weight: 700;
