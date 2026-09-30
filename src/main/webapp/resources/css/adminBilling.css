@@ -167,9 +167,24 @@ body {
 
 .product-fields {
     display: grid;
-    grid-template-columns: minmax(110px, 0.7fr) minmax(110px, 0.7fr) minmax(220px, 2.5fr) 82px;
+    grid-template-columns: minmax(110px, 0.7fr) minmax(110px, 0.7fr) minmax(0, 2.5fr) 82px;
     align-items: end;
     gap: 12px;
+}
+
+/* 혜택 목록은 구독 카드에 줄마다 보여 주므로 넓게 한 줄을 다 쓴다 */
+.product-description-field {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+.product-sale {
+    grid-column: -2 / -1;
+}
+
+.product-field-hint {
+    color: var(--billing-muted);
+    font-weight: 400;
 }
 
 .product-field {
@@ -202,7 +217,7 @@ body {
 }
 
 .product-field textarea {
-    min-height: 40px;
+    min-height: 150px;
     resize: vertical;
     line-height: 1.5;
 }

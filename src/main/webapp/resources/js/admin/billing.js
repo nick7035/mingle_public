@@ -1,5 +1,8 @@
 const ADMIN_PRODUCTS_API = "/api/admin/products";
 
+// 상품 설명(혜택 목록) 최대 길이 (서버 AdminProductServiceImpl, DB 컬럼과 같은 값)
+const DESCRIPTION_MAX_LENGTH = 1000;
+
 
 document.addEventListener("DOMContentLoaded", function () {
     loadProducts();
@@ -117,12 +120,19 @@ function createDescriptionField(description) {
     const field = document.createElement("label");
     field.className = "product-field product-description-field";
 
+    // 구독 화면의 상품 카드가 한 줄씩 ✓ 혜택 목록으로 보여 준다
     const label = document.createElement("span");
-    label.textContent = "설명";
+    label.textContent = "혜택 목록 ";
+
+    const hint = document.createElement("small");
+    hint.className = "product-field-hint";
+    hint.textContent = "한 줄에 혜택 하나 · \" - \" 뒤는 보조 설명으로 흐리게 표시돼요";
+    label.appendChild(hint);
 
     const textarea = document.createElement("textarea");
     textarea.name = "description";
-    textarea.rows = 2;
+    textarea.rows = 7;
+    textarea.maxLength = DESCRIPTION_MAX_LENGTH;
     textarea.value = description || "";
     textarea.required = true;
 

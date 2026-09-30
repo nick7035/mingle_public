@@ -778,8 +778,14 @@ function createFlagActions(userId) {
     const reportButton = document.createElement("button");
     reportButton.type = "button";
     reportButton.classList.add("feed-flag-btn");
-    reportButton.title = "신고";
-    reportButton.textContent = "🚫";
+    reportButton.title = "이 글 신고하기";
+
+    const icon = document.createElement("span");
+    icon.classList.add("feed-flag-icon");
+    icon.textContent = "🚨";
+
+    reportButton.appendChild(icon);
+    reportButton.appendChild(document.createTextNode("신고"));
 
     reportButton.addEventListener("click", function () {
         openReportModal(userId, null, 2);
