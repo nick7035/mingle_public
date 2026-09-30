@@ -769,7 +769,7 @@ function changeMeetupJoin(feedId, method, card, button) {
 }
 
 
-/* 신고 / 차단 (자리만 만들어 둠, 실제 기능은 아직 없다) */
+/* 신고 버튼 */
 function createFlagActions(userId) {
 
     const wrap = document.createElement("span");
@@ -781,23 +781,11 @@ function createFlagActions(userId) {
     reportButton.title = "신고";
     reportButton.textContent = "🚫";
 
-    const blockButton = document.createElement("button");
-    blockButton.type = "button";
-    blockButton.classList.add("feed-flag-btn");
-    blockButton.title = "차단";
-    blockButton.textContent = "🔥";
-
-    [blockButton].forEach(function (button) {
-
-        button.addEventListener("click", function () {
-            alert("준비 중인 기능이에요.");
-        });
-    });
     reportButton.addEventListener("click", function () {
-            openReportModal(userId, null,2);
-        });
+        openReportModal(userId, null, 2);
+    });
+
     wrap.appendChild(reportButton);
-    wrap.appendChild(blockButton);
 
     return wrap;
 }
