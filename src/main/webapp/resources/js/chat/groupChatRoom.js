@@ -3,13 +3,19 @@
 
    GET    /api/group-chats/{roomId}            방 이름 / 멤버
    GET    /api/group-chats/{roomId}/messages   최근 메시지
-   POST   /api/group-chats/{roomId}/messages   보내기 { content }
+   POST   /api/group-chats/{roomId}/messages   보내기 { content } 또는 { messageType: IMAGE / VIDEO, tempFileName }
+   POST   /api/group-chats/{roomId}/files      사진 / 동영상 임시 업로드 (file) → { tempFileName, url, messageType }
    DELETE /api/group-chats/{roomId}/members/me 나가기 (방장은 못 나간다)
    DELETE /api/group-chats/{roomId}            폭파 (방장만)
    새 메시지는 /user/queue/group-chat으로 실시간으로 온다 (common.js가 연결 후 onGroupChatConnect를 부른다)
 
-   1:1 채팅과 달리 글자만 보내고, 읽음 표시는 없다.
+   사진 / 동영상은 1:1 채팅처럼 고르면 temp에 올려 미리보기만 띄우고, 전송을 눌러야 보낸다.
+   1:1 채팅과 달리 읽음 표시는 없다.
    ========================================================= */
+
+/* 첨부해 두고 아직 보내지 않은 사진 / 동영상 { tempFileName, url, messageType } */
+let groupPendingUpload = null;
+
 
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -30,6 +36,8 @@ document.addEventListener("DOMContentLoaded", function () {
             sendGroupMessage();
         }
     });
+
+    initGroupAttachButton();
 
     document.getElementById("leaveGroupChatBtn").addEventListener("click", leaveGroupRoom);
     document.getElementById("destroyGroupChatBtn").addEventListener("click", destroyGroupRoom);
@@ -113,6 +121,13 @@ function appendGroupMessage(message) {
     }
 
     box.appendChild(createGroupMessageElement(message));
+    scrollGroupMessagesToBottom();
+}
+
+
+function scrollGroupMessagesToBottom() {
+
+    const box = document.getElementById("chatMessages");
     box.scrollTop = box.scrollHeight;
 }
 
@@ -157,7 +172,32 @@ function createGroupMessageElement(message) {
 
     const content = document.createElement("div");
     content.classList.add("message-content");
-    content.textContent = message.content;
+
+    if (message.messageType === "IMAGE") {
+
+        const image = document.createElement("img");
+        image.src = resolveUrl(message.fileUrl);
+        image.alt = "사진";
+        image.classList.add("message-image");
+
+        // 사진이 늦게 뜨면 높이가 바뀌므로 다 뜬 뒤에 다시 맨 아래로
+        image.addEventListener("load", scrollGroupMessagesToBottom);
+
+        content.appendChild(image);
+
+    } else if (message.messageType === "VIDEO") {
+
+        const video = document.createElement("video");
+        video.src = resolveUrl(message.fileUrl);
+        video.controls = true;
+        video.classList.add("message-video");
+
+        content.appendChild(video);
+
+    } else {
+
+        content.textContent = message.content;
+    }
 
     const info = document.createElement("div");
     info.classList.add("message-info");
@@ -175,23 +215,31 @@ function createGroupMessageElement(message) {
 }
 
 
+/* 첨부해 둔 사진 / 동영상이 있으면 먼저 보내고, 입력한 글자가 있으면 이어서 보낸다 */
 function sendGroupMessage() {
 
     const input = document.getElementById("messageInput");
     const content = input.value.trim();
+    const upload = groupPendingUpload;
 
-    if (content === "") {
+    if (content === "" && !upload) {
         return;
     }
 
     const button = document.getElementById("sendBtn");
     button.disabled = true;
 
-    sendJson("POST", "/api/group-chats/" + groupRoomId + "/messages", { content: content })
-        .then(function (message) {
+    const sendFile = !upload ? Promise.resolve()
+        : postGroupMessage({ messageType: upload.messageType, tempFileName: upload.tempFileName })
+            .then(clearGroupPendingUpload);
 
-            input.value = "";
-            appendGroupMessage(message);
+    sendFile
+        .then(function () {
+
+            if (content !== "") {
+                return postGroupMessage({ content: content })
+                    .then(function () { input.value = ""; });
+            }
         })
         .catch(function (error) {
 
@@ -203,6 +251,116 @@ function sendGroupMessage() {
             button.disabled = false;
             input.focus();
         });
+}
+
+
+function postGroupMessage(body) {
+
+    return sendJson("POST", "/api/group-chats/" + groupRoomId + "/messages", body)
+        .then(appendGroupMessage);
+}
+
+
+/* =========================================================
+   사진 / 동영상 첨부 (고르면 바로 temp에 올리지만, 미리보기만 띄우고
+   실제 전송은 전송 버튼을 눌러야 한다, 1:1 채팅방과 같은 방식)
+   ========================================================= */
+
+function initGroupAttachButton() {
+
+    const attachBtn = document.getElementById("attachBtn");
+    const fileInput = document.getElementById("fileInput");
+
+    attachBtn.addEventListener("click", function () {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener("change", function () {
+
+        const file = fileInput.files[0];
+
+        if (file) {
+            stageGroupFile(file);
+        }
+
+        fileInput.value = "";
+    });
+
+    document.getElementById("pendingFilePreview").addEventListener("click", function (event) {
+
+        if (event.target.closest(".pending-file-remove")) {
+            clearGroupPendingUpload();
+        }
+    });
+}
+
+
+function stageGroupFile(file) {
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const attachBtn = document.getElementById("attachBtn");
+    attachBtn.disabled = true;
+
+    sendJson("POST", "/api/group-chats/" + groupRoomId + "/files", formData)
+        .then(function (data) {
+
+            groupPendingUpload = {
+                tempFileName: data.tempFileName,
+                url: data.url,
+                messageType: data.messageType
+            };
+            renderGroupPendingPreview();
+        })
+        .catch(function (error) {
+
+            console.error("단체 채팅 파일 업로드 오류:", error);
+            alert(error.message);
+        })
+        .finally(function () {
+
+            attachBtn.disabled = false;
+        });
+}
+
+
+/* 첨부 미리보기 (사진/동영상 + 취소 버튼) */
+function renderGroupPendingPreview() {
+
+    const box = document.getElementById("pendingFilePreview");
+
+    box.innerHTML = "";
+    box.hidden = !groupPendingUpload;
+
+    if (!groupPendingUpload) {
+        return;
+    }
+
+    const video = groupPendingUpload.messageType === "VIDEO";
+    const media = document.createElement(video ? "video" : "img");
+
+    media.src = resolveUrl(groupPendingUpload.url);
+
+    if (video) {
+        media.muted = true;
+    }
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "pending-file-remove";
+    removeBtn.setAttribute("aria-label", "첨부 취소");
+    removeBtn.textContent = "✕";
+
+    box.appendChild(media);
+    box.appendChild(removeBtn);
+}
+
+
+function clearGroupPendingUpload() {
+
+    groupPendingUpload = null;
+    renderGroupPendingPreview();
 }
 
 

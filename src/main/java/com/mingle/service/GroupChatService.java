@@ -2,7 +2,11 @@ package com.mingle.service;
 
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
+import com.mingle.dto.ChatFileUploadResponse;
 import com.mingle.dto.GroupChatMessageResponse;
+import com.mingle.dto.GroupChatRequest;
 import com.mingle.dto.GroupChatRoomResponse;
 
 /**
@@ -10,7 +14,7 @@ import com.mingle.dto.GroupChatRoomResponse;
  *
  * 모임글 정원이 다 차면 글쓴이가 방을 연다. 그 순간의 모임 참가자 전원이 멤버가 되고,
  * 이후 모임 참가 / 참가 취소는 막힌다. 나간 멤버는 다시 들어올 수 없다.
- * 메시지는 글자만 보내고, 멤버 전원에게 /user/queue/group-chat으로 실시간 전달한다.
+ * 메시지는 글자 / 사진 / 동영상을 보내고, 멤버 전원에게 /user/queue/group-chat으로 실시간 전달한다.
  */
 public interface GroupChatService {
 
@@ -31,8 +35,17 @@ public interface GroupChatService {
     /** 최근 메시지 (오래된 순) */
     List<GroupChatMessageResponse> getMessages(int userId, int roomId);
 
-    /** 메시지 보내기 → 저장한 메시지 (멤버 전원에게 실시간으로도 보낸다) */
-    GroupChatMessageResponse sendMessage(int userId, int roomId, String content);
+    /**
+     * 메시지 보내기 → 저장한 메시지 (멤버 전원에게 실시간으로도 보낸다)
+     * TEXT는 content, IMAGE / VIDEO는 uploadFile이 발급한 tempFileName (chat 폴더로 옮긴다)
+     */
+    GroupChatMessageResponse sendMessage(int userId, int roomId, GroupChatRequest request);
+
+    /**
+     * 사진 / 동영상을 temp에 올린다 (멤버만) → { tempFileName, url, messageType }
+     * 실제 전송은 그 tempFileName으로 sendMessage를 불러야 한다 (안 보내면 temp 정리 작업이 지운다)
+     */
+    ChatFileUploadResponse uploadFile(int userId, int roomId, MultipartFile file);
 
     /** 방 나가기 (다시 들어올 수 없다, 남은 멤버에게 "OO님이 나갔어요." 안내, 방장은 나갈 수 없다) */
     void leaveRoom(int userId, int roomId);

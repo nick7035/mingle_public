@@ -69,7 +69,12 @@
     <!-- 메시지 (GET /api/group-chats/{roomId}/messages + 실시간 /user/queue/group-chat) -->
     <div id="chatMessages" class="chat-messages"></div>
 
+    <!-- 사진/동영상을 고르면 여기에 미리보기가 뜨고, 전송을 눌러야 실제로 보낸다 (groupChatRoom.js) -->
+    <div id="pendingFilePreview" class="pending-file-preview" hidden></div>
+
     <div id="chatInputArea" class="chat-input-area">
+        <button type="button" id="attachBtn" class="attach-btn" title="사진 / 동영상 첨부">📎</button>
+        <input type="file" id="fileInput" accept="image/*,video/*" hidden>
         <input type="text" id="messageInput" class="chat-input" placeholder="메시지를 입력하세요" maxlength="1000">
         <button type="button" id="sendBtn" class="send-btn">전송</button>
     </div>

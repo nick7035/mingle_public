@@ -49,6 +49,9 @@ public interface GroupChatMapper {
 			@Param("roomId") int roomId,
 			@Param("userId") int userId);
 
+	// 방에 올라온 사진 / 동영상 파일 경로 (폭파 후 파일 정리용)
+	List<String> selectFileUrls(int roomId);
+
 	// 방 폭파 (멤버 / 메시지도 함께 지워진다)
 	int deleteRoom(int roomId);
 

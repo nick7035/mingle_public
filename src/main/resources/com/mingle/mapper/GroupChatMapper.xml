@@ -141,9 +141,18 @@
             SELECT seq_mingle_group_chat_messages.NEXTVAL FROM dual
         </selectKey>
 
-        INSERT INTO mingle_group_chat_messages (id, room_id, sender_id, content, message_type)
-        VALUES (#{id}, #{roomId}, #{senderId}, #{content}, #{messageType})
+        INSERT INTO mingle_group_chat_messages (id, room_id, sender_id, content, message_type, file_url)
+        VALUES (#{id}, #{roomId}, #{senderId}, #{content}, #{messageType}, #{fileUrl, jdbcType=VARCHAR})
     </insert>
+
+
+    <!-- 방에 올라온 사진 / 동영상 (폭파할 때 파일도 지우려고 먼저 읽는다) -->
+    <select id="selectFileUrls" parameterType="int" resultType="string">
+        SELECT file_url
+        FROM mingle_group_chat_messages
+        WHERE room_id = #{roomId}
+          AND file_url IS NOT NULL
+    </select>
 
 
     <!-- 방 폭파 (멤버 / 메시지는 FK의 ON DELETE CASCADE로 함께 지워진다) -->
@@ -162,6 +171,7 @@
             photo.photo_url AS photoUrl,
             msg.content,
             msg.message_type AS messageType,
+            msg.file_url    AS fileUrl,
             msg.created_at  AS createdAt
         FROM mingle_group_chat_messages msg
         JOIN mingle_user_profiles p

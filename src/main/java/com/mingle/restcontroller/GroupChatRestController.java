@@ -11,8 +11,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.mingle.dto.ChatFileUploadResponse;
 import com.mingle.dto.GroupChatMessageResponse;
 import com.mingle.dto.GroupChatRequest;
 import com.mingle.dto.GroupChatRoomResponse;
@@ -68,7 +71,8 @@ public class GroupChatRestController {
     }
 
 
-    // 메시지 보내기 { content } → 201 저장한 메시지 (멤버 전원에게 /user/queue/group-chat으로도 간다)
+    // 메시지 보내기 { content } 또는 { messageType: IMAGE / VIDEO, tempFileName }
+    // → 201 저장한 메시지 (멤버 전원에게 /user/queue/group-chat으로도 간다)
     @PostMapping("/{roomId}/messages")
     public ResponseEntity<GroupChatMessageResponse> sendMessage(
             @PathVariable int roomId,
@@ -76,7 +80,19 @@ public class GroupChatRestController {
             @LoginUserId int userId) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(groupChatService.sendMessage(userId, roomId, request.getContent()));
+                .body(groupChatService.sendMessage(userId, roomId, request));
+    }
+
+
+    // 사진 / 동영상 임시 업로드 (multipart/form-data: file) → { tempFileName, url, messageType }
+    // 미리보기만 보여 주고, 전송 버튼을 누르면 그 tempFileName으로 위의 메시지 보내기를 부른다
+    @PostMapping("/{roomId}/files")
+    public ResponseEntity<ChatFileUploadResponse> uploadFile(
+            @PathVariable int roomId,
+            @RequestParam("file") MultipartFile file,
+            @LoginUserId int userId) {
+
+        return ResponseEntity.ok(groupChatService.uploadFile(userId, roomId, file));
     }
 
 

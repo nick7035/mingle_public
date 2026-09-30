@@ -1,5 +1,6 @@
 package com.mingle.service;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -8,14 +9,20 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.mingle.dto.ChatFileUploadResponse;
 import com.mingle.dto.FeedResponse;
 import com.mingle.dto.GroupChatMessageResponse;
+import com.mingle.dto.GroupChatRequest;
 import com.mingle.dto.GroupChatRoomResponse;
 import com.mingle.dto.MeetupResponse;
 import com.mingle.dto.UserResponse;
 import com.mingle.mapper.FeedMapper;
 import com.mingle.mapper.GroupChatMapper;
+import com.mingle.type.UploadDir;
+import com.mingle.type.UploadFileType;
+import com.mingle.util.StoredFile;
 import com.mingle.util.TransactionUtils;
 import com.mingle.websocket.StompDestinations;
 
@@ -33,6 +40,10 @@ public class GroupChatServiceImpl implements GroupChatService {
 
     @Autowired
     private BadWordFilterService badWordFilterService;
+
+    /** 사진 / 동영상 (temp 업로드, chat 폴더로 옮기기, 폭파 시 삭제) */
+    @Autowired
+    private FileStorageService fileStorageService;
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
@@ -133,25 +144,77 @@ public class GroupChatServiceImpl implements GroupChatService {
 
     @Override
     @Transactional
-    public GroupChatMessageResponse sendMessage(int userId, int roomId, String content) {
+    public GroupChatMessageResponse sendMessage(int userId, int roomId, GroupChatRequest request) {
 
-        checkMember(userId, roomId);
-
-        String text = (content == null) ? "" : content.trim();
-
-        if (text.isEmpty()) {
+        if (request == null) {
             throw new IllegalArgumentException("메시지를 입력해 주세요.");
         }
-        if (text.length() > MAX_MESSAGE_LENGTH) {
-            throw new IllegalArgumentException("메시지는 " + MAX_MESSAGE_LENGTH + "자까지 보낼 수 있습니다.");
-        }
+
+        checkMember(userId, roomId);
 
         GroupChatMessageResponse message = new GroupChatMessageResponse();
         message.setRoomId(roomId);
         message.setSenderId(userId);
-        message.setContent(badWordFilterService.filterText(text));
+
+        String messageType = (request.getMessageType() == null)
+                ? GroupChatMessageResponse.TEXT : request.getMessageType();
+
+        switch (messageType) {
+
+        case GroupChatMessageResponse.TEXT:
+
+            String text = (request.getContent() == null) ? "" : request.getContent().trim();
+
+            if (text.isEmpty()) {
+                throw new IllegalArgumentException("메시지를 입력해 주세요.");
+            }
+            if (text.length() > MAX_MESSAGE_LENGTH) {
+                throw new IllegalArgumentException("메시지는 " + MAX_MESSAGE_LENGTH + "자까지 보낼 수 있습니다.");
+            }
+
+            message.setContent(badWordFilterService.filterText(text));
+            break;
+
+        case GroupChatMessageResponse.IMAGE:
+        case GroupChatMessageResponse.VIDEO:
+
+            // temp에 올려 둔 파일을 chat 폴더로 옮긴다 (이름 형식이 아니거나 없으면 IllegalArgumentException)
+            String tempFileName = request.getTempFileName();
+
+            if (tempFileName == null || tempFileName.isEmpty()) {
+                throw new IllegalArgumentException("첨부한 파일이 없습니다.");
+            }
+
+            message.setFileUrl(fileStorageService.moveFromTemp(tempFileName, UploadDir.CHAT));
+
+            // content는 NOT NULL이고 채팅 목록의 마지막 메시지 미리보기로도 쓰인다
+            message.setContent(GroupChatMessageResponse.IMAGE.equals(messageType) ? "사진" : "동영상");
+            break;
+
+        default:
+            throw new IllegalArgumentException("지원하지 않는 메시지 형식입니다.");
+        }
+
+        message.setMessageType(messageType);
 
         return saveAndBroadcast(message);
+    }
+
+    @Override
+    public ChatFileUploadResponse uploadFile(int userId, int roomId, MultipartFile file) {
+
+        checkMember(userId, roomId);
+
+        // 전송 버튼을 눌러야 실제로 보내지므로 temp에 두고, 보낼 때 chat 폴더로 옮긴다 (1:1 채팅과 같은 규칙)
+        StoredFile stored = fileStorageService.saveTemp(
+                file,
+                Arrays.asList(UploadFileType.IMAGE, UploadFileType.VIDEO));
+
+        log.info("단체 채팅 파일 임시 업로드 - roomId: " + roomId
+                + ", userId: " + userId
+                + ", file: " + stored.getFileName());
+
+        return new ChatFileUploadResponse(stored.getFileName(), stored.getUrl(), stored.getType().name());
     }
 
     @Override
@@ -198,10 +261,14 @@ public class GroupChatServiceImpl implements GroupChatService {
             throw new IllegalArgumentException("방장만 채팅방을 폭파할 수 있어요.");
         }
 
-        // 지우기 전에 알릴 멤버를 읽어 둔다
+        // 지우기 전에 알릴 멤버와 지울 사진 / 동영상을 읽어 둔다
         List<Integer> memberIds = groupChatMapper.selectMemberIds(roomId);
+        List<String> fileUrls = groupChatMapper.selectFileUrls(roomId);
 
         groupChatMapper.deleteRoom(roomId);
+
+        // 파일은 삭제가 커밋된 뒤에 지운다 (롤백되면 메시지와 파일이 그대로 남아야 한다)
+        TransactionUtils.afterCommit(() -> fileUrls.forEach(fileStorageService::delete));
 
         // 채팅방을 보고 있는 멤버는 바로 목록으로 나가게 하고, 나머지 멤버에게는 알림
         GroupChatMessageResponse destroyed = new GroupChatMessageResponse();
