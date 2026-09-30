@@ -19,6 +19,9 @@ public interface AdminUserService {
     /** 계정 상태 변경 (ACTIVE / BANNED / WITHDRAWN만 가능) */
     AdminUserResponse updateUserStatus(int adminId, int userId, String status);
 
+    /** 피드에서 관리자 직접 정지 (기간이 null이면 영구 정지) */
+    AdminUserResponse banUser(int adminId, int userId, String reason, Integer days);
+
     /**
      * 회원 완전 삭제
      * 자기 자신 / 다른 관리자 / 없는 회원이면 IllegalArgumentException

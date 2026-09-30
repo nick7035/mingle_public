@@ -5,12 +5,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mingle.dto.AdminUserResponse;
+import com.mingle.dto.AdminBanRequest;
 import com.mingle.dto.PageResponse;
 import com.mingle.dto.SwipeResetResponse;
 import com.mingle.dto.TestSwipeResetResponse;
@@ -54,6 +57,15 @@ public class AdminUserRestController {
             @LoginUserId int adminId) {
 
         return ResponseEntity.ok(adminUserService.updateUserStatus(adminId, userId, status));
+    }
+
+    @PostMapping("/ban")
+    public ResponseEntity<AdminUserResponse> banUser(
+            @RequestBody AdminBanRequest request,
+            @LoginUserId int adminId) {
+
+        return ResponseEntity.ok(adminUserService.banUser(
+                adminId, request.getUserId(), request.getBanReason(), request.getBanDuration()));
     }
 
     @DeleteMapping("/{userId:\\d+}")

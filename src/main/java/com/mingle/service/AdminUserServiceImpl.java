@@ -12,6 +12,7 @@ import com.mingle.dto.PageResponse;
 import com.mingle.dto.SwipeResetResponse;
 import com.mingle.dto.TestSwipeResetResponse;
 import com.mingle.mapper.AdminUserMapper;
+import com.mingle.mapper.UserMapper;
 import com.mingle.util.TransactionUtils;
 
 import lombok.extern.log4j.Log4j;
@@ -24,6 +25,9 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Autowired
     private AdminUserMapper adminUserMapper;
+
+    @Autowired
+    private UserMapper userMapper;
 
     @Autowired
     private FileStorageService fileStorageService;
@@ -70,6 +74,41 @@ public class AdminUserServiceImpl implements AdminUserService {
 
         if (adminUserMapper.updateUserStatus(userId, status) == 0) {
             throw new IllegalArgumentException("탈퇴 회원의 상태는 변경할 수 없습니다.");
+        }
+
+        return adminUserMapper.selectUser(userId);
+    }
+
+    @Override
+    @Transactional
+    public AdminUserResponse banUser(int adminId, int userId, String reason, Integer days) {
+
+        if (userId <= 0 || adminId == userId) {
+            throw new IllegalArgumentException("정지할 회원을 확인해 주세요.");
+        }
+
+        String normalizedReason = reason == null ? "" : reason.trim();
+        if (normalizedReason.isEmpty() || normalizedReason.length() > 500) {
+            throw new IllegalArgumentException("정지 사유를 1~500자로 입력해 주세요.");
+        }
+
+        if (days != null && days != 1 && days != 7 && days != 30) {
+            throw new IllegalArgumentException("정지 기간은 1일, 7일, 30일 또는 영구 정지만 선택할 수 있습니다.");
+        }
+
+        AdminUserResponse user = adminUserMapper.selectUser(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("없는 회원입니다.");
+        }
+        if (user.isAdmin()) {
+            throw new IllegalArgumentException("관리자 계정은 정지할 수 없습니다.");
+        }
+        if ("WITHDRAWN".equals(user.getStatus())) {
+            throw new IllegalArgumentException("탈퇴 회원은 정지할 수 없습니다.");
+        }
+
+        if (userMapper.banUser(userId, days, normalizedReason) == 0) {
+            throw new IllegalArgumentException("정지할 수 없는 회원입니다.");
         }
 
         return adminUserMapper.selectUser(userId);

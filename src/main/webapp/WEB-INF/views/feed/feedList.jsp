@@ -176,6 +176,37 @@
 <%@ include file="/WEB-INF/views/include/appModals.jsp" %>
 <%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
 
+<div class="app-modal" id="feedBanModal">
+    <div class="app-modal-content">
+        <div class="app-modal-header">
+            <h3 id="feedBanTitle">회원 정지</h3>
+            <button type="button" class="app-modal-close" id="feedBanCloseBtn" aria-label="닫기">×</button>
+        </div>
+        <form class="feed-ban-form" id="feedBanForm">
+            <p id="feedBanTarget"></p>
+            <input type="hidden" id="feedBanUserId">
+
+            <label for="feedBanReason">정지 사유</label>
+            <select id="feedBanReason" required>
+                <option value="" disabled selected>사유를 선택해 주세요</option>
+            </select>
+
+            <label for="feedBanDuration">정지 기간</label>
+            <select id="feedBanDuration" required>
+                <option value="1">1일</option>
+                <option value="7">7일</option>
+                <option value="30">30일</option>
+                <option value="PERMANENT">영구 정지</option>
+            </select>
+
+            <div class="feed-ban-actions">
+                <button type="button" id="feedBanCancelBtn">취소</button>
+                <button type="submit" id="feedBanSubmitBtn">정지 적용</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 

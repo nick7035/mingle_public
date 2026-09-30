@@ -27,6 +27,7 @@ let currentTabMine = false;
 
 // 탭을 바꿀 때마다 새로 만든다 (createPagedLoader가 page/hasNext를 안에 들고 있어서)
 let loadFeeds = null;
+let feedBanReasonsPromise = null;
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -106,6 +107,23 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("feedCancelBtn")
         .addEventListener("click", closeFeedModal);
 
+    document.getElementById("feedBanCloseBtn")
+        .addEventListener("click", closeFeedBanModal);
+
+    document.getElementById("feedBanCancelBtn")
+        .addEventListener("click", closeFeedBanModal);
+
+    document.getElementById("feedBanModal")
+        .addEventListener("click", function (event) {
+
+            if (event.target === this) {
+                closeFeedBanModal();
+            }
+        });
+
+    document.getElementById("feedBanForm")
+        .addEventListener("submit", submitFeedBan);
+
     // 카테고리를 모임으로 고르면 모집 인원 칸을 보여 준다
     document.getElementById("feedCategory")
         .addEventListener("change", updateMeetupCapacityVisible);
@@ -141,6 +159,77 @@ function openFeedModal() {
 
 function closeFeedModal() {
     document.getElementById("feedWriteModal").classList.remove("show");
+}
+
+function openFeedBanModal(targetUserId, nickname) {
+
+    document.getElementById("feedBanUserId").value = targetUserId;
+    document.getElementById("feedBanTarget").textContent = nickname + " 회원을 정지합니다.";
+    document.getElementById("feedBanReason").value = "";
+    document.getElementById("feedBanDuration").value = "1";
+    document.getElementById("feedBanModal").classList.add("show");
+
+    loadFeedBanReasons().catch(function (error) {
+        closeFeedBanModal();
+        alert("정지 사유를 불러오지 못했습니다. " + error.message);
+    });
+}
+
+function loadFeedBanReasons() {
+
+    const select = document.getElementById("feedBanReason");
+
+    if (!feedBanReasonsPromise) {
+        select.disabled = true;
+        feedBanReasonsPromise = fetchJson("/api/reports/reasons")
+            .then(function (reasons) {
+                reasons.forEach(function (reason) {
+                    const option = document.createElement("option");
+                    option.value = reason.name;
+                    option.textContent = reason.name;
+                    select.appendChild(option);
+                });
+                select.disabled = false;
+            })
+            .catch(function (error) {
+                feedBanReasonsPromise = null;
+                select.disabled = false;
+                throw error;
+            });
+    }
+
+    return feedBanReasonsPromise;
+}
+
+function closeFeedBanModal() {
+    document.getElementById("feedBanModal").classList.remove("show");
+}
+
+function submitFeedBan(event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById("feedBanSubmitBtn");
+    const duration = document.getElementById("feedBanDuration").value;
+    const payload = {
+        userId: Number(document.getElementById("feedBanUserId").value),
+        banReason: document.getElementById("feedBanReason").value,
+        banDuration: duration === "PERMANENT" ? null : Number(duration)
+    };
+
+    button.disabled = true;
+
+    sendJson("POST", "/api/admin/users/ban", payload)
+        .then(function () {
+            closeFeedBanModal();
+            alert("회원 정지를 적용했습니다.");
+        })
+        .catch(function (error) {
+            alert(error.message);
+        })
+        .then(function () {
+            button.disabled = false;
+        });
 }
 
 
@@ -426,9 +515,17 @@ function createFeedCard(feed) {
     const top = document.createElement("div");
     top.classList.add("feed-top");
 
-    const writer = document.createElement("span");
+    const writer = document.createElement(isAdmin && Number(feed.userId) !== Number(userId) ? "button" : "span");
     writer.classList.add("feed-writer");
     writer.textContent = feed.nickname;
+
+    if (writer.tagName === "BUTTON") {
+        writer.type = "button";
+        writer.title = "회원 정지";
+        writer.addEventListener("click", function () {
+            openFeedBanModal(feed.userId, feed.nickname);
+        });
+    }
 
     const category = document.createElement("span");
     category.classList.add("feed-category");
@@ -1060,10 +1157,16 @@ function createCommentItem(comment, feedId, list, card) {
     nickname.type = "button";
     nickname.classList.add("comment-nickname");
     nickname.textContent = comment.nickname;
-    nickname.title = "@" + comment.nickname + " 언급하기";
+    const mine = Number(comment.userId) === Number(userId);
+    const adminCanBan = isAdmin && !mine;
+    nickname.title = adminCanBan ? "회원 정지" : "@" + comment.nickname + " 언급하기";
 
     nickname.addEventListener("click", function () {
-        mentionInReply(comment.nickname, item.closest(".comment-thread"), card);
+        if (adminCanBan) {
+            openFeedBanModal(comment.userId, comment.nickname);
+        } else {
+            mentionInReply(comment.nickname, item.closest(".comment-thread"), card);
+        }
     });
 
     const content = document.createElement("span");
@@ -1087,8 +1190,6 @@ function createCommentItem(comment, feedId, list, card) {
 
         item.appendChild(replyButton);
     }
-
-    const mine = Number(comment.userId) === Number(userId);
 
     // 남의 댓글은 오른쪽 클릭 → "댓글 신고" 메뉴
     if (!mine) {
