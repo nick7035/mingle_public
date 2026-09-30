@@ -443,6 +443,13 @@ button.feed-writer:hover {
     overflow-wrap: break-word;
 }
 
+.feed-admin-deleted {
+    margin: 8px 0 14px;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-style: italic;
+}
+
 .feed-image {
     display: block;
 

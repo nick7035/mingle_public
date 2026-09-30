@@ -9,4 +9,6 @@ public class AdminBanRequest {
     private int userId;
     private String banReason;
     private Integer banDuration;
+    private Integer feedId;
+    private Integer commentId;
 }

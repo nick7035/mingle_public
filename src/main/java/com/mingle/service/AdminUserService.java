@@ -20,7 +20,8 @@ public interface AdminUserService {
     AdminUserResponse updateUserStatus(int adminId, int userId, String status);
 
     /** 피드에서 관리자 직접 정지 (기간이 null이면 영구 정지) */
-    AdminUserResponse banUser(int adminId, int userId, String reason, Integer days);
+        AdminUserResponse banUser(int adminId, int userId, String reason, Integer days,
+            Integer feedId, Integer commentId);
 
     /**
      * 회원 완전 삭제

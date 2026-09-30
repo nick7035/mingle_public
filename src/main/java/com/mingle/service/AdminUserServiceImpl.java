@@ -8,10 +8,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.AdminUserResponse;
+import com.mingle.dto.CommentResponse;
+import com.mingle.dto.FeedResponse;
 import com.mingle.dto.PageResponse;
 import com.mingle.dto.SwipeResetResponse;
 import com.mingle.dto.TestSwipeResetResponse;
 import com.mingle.mapper.AdminUserMapper;
+import com.mingle.mapper.FeedMapper;
 import com.mingle.mapper.UserMapper;
 import com.mingle.util.TransactionUtils;
 
@@ -28,6 +31,9 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private FeedMapper feedMapper;
 
     @Autowired
     private FileStorageService fileStorageService;
@@ -81,7 +87,8 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     @Transactional
-    public AdminUserResponse banUser(int adminId, int userId, String reason, Integer days) {
+    public AdminUserResponse banUser(int adminId, int userId, String reason, Integer days,
+            Integer feedId, Integer commentId) {
 
         if (userId <= 0 || adminId == userId) {
             throw new IllegalArgumentException("정지할 회원을 확인해 주세요.");
@@ -96,6 +103,10 @@ public class AdminUserServiceImpl implements AdminUserService {
             throw new IllegalArgumentException("정지 기간은 1일, 7일, 30일 또는 영구 정지만 선택할 수 있습니다.");
         }
 
+        if (feedId == null && commentId == null) {
+            throw new IllegalArgumentException("정지할 게시물 또는 댓글을 확인해 주세요.");
+        }
+
         AdminUserResponse user = adminUserMapper.selectUser(userId);
         if (user == null) {
             throw new IllegalArgumentException("없는 회원입니다.");
@@ -105,6 +116,26 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         if ("WITHDRAWN".equals(user.getStatus())) {
             throw new IllegalArgumentException("탈퇴 회원은 정지할 수 없습니다.");
+        }
+
+        if (commentId != null) {
+            CommentResponse comment = feedMapper.selectComment(commentId);
+            if (comment == null || comment.getUserId() != userId || comment.isDeleted()
+                    || (feedId != null && comment.getFeedId() != feedId)) {
+                throw new IllegalArgumentException("정지 대상 댓글을 확인해 주세요.");
+            }
+            if (feedMapper.markCommentAdminDeleted(commentId, userId) == 0) {
+                throw new IllegalArgumentException("정지 대상 댓글을 변경할 수 없습니다.");
+            }
+        } else {
+            FeedResponse feed = feedMapper.selectFeed(adminId, feedId);
+            if (feed == null || feed.getUserId() != userId || feed.isAdminDeleted()) {
+                throw new IllegalArgumentException("정지 대상 게시물을 확인해 주세요.");
+            }
+            if (feedMapper.markFeedAdminDeleted(feedId, userId) == 0) {
+                throw new IllegalArgumentException("정지 대상 게시물을 변경할 수 없습니다.");
+            }
+            TransactionUtils.afterCommit(() -> fileStorageService.delete(feed.getImageUrl()));
         }
 
         if (userMapper.banUser(userId, days, normalizedReason) == 0) {

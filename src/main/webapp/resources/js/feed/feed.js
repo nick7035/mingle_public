@@ -28,6 +28,10 @@ let currentTabMine = false;
 // 탭을 바꿀 때마다 새로 만든다 (createPagedLoader가 page/hasNext를 안에 들고 있어서)
 let loadFeeds = null;
 let feedBanReasonsPromise = null;
+let feedBanTarget = null;
+
+const ADMIN_DELETED_FEED_MESSAGE = "관리자에 의해 삭제된 게시물입니다";
+const ADMIN_DELETED_COMMENT_MESSAGE = "관리자에 의해 삭제된 댓글입니다";
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -161,8 +165,9 @@ function closeFeedModal() {
     document.getElementById("feedWriteModal").classList.remove("show");
 }
 
-function openFeedBanModal(targetUserId, nickname) {
+function openFeedBanModal(targetUserId, nickname, target) {
 
+    feedBanTarget = target;
     document.getElementById("feedBanUserId").value = targetUserId;
     document.getElementById("feedBanTarget").textContent = nickname + " 회원을 정지합니다.";
     document.getElementById("feedBanReason").value = "";
@@ -210,17 +215,22 @@ function submitFeedBan(event) {
     event.preventDefault();
 
     const button = document.getElementById("feedBanSubmitBtn");
+    const target = feedBanTarget;
     const duration = document.getElementById("feedBanDuration").value;
     const payload = {
         userId: Number(document.getElementById("feedBanUserId").value),
         banReason: document.getElementById("feedBanReason").value,
-        banDuration: duration === "PERMANENT" ? null : Number(duration)
+        banDuration: duration === "PERMANENT" ? null : Number(duration),
+        feedId: target.feedId || null,
+        commentId: target.commentId || null
     };
 
     button.disabled = true;
 
     sendJson("POST", "/api/admin/users/ban", payload)
         .then(function () {
+            applyFeedBanContent(target);
+            feedBanTarget = null;
             closeFeedBanModal();
             alert("회원 정지를 적용했습니다.");
         })
@@ -230,6 +240,57 @@ function submitFeedBan(event) {
         .then(function () {
             button.disabled = false;
         });
+}
+
+function applyFeedBanContent(target) {
+
+    const card = findFeedCard(target.feedId);
+    if (!card) {
+        return;
+    }
+
+    if (target.comment) {
+        const list = card.querySelector(".comment-list");
+        const item = list && list.querySelector('.comment-item[data-comment-id="' + target.commentId + '"]');
+        if (!item) {
+            return;
+        }
+
+        const thread = item.closest(".comment-thread");
+        item.replaceWith(createCommentItem(Object.assign({}, target.comment, {
+            deleted: true,
+            adminDeleted: true,
+            content: null
+        }), target.feedId, list, card));
+        updateReplyToggle(thread);
+        updateCommentCount(list, card);
+        return;
+    }
+
+    const title = card.querySelector(".feed-title");
+    const content = card.querySelector(".feed-content");
+    if (title) {
+        title.remove();
+    }
+    if (content) {
+        content.textContent = ADMIN_DELETED_FEED_MESSAGE;
+        content.classList.add("feed-admin-deleted");
+    }
+
+    const writer = card.querySelector("button.feed-writer");
+    if (writer) {
+        const label = document.createElement("span");
+        label.className = "feed-writer";
+        label.textContent = writer.textContent;
+        writer.replaceWith(label);
+    }
+
+    [".feed-image", ".meetup-box", ".feed-actions"].forEach(function (selector) {
+        const element = card.querySelector(selector);
+        if (element) {
+            element.remove();
+        }
+    });
 }
 
 
@@ -515,7 +576,7 @@ function createFeedCard(feed) {
     const top = document.createElement("div");
     top.classList.add("feed-top");
 
-    const writer = document.createElement(isAdmin && Number(feed.userId) !== Number(userId) ? "button" : "span");
+    const writer = document.createElement(isAdmin && !feed.adminDeleted && Number(feed.userId) !== Number(userId) ? "button" : "span");
     writer.classList.add("feed-writer");
     writer.textContent = feed.nickname;
 
@@ -523,7 +584,7 @@ function createFeedCard(feed) {
         writer.type = "button";
         writer.title = "회원 정지";
         writer.addEventListener("click", function () {
-            openFeedBanModal(feed.userId, feed.nickname);
+            openFeedBanModal(feed.userId, feed.nickname, { feedId: feed.id });
         });
     }
 
@@ -537,7 +598,7 @@ function createFeedCard(feed) {
     const mine = Number(feed.userId) === Number(userId);
 
     // 내 글이면 수정 / 삭제, 관리자는 남의 글도 삭제만 (수정은 작성자만)
-    if (mine || isAdmin) {
+    if (!feed.adminDeleted && (mine || isAdmin)) {
 
         const actions = document.createElement("span");
         actions.classList.add("feed-actions");
@@ -573,31 +634,37 @@ function createFeedCard(feed) {
 
     /* 제목 / 내용 / 사진 */
 
-    const title = document.createElement("div");
-    title.classList.add("feed-title");
-    title.textContent = feed.title;
-
-    const content = document.createElement("div");
-    content.classList.add("feed-content");
-    content.textContent = feed.content;
-
     card.appendChild(top);
-    card.appendChild(title);
-    card.appendChild(content);
 
-    if (feed.imageUrl) {
+    if (feed.adminDeleted) {
+        const removed = document.createElement("div");
+        removed.classList.add("feed-admin-deleted");
+        removed.textContent = ADMIN_DELETED_FEED_MESSAGE;
+        card.appendChild(removed);
+    } else {
+        const title = document.createElement("div");
+        title.classList.add("feed-title");
+        title.textContent = feed.title;
 
-        const image = document.createElement("img");
-        image.classList.add("feed-image");
-        image.src = resolveUrl(feed.imageUrl);
-        image.alt = "첨부 사진";
+        const content = document.createElement("div");
+        content.classList.add("feed-content");
+        content.textContent = feed.content;
 
-        card.appendChild(image);
-    }
+        card.appendChild(title);
+        card.appendChild(content);
 
-    // 모임글이면 남 / 여 자리와 참가 버튼
-    if (feed.meetup) {
-        card.appendChild(createMeetupBox(feed, card));
+        if (feed.imageUrl) {
+            const image = document.createElement("img");
+            image.classList.add("feed-image");
+            image.src = resolveUrl(feed.imageUrl);
+            image.alt = "첨부 사진";
+            card.appendChild(image);
+        }
+
+        // 모임글이면 남 / 여 자리와 참가 버튼
+        if (feed.meetup) {
+            card.appendChild(createMeetupBox(feed, card));
+        }
     }
 
 
@@ -1138,15 +1205,19 @@ function createCommentItem(comment, feedId, list, card) {
 
     const item = document.createElement("div");
     item.classList.add("comment-item");
+    item.dataset.commentId = comment.id;
 
     // 답글이 남아 있어 자리만 지키는 댓글
     if (comment.deleted) {
 
         item.classList.add("deleted");
+        item.dataset.commentId = comment.id;
 
         const deletedText = document.createElement("span");
         deletedText.classList.add("comment-deleted");
-        deletedText.textContent = "삭제된 댓글입니다.";
+        deletedText.textContent = comment.adminDeleted
+            ? ADMIN_DELETED_COMMENT_MESSAGE
+            : "삭제된 댓글입니다.";
 
         item.appendChild(deletedText);
         return item;
@@ -1163,7 +1234,11 @@ function createCommentItem(comment, feedId, list, card) {
 
     nickname.addEventListener("click", function () {
         if (adminCanBan) {
-            openFeedBanModal(comment.userId, comment.nickname);
+            openFeedBanModal(comment.userId, comment.nickname, {
+                feedId: comment.feedId,
+                commentId: comment.id,
+                comment: comment
+            });
         } else {
             mentionInReply(comment.nickname, item.closest(".comment-thread"), card);
         }

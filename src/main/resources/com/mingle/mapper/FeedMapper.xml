@@ -15,6 +15,7 @@
         <result column="category"      property="category"/>
         <result column="content"       property="content"/>
         <result column="image_url"     property="imageUrl"/>
+        <result column="admin_deleted" property="adminDeleted"/>
         <result column="created_at"    property="createdAt"/>
         <result column="updated_at"    property="updatedAt"/>
         <result column="like_count"    property="likeCount"/>
@@ -33,10 +34,11 @@
             f.id,
             f.user_id,
             p.nickname,
-            f.title,
+            CASE WHEN f.admin_deleted = 1 THEN '관리자에 의해 삭제된 게시물입니다' ELSE f.title END AS title,
             f.category,
-            f.content,
-            f.image_url,
+            CASE WHEN f.admin_deleted = 1 THEN NULL ELSE f.content END AS content,
+            CASE WHEN f.admin_deleted = 1 THEN NULL ELSE f.image_url END AS image_url,
+            f.admin_deleted,
             f.created_at,
             f.updated_at,
             (
@@ -147,6 +149,7 @@
             updated_at = SYSDATE
         WHERE id      = #{feedId}
           AND user_id = #{userId}
+                    AND admin_deleted = 0
     </update>
 
 
@@ -162,6 +165,16 @@
           AND user_id = #{userId}
         </if>
     </delete>
+
+    <update id="markFeedAdminDeleted">
+        UPDATE mingle_feeds
+        SET admin_deleted = 1,
+            image_url = NULL,
+            updated_at = SYSDATE
+        WHERE id = #{feedId}
+          AND user_id = #{userId}
+          AND admin_deleted = 0
+    </update>
 
 
     <!-- 이 사진을 쓰는 피드가 있는지 (쓰이지 않는 파일 정리용) -->
@@ -296,6 +309,7 @@
             p.nickname,
             CASE WHEN c.deleted = 1 THEN NULL ELSE c.content END AS content,
             c.deleted,
+            c.admin_deleted AS adminDeleted,
             c.created_at AS createdAt
         FROM mingle_feed_comments c
         JOIN mingle_user_profiles p
@@ -350,6 +364,15 @@
         UPDATE mingle_feed_comments
         SET deleted = 1
         WHERE id = #{commentId}
+    </update>
+
+    <update id="markCommentAdminDeleted">
+        UPDATE mingle_feed_comments
+        SET deleted = 1,
+            admin_deleted = 1
+        WHERE id = #{commentId}
+          AND user_id = #{userId}
+          AND deleted = 0
     </update>
 
 

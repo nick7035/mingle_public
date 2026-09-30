@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mingle.dto.AdminUserResponse;
 import com.mingle.dto.AdminBanRequest;
+import com.mingle.dto.AdminUserResponse;
 import com.mingle.dto.PageResponse;
 import com.mingle.dto.SwipeResetResponse;
 import com.mingle.dto.TestSwipeResetResponse;
@@ -65,7 +65,8 @@ public class AdminUserRestController {
             @LoginUserId int adminId) {
 
         return ResponseEntity.ok(adminUserService.banUser(
-                adminId, request.getUserId(), request.getBanReason(), request.getBanDuration()));
+                adminId, request.getUserId(), request.getBanReason(), request.getBanDuration(),
+                request.getFeedId(), request.getCommentId()));
     }
 
     @DeleteMapping("/{userId:\\d+}")

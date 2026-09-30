@@ -22,6 +22,7 @@ import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.ReportResponse;
 import com.mingle.type.ReportReason;
@@ -47,6 +48,7 @@ public class MapperTests {
 	DataSource dataSource;
 
 	@Test
+	@Transactional
 	public void InsertTest() {
 		FeedVO vo = new FeedVO();
 		vo.setTitle("테스트제목");
