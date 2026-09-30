@@ -2,8 +2,9 @@
    신고하기 (공용 모달)
 
    채팅 나가기 옆 / 스와이프 프로필 오른쪽 위 신고 버튼에서
-       openReportModal(targetUserId)             매칭 밖(스와이프)에서 신고
-       openReportModal(targetUserId, matchId)    채팅에서 신고 (신고 내역에 대화가 남는다)
+       openReportModal(targetUserId, null, 0)          스와이프 카드에서 회원 신고
+       openReportModal(targetUserId, matchId, 1)       채팅에서 신고 (신고 내역에 대화가 남는다)
+       openReportModal(targetUserId, null, 2 / 3, ...)  피드 글 / 댓글 신고
    마크업은 include/reportModal.jsp, 스타일은 resources/css/report.css
    ========================================================= */
 
@@ -12,11 +13,20 @@ let reportMatchId = null;
 let reportReasonsLoaded = false;
 let reportType = -1;
 
-function openReportModal(targetUserId, matchId,targetType) {
+/* 무엇을 신고했는지 관리자가 알 수 있게 내용 앞에 붙이는 설명 (예: 댓글 신고 시 댓글 번호와 내용) */
+let reportContextNote = "";
+
+/*
+   targetType : 0 회원 / 1 메시지 / 2 피드 / 3 댓글 (서버 ReportServiceImpl과 같은 번호)
+   contextNote: 선택, 신고 내용 앞에 붙는다
+*/
+function openReportModal(targetUserId, matchId, targetType, contextNote) {
 
     reportTargetUserId = targetUserId;
     reportMatchId = matchId || null;
-    reportType = targetType || -1;
+    // 0(회원)도 그대로 보내야 하므로 || 대신 값이 없을 때만 -1 (서버가 USER로 처리)
+    reportType = (targetType === undefined || targetType === null) ? -1 : Number(targetType);
+    reportContextNote = contextNote || "";
     document.getElementById("reportForm").reset();
 
     const result = document.getElementById("reportResult");
@@ -64,11 +74,15 @@ function submitReport(form) {
     const button = document.getElementById("reportSubmitBtn");
     button.disabled = true;
 
+    const detail = form.elements["detail"].value.trim();
+
     sendJson("POST", "/api/reports", {
         targetUserId: reportTargetUserId,
         reportType: reportType,
         reason: form.elements["reason"].value,
-        detail: form.elements["detail"].value.trim(),
+        detail: reportContextNote
+            ? reportContextNote + (detail ? " · " + detail : "")
+            : detail,
         matchId: reportMatchId
     })
         .then(function () {

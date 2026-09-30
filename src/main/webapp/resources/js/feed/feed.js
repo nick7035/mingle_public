@@ -1090,6 +1090,22 @@ function createCommentItem(comment, feedId, list, card) {
 
     const mine = Number(comment.userId) === Number(userId);
 
+    // 남의 댓글은 오른쪽 클릭 → "댓글 신고" 메뉴
+    if (!mine) {
+
+        item.classList.add("reportable");
+
+        item.addEventListener("contextmenu", function (event) {
+            event.preventDefault();
+            showCommentContextMenu(event.clientX, event.clientY, comment);
+        });
+
+        // 휴대폰: 오른쪽 클릭이 없으므로 길게 누르면 같은 메뉴
+        addLongPress(item, function (x, y) {
+            showCommentContextMenu(x, y, comment);
+        });
+    }
+
     // 내 댓글이면 수정
     if (mine) {
 
@@ -1127,6 +1143,164 @@ function createCommentItem(comment, feedId, list, card) {
     }
 
     return item;
+}
+
+
+/* =========================================================
+   댓글 오른쪽 클릭 메뉴 (남의 댓글만, 지금은 "댓글 신고" 하나)
+   화면에 메뉴는 하나만 두고 위치와 대상 댓글만 바꿔 쓴다.
+   바깥 클릭 / 스크롤 / Esc / 창 크기 변경이면 닫는다.
+   ========================================================= */
+
+let commentContextMenu = null;
+let commentContextTarget = null;
+
+function showCommentContextMenu(x, y, comment) {
+
+    if (!commentContextMenu) {
+        commentContextMenu = createCommentContextMenu();
+    }
+
+    commentContextTarget = comment;
+
+    const menu = commentContextMenu;
+    menu.hidden = false;
+
+    // 화면 밖으로 나가지 않게 오른쪽 / 아래 끝이면 안쪽으로 붙인다
+    const left = Math.min(x, window.innerWidth - menu.offsetWidth - 8);
+    const top = Math.min(y, window.innerHeight - menu.offsetHeight - 8);
+
+    menu.style.left = Math.max(8, left) + "px";
+    menu.style.top = Math.max(8, top) + "px";
+
+    menu.querySelector("button").focus();
+}
+
+
+/*
+   길게 누르기 (터치 화면)
+   - 0.5초 동안 손가락을 거의 움직이지 않으면 onLongPress(x, y)
+   - 움직이면(스크롤) 취소
+   - 길게 누른 뒤 손을 떼면 그 터치의 click은 막는다 (닉네임 / 답글 버튼이 눌리지 않게)
+   안드로이드 크롬은 길게 누르면 contextmenu도 보내지만, 같은 메뉴를 같은 자리에 여는 거라 문제없다.
+*/
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_MOVE_LIMIT = 10;
+
+function addLongPress(element, onLongPress) {
+
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let fired = false;
+
+    function cancel() {
+        clearTimeout(timer);
+        timer = null;
+    }
+
+    element.addEventListener("touchstart", function (event) {
+
+        if (event.touches.length !== 1) {
+            cancel();
+            return;
+        }
+
+        const touch = event.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        fired = false;
+
+        cancel();
+        timer = setTimeout(function () {
+            timer = null;
+            fired = true;
+            onLongPress(startX, startY);
+        }, LONG_PRESS_MS);
+
+    }, { passive: true });
+
+    element.addEventListener("touchmove", function (event) {
+
+        const touch = event.touches[0];
+
+        if (Math.abs(touch.clientX - startX) > LONG_PRESS_MOVE_LIMIT
+                || Math.abs(touch.clientY - startY) > LONG_PRESS_MOVE_LIMIT) {
+            cancel();
+        }
+    }, { passive: true });
+
+    element.addEventListener("touchend", function (event) {
+
+        cancel();
+
+        if (fired) {
+            event.preventDefault();
+        }
+    });
+
+    element.addEventListener("touchcancel", cancel);
+}
+
+
+function hideCommentContextMenu() {
+
+    if (commentContextMenu) {
+        commentContextMenu.hidden = true;
+    }
+    commentContextTarget = null;
+}
+
+
+function createCommentContextMenu() {
+
+    const menu = document.createElement("div");
+    menu.classList.add("comment-context-menu");
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+
+    const reportButton = document.createElement("button");
+    reportButton.type = "button";
+    reportButton.setAttribute("role", "menuitem");
+    reportButton.textContent = "🚨 댓글 신고";
+
+    reportButton.addEventListener("click", function () {
+
+        const comment = commentContextTarget;
+        hideCommentContextMenu();
+
+        if (!comment) {
+            return;
+        }
+
+        // 관리자가 어느 댓글인지 알 수 있게 번호와 내용 앞부분을 신고 내용 앞에 붙인다
+        const excerpt = comment.content.length > 40
+            ? comment.content.slice(0, 40) + "…"
+            : comment.content;
+
+        openReportModal(comment.userId, null, 3, "댓글 #" + comment.id + " \"" + excerpt + "\"");
+    });
+
+    menu.appendChild(reportButton);
+    document.body.appendChild(menu);
+
+    // 메뉴 바깥을 누르면 닫는다 (메뉴 안 클릭은 버튼이 처리)
+    document.addEventListener("mousedown", function (event) {
+        if (!menu.hidden && !menu.contains(event.target)) {
+            hideCommentContextMenu();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            hideCommentContextMenu();
+        }
+    });
+
+    window.addEventListener("scroll", hideCommentContextMenu, true);
+    window.addEventListener("resize", hideCommentContextMenu);
+
+    return menu;
 }
 
 
