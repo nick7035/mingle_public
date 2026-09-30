@@ -4,11 +4,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mingle.dto.CommentResponse;
+import com.mingle.dto.FeedResponse;
 import com.mingle.dto.PageResponse;
 import com.mingle.dto.ReportModerationHistory;
 import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportRequest;
 import com.mingle.dto.ReportResponse;
+import com.mingle.mapper.FeedMapper;
 import com.mingle.mapper.ReportMapper;
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.ReportReason;
@@ -31,6 +34,10 @@ public class ReportServiceImpl implements ReportService {
 
     @Autowired
     private ReportMapper reportMapper;
+
+    /** 신고한 피드 글 / 댓글이 신고당한 회원의 것인지 확인 */
+    @Autowired
+    private FeedMapper feedMapper;
 
     @Autowired
     private UserMapper userMapper;
@@ -68,8 +75,11 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("신고 사유를 골라 주세요.");
         }
 
-        if (reportMapper.countByReporterAndTarget(reporterId, targetUserId) > 0) {
-            throw new IllegalArgumentException("이미 신고한 회원입니다.");
+        String typeString = toTargetType(request.getReportType());
+        Integer contentId = resolveContentId(typeString, request.getContentId(), targetUserId);
+
+        if (reportMapper.countDuplicate(reporterId, targetUserId, typeString, contentId) > 0) {
+            throw new IllegalArgumentException(duplicateMessage(typeString));
         }
 
         String detail = (request.getDetail() == null) ? "" : request.getDetail().trim();
@@ -87,28 +97,9 @@ public class ReportServiceImpl implements ReportService {
                 detail = detail.substring(0, MAX_DETAIL_LENGTH);
             }
         }
-        int type = request.getReportType();
-        System.out.println("신고 타입 : "+type);
-        String typeString="USER";
-        switch(type){
-            case 0:
-                typeString="USER";
-                break;
-            case 1:
-                typeString="MESSAGE";
-                break;
-            case 2:
-                typeString = "FEED";
-                break;
-            case 3:
-                typeString = "COMMENT";
-                break;
-            default:
-                typeString="USER";
-                break;
-        }
 
-        reportMapper.insertReport(reporterId, targetUserId,typeString ,request.getReason(), detail.isEmpty() ? null : detail);
+        reportMapper.insertReport(reporterId, targetUserId, typeString, contentId,
+                request.getReason(), detail.isEmpty() ? null : detail);
 
         // 채팅방에서 신고한 경우(matchId 있음)에는 신고와 동시에 차단
         if (request.getMatchId() != null) {
@@ -116,7 +107,68 @@ public class ReportServiceImpl implements ReportService {
         }
 
         log.info("회원 신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
+                + ", type: " + typeString + (contentId == null ? "" : " #" + contentId)
                 + ", reason: " + request.getReason());
+    }
+
+    /** 화면의 신고 종류 번호 → mingle_reports.target_type (0 회원 / 1 채팅 / 2 피드 글 / 3 댓글, 그 외는 회원) */
+    private String toTargetType(int reportType) {
+
+        switch (reportType) {
+            case 1:
+                return "MESSAGE";
+            case 2:
+                return "FEED";
+            case 3:
+                return "COMMENT";
+            default:
+                return "USER";
+        }
+    }
+
+    /**
+     * 피드 글 / 댓글 신고면 그 글 / 댓글이 정말 신고당한 회원의 것인지 확인하고 id를 돌려준다
+     * (남의 글 번호를 붙여 중복 확인을 피하거나 엉뚱한 글을 가리키지 못하게)
+     * 회원 / 채팅 신고는 null
+     */
+    private Integer resolveContentId(String type, Integer contentId, int targetUserId) {
+
+        if (!"FEED".equals(type) && !"COMMENT".equals(type)) {
+            return null;
+        }
+
+        if (contentId == null) {
+            throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
+        }
+
+        Integer writerId;
+
+        if ("FEED".equals(type)) {
+            FeedResponse feed = feedMapper.selectFeed(targetUserId, contentId);
+            writerId = (feed == null) ? null : feed.getUserId();
+        } else {
+            CommentResponse comment = feedMapper.selectComment(contentId);
+            writerId = (comment == null || comment.isDeleted()) ? null : comment.getUserId();
+        }
+
+        if (writerId == null || writerId != targetUserId) {
+            throw new IllegalArgumentException("FEED".equals(type)
+                    ? "신고할 글을 찾을 수 없습니다." : "신고할 댓글을 찾을 수 없습니다.");
+        }
+
+        return contentId;
+    }
+
+    private String duplicateMessage(String type) {
+
+        switch (type) {
+            case "FEED":
+                return "이미 신고한 글입니다.";
+            case "COMMENT":
+                return "이미 신고한 댓글입니다.";
+            default:
+                return "이미 신고한 회원입니다.";
+        }
     }
 
     @Override

@@ -534,7 +534,7 @@ function createFeedCard(feed) {
     bottom.appendChild(likeButton);
     bottom.appendChild(commentButton);
     bottom.appendChild(time);
-    bottom.appendChild(createFlagActions(feed.userId));
+    bottom.appendChild(createFlagActions(feed.userId, feed.id));
 
     card.appendChild(bottom);
 
@@ -770,7 +770,7 @@ function changeMeetupJoin(feedId, method, card, button) {
 
 
 /* 신고 버튼 */
-function createFlagActions(userId) {
+function createFlagActions(userId, feedId) {
 
     const wrap = document.createElement("span");
     wrap.classList.add("feed-flag-actions");
@@ -788,7 +788,7 @@ function createFlagActions(userId) {
     reportButton.appendChild(document.createTextNode("신고"));
 
     reportButton.addEventListener("click", function () {
-        openReportModal(userId, null, 2);
+        openReportModal(userId, null, 2, feedId);
     });
 
     wrap.appendChild(reportButton);
@@ -1273,12 +1273,12 @@ function createCommentContextMenu() {
             return;
         }
 
-        // 관리자가 어느 댓글인지 알 수 있게 번호와 내용 앞부분을 신고 내용 앞에 붙인다
+        // 댓글 id로 댓글마다 따로 신고되고, 댓글이 지워져도 관리자가 알 수 있게 내용 앞부분을 신고 내용 앞에 붙인다
         const excerpt = comment.content.length > 40
             ? comment.content.slice(0, 40) + "…"
             : comment.content;
 
-        openReportModal(comment.userId, null, 3, "댓글 #" + comment.id + " \"" + excerpt + "\"");
+        openReportModal(comment.userId, null, 3, comment.id, "댓글 \"" + excerpt + "\"");
     });
 
     menu.appendChild(reportButton);

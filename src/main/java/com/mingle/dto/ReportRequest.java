@@ -11,6 +11,7 @@ public class ReportRequest {
 
     private int targetUserId;
     private int reportType;
+    private Integer contentId;  // 피드 글 / 댓글 신고일 때 그 글 / 댓글 id (회원 / 채팅 신고는 null)
     private String reason;   // type.ReportReason
     private String detail;   // 선택
     private Integer matchId;

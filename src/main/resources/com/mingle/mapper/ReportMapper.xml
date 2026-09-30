@@ -4,16 +4,21 @@
 
 <mapper namespace="com.mingle.mapper.ReportMapper">
 
-    <!-- target_type은 신고가 접수된 경로, target_id는 신고당한 회원 ID -->
+    <!--
+        target_type은 신고가 접수된 경로, target_id는 신고당한 회원 ID
+        target_content_id는 피드 글 / 댓글 신고일 때 그 글 / 댓글 id (회원 / 채팅 신고는 NULL)
+    -->
     <insert id="insertReport">
         INSERT INTO mingle_reports (
-            id, reporter_id, target_type, target_id, reason_type, reason_detail, status, created_at
+            id, reporter_id, target_type, target_id, target_content_id,
+            reason_type, reason_detail, status, created_at
         )
         VALUES (
             seq_mingle_reports.NEXTVAL,
             #{reporterId},
             #{type},
             #{targetUserId},
+            #{contentId, jdbcType=INTEGER},
             #{reason},
             #{detail, jdbcType=VARCHAR},
             'PENDING',
@@ -22,11 +27,14 @@
     </insert>
 
 
-    <select id="countByReporterAndTarget" resultType="int">
+    <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 / 채팅 신고는 content_id가 NULL끼리 같다고 본다) -->
+    <select id="countDuplicate" resultType="int">
         SELECT COUNT(*)
         FROM mingle_reports
-        WHERE reporter_id  = #{reporterId}
-          AND target_id    = #{targetUserId}
+        WHERE reporter_id = #{reporterId}
+          AND target_id   = #{targetUserId}
+          AND target_type = #{type}
+          AND NVL(target_content_id, 0) = NVL(#{contentId, jdbcType=INTEGER}, 0)
     </select>
 
 
