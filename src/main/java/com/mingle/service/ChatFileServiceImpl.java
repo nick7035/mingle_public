@@ -9,7 +9,8 @@ import org.springframework.web.multipart.MultipartFile;
 import com.mingle.dto.ChatFileUploadResponse;
 import com.mingle.type.UploadFileType;
 import com.mingle.util.StoredFile;
-
+import com.mingle.mapper.BlockMapper;
+import com.mingle.mapper.MatchMapper;
 import lombok.extern.log4j.Log4j;
 
 @Service
@@ -22,11 +23,29 @@ public class ChatFileServiceImpl implements ChatFileService {
     @Autowired
     private FileStorageService fileStorageService;
 
+    @Autowired
+    private MatchMapper matchMapper;
+
+    @Autowired
+    private BlockMapper blockMapper;
+
     @Override
     public ChatFileUploadResponse upload(int userId, int matchId, MultipartFile file) {
 
         // 참여 중인 ACTIVE 채팅방만 (아니면 404 / 409)
         matchService.checkActiveParticipant(matchId, userId);
+
+        // 상대가 나를 차단했으면 업로드 불가
+        int partnerId = matchMapper.selectPartnerId(matchId, userId);
+
+        if (blockMapper.existsBlock(partnerId, userId) > 0) {
+            throw new IllegalArgumentException("상대방의 설정에 의해 메시지를 보낼 수 없습니다.");
+        }
+
+        // 내가 차단한 상대에게도 업로드 불가
+        if (blockMapper.existsBlock(userId, partnerId) > 0) {
+            throw new IllegalArgumentException("차단한 계정이기에 메시지를 보낼 수 없습니다.");
+        }
 
         // 전송 버튼을 눌러야 실제로 보내지므로 temp에 두고, 보낼 때 chat 폴더로 옮긴다
         StoredFile stored = fileStorageService.saveTemp(

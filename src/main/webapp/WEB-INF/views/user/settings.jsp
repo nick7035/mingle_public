@@ -121,6 +121,21 @@
 
     </section>
 
+    <!-- ================= 차단 유저 관리 ================= -->
+    <section class="settings-card">
+
+        <h3>차단 유저 관리</h3>
+
+        <p class="settings-guide">채팅방에서 신고하면서 차단한 회원이에요. 차단을 해제하면 남아 있는 채팅방에서 다시 대화할 수 있어요.</p>
+
+        <div id="blockResult" hidden></div>
+
+        <ul id="blockedList" class="blocked-list"></ul>
+
+        <p id="blockedEmpty" class="settings-guide" hidden>차단한 회원이 없어요.</p>
+
+    </section>
+
 
     <!-- ================= 탈퇴 ================= -->
     <section class="settings-card">

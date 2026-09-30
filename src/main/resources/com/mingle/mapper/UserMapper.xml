@@ -751,7 +751,7 @@
                       FROM mingle_swipes s
                       WHERE s.swiper_id = #{userId}
                         AND s.target_id = u.id
-                  )
+                  )    
 
             ORDER BY super_like DESC, boosted DESC, platinum DESC,
                      u.last_login_at DESC NULLS LAST, u.id

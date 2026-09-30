@@ -8,6 +8,7 @@
 
 const PROFILE_API = "/api/profile";
 const ACCOUNT_API = "/api/account";
+const BLOCK_API = "/api/blocks";
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -26,7 +27,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     loadAccountStatus();
-    loadActivitySetting();
 });
 
 
@@ -171,6 +171,108 @@ function unpauseAccount() {
         .catch(function (error) {
             alert(error.message);
         });
+}
+
+/* =========================================================
+   차단 유저 설정 (GET /api/blocks, DELETE /api/blocks/{userId})
+   ========================================================= */
+
+function loadBlockedUsers() {
+
+    fetchJson(BLOCK_API)
+        .then(function (users) {
+            renderBlockedUsers(users);
+        })
+        .catch(function (error) {
+
+            console.error("차단 목록 오류:", error);
+            showBlockResult("차단 목록을 불러오지 못했어요.", false);
+        });
+}
+
+
+function renderBlockedUsers(users) {
+
+    const list = document.getElementById("blockedList");
+
+    list.innerHTML = "";
+
+    document.getElementById("blockedEmpty").hidden = users.length > 0;
+
+    users.forEach(function (user) {
+
+        const nickname = user.nickname || "알 수 없는 회원";
+
+        const item = document.createElement("li");
+        item.className = "blocked-item";
+        item.dataset.userId = user.userId;
+        item.dataset.nickname = nickname;
+
+        const photo = document.createElement("img");
+        photo.className = "blocked-photo";
+        photo.alt = "";
+        photo.src = avatarUrl(user.photoUrl, nickname);
+
+        const info = document.createElement("div");
+        info.className = "blocked-info";
+
+        const name = document.createElement("div");
+        name.className = "blocked-name";
+        name.textContent = nickname;
+        info.appendChild(name);
+
+        const blockedAt = user.blockedAt ? new Date(user.blockedAt) : null;
+
+        if (blockedAt && !isNaN(blockedAt.getTime())) {
+
+            const date = document.createElement("div");
+            date.className = "blocked-date";
+            date.textContent = blockedAt.toLocaleDateString("ko-KR") + " 차단";
+            info.appendChild(date);
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary-btn unblock-btn";
+        button.textContent = "차단 해제";
+
+        item.appendChild(photo);
+        item.appendChild(info);
+        item.appendChild(button);
+        list.appendChild(item);
+    });
+}
+
+
+function unblockUser(targetUserId, nickname, button) {
+
+    if (!confirm(nickname + "님의 차단을 해제할까요?")) {
+        return;
+    }
+
+    button.disabled = true;
+
+    sendJson("DELETE", BLOCK_API + "/" + targetUserId)
+        .then(function () {
+
+            showBlockResult("차단을 해제했어요.", true);
+            loadBlockedUsers();
+        })
+        .catch(function (error) {
+
+            button.disabled = false;
+            showBlockResult(error.message, false);
+        });
+}
+
+
+function showBlockResult(message, success) {
+
+    const box = document.getElementById("blockResult");
+
+    box.textContent = message;
+    box.className = success ? "settings-message" : "settings-error";
+    box.hidden = false;
 }
 
 

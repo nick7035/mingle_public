@@ -75,6 +75,15 @@ function submitReport(form) {
 
             showReportResult("신고가 접수되었습니다. 확인 후 조치할게요.", true);
 
+        
+
+            // 채팅방에서 신고했다면 서버에서 차단도 함께 됐으므로, 그 방을 읽기 전용으로 바꾸라고 알린다
+            if (reportMatchId !== null) {
+                document.dispatchEvent(new CustomEvent("report:blocked", {
+                    detail: { matchId: reportMatchId }
+                }));
+            }
+
             setTimeout(closeReportModal, 1200);
         })
         .catch(function (error) {

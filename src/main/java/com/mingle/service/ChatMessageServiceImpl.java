@@ -14,6 +14,7 @@ import com.mingle.dto.ChatReadEvent;
 import com.mingle.dto.ChatTypingEvent;
 import com.mingle.dto.MatchChatResponse;
 import com.mingle.dto.NotificationMessage;
+import com.mingle.mapper.BlockMapper;
 import com.mingle.mapper.ChatMessageMapper;
 import com.mingle.mapper.MatchMapper;
 import com.mingle.type.NotificationType;
@@ -49,12 +50,16 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 	@Autowired
 	private FileStorageService fileStorageService;
 
+	@Autowired
+	private BlockMapper blockMapper;
+
 	@Override
     @Transactional(readOnly = true)
     public List<ChatMessageResponse> getMessages(int userId, int matchId, int lastMessageId) {
 
 		// ACTIVE 또는 상대가 먼저 나간 채팅방 (아니면 MatchNotFoundException / MatchAlreadyCancelledException)
 		matchService.checkReadableParticipant(matchId, userId);
+		
 
         return chatMessageMapper.selectMessages(matchId, lastMessageId, MESSAGE_PAGE_SIZE);
     }
@@ -72,6 +77,18 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 		// 참여 중인 ACTIVE 채팅방만 (아니면 MatchNotFoundException / MatchAlreadyCancelledException)
 		matchService.checkActiveParticipant(matchId, senderId);
 
+		// 상대가 나를 차단했으면 전송 불가
+		int partnerId = matchMapper.selectPartnerId(matchId, senderId);
+
+		if (blockMapper.existsBlock(partnerId, senderId) > 0) {
+			throw new IllegalArgumentException("상대방의 설정에 의해 메시지를 보낼 수 없습니다.");
+		}
+
+		// 내가 차단한 상대에게도 전송 불가
+		if (blockMapper.existsBlock(senderId, partnerId) > 0) {
+			throw new IllegalArgumentException("차단한 계정이기에 메시지를 보낼 수 없습니다.");
+		}
+
 		// 저장할 메시지 (보낸 사람, 읽음 여부, 시각은 서버가 채운다)
 		ChatMessageVO message = new ChatMessageVO();
 		message.setMatchId(matchId);
@@ -86,7 +103,7 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 		matchMapper.updateLastMessage(matchId, toPreview(message));
 
 		// 참여자 확인을 통과했으므로 매칭이 존재해 null이 나오지 않는다
-		int receiverId = matchMapper.selectPartnerId(matchId, senderId);
+		int receiverId = partnerId;
 
 		// 브로드캐스트할 데이터는 트랜잭션 안에서 미리 조회
 		// (커밋 후 콜백에서 매퍼를 호출하면 MyBatis 세션이 스레드에 남을 수 있음)

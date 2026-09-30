@@ -272,3 +272,80 @@
 .settings-locked a {
     color: var(--gold);
 }
+
+/* =========================================================
+   차단 유저 목록
+   ========================================================= */
+
+.blocked-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.blocked-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 10px 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    background: var(--surface-alt);
+}
+
+.blocked-photo {
+    flex: 0 0 auto;
+
+    width: 44px;
+    height: 44px;
+
+    border-radius: 50%;
+    object-fit: cover;
+
+    background: var(--surface);
+}
+
+.blocked-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.blocked-name {
+    overflow: hidden;
+
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blocked-date {
+    margin-top: 2px;
+
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.blocked-item .unblock-btn {
+    flex: 0 0 auto;
+
+    width: auto;
+    padding: 8px 14px;
+
+    background: var(--surface);
+    font-size: 13px;
+}
+
+.blocked-item .unblock-btn:hover {
+    
+    background: rgba(212, 175, 55, 0.12);
+}

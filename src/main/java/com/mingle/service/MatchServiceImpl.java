@@ -16,6 +16,7 @@ import com.mingle.dto.UserResponse;
 import com.mingle.exception.MatchAlreadyCancelledException;
 import com.mingle.exception.MatchNotFoundException;
 import com.mingle.mapper.MatchMapper;
+import com.mingle.mapper.BlockMapper;
 import com.mingle.util.TransactionUtils;
 import com.mingle.vo.MatchAccessVO;
 import com.mingle.websocket.StompDestinations;
@@ -28,6 +29,9 @@ public class MatchServiceImpl implements MatchService {
 
 	@Autowired
     private MatchMapper matchMapper;
+
+	@Autowired
+	private BlockMapper blockMapper;
 
 	@Autowired
 	private SimpMessagingTemplate messagingTemplate;
@@ -62,18 +66,27 @@ public class MatchServiceImpl implements MatchService {
 
 		MatchAccessVO access = getReadableAccess(matchId, userId);
 
-		UserResponse partner = userService.getUser(access.getPartnerId());
+		int partnerId = access.getPartnerId();
+		String readOnlyReason = findBlockReason(userId, partnerId);
 
-		presenceService.apply(partner);
+		UserResponse partner = userService.getUser(partnerId);
+
+		// 차단 관계면 접속 상태를 보여 주지 않는다
+		boolean showPresence = partner != null && readOnlyReason == null;
+
+		if (showPresence) {
+			presenceService.apply(partner);
+		}
 
 		return new ChatRoomResponse(
 				matchId,
-				!isActive(access),
-				access.getPartnerId(),
+				!isActive(access) || readOnlyReason != null,
+				readOnlyReason,
+				partnerId,
 				(partner == null) ? null : partner.getNickname(),
 				(partner == null) ? null : partner.getPhotoUrl(),
-				partner != null && partner.isOnline(),
-				(partner == null) ? null : partner.getLastActiveAt());
+				showPresence && partner.isOnline(),
+				showPresence ? partner.getLastActiveAt() : null);
 	}
 
 	@Override
@@ -85,7 +98,24 @@ public class MatchServiceImpl implements MatchService {
 		if (access == null || !access.isParticipant() || !isActive(access)) {
 			return null;
 		}
+
+		// 차단 관계면 입력 중 표시도 보내지 않는다
+		if (findBlockReason(userId, access.getPartnerId()) != null) {
+			return null;
+		}
 		return access.getPartnerId();
+	}
+
+	/** 내가 차단했으면 BLOCKED_BY_ME, 상대가 나를 차단했으면 BLOCKED_ME, 아니면 null */
+	private String findBlockReason(int userId, int partnerId) {
+
+		if (blockMapper.existsBlock(userId, partnerId) > 0) {
+			return "BLOCKED_BY_ME";
+		}
+		if (blockMapper.existsBlock(partnerId, userId) > 0) {
+			return "BLOCKED_ME";
+		}
+		return null;
 	}
 
 	@Override

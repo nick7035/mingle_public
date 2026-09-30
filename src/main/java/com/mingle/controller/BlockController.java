@@ -13,6 +13,12 @@ import com.mingle.dto.BlockRequest;
 import com.mingle.security.LoginUserId;
 import com.mingle.service.BlockService;
 
+import java.util.List;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import com.mingle.dto.BlockedUserResponse;
+
 @RestController
 @RequestMapping("/api/blocks")
 public class BlockController {
@@ -23,6 +29,7 @@ public class BlockController {
     @PostMapping
     public ResponseEntity<Map<String, Object>> blockUser(@RequestBody BlockRequest request,
                                                          @LoginUserId int userId) {
+                                                            
         int blockedId = request.getBlockedId();
 
         if (userId == blockedId) {
@@ -33,5 +40,19 @@ public class BlockController {
         blockService.blockUser(userId, blockedId);
 
         return ResponseEntity.ok(Collections.singletonMap("success", true));
+    }
+
+        // 내가 차단한 회원 목록
+    @GetMapping
+    public ResponseEntity<List<BlockedUserResponse>> getBlockedUsers(@LoginUserId int userId) {
+        return ResponseEntity.ok(blockService.getBlockedUsers(userId));
+    }
+
+    // 차단 해제 (204)
+    @DeleteMapping("/{blockedId:\\d+}")
+    public ResponseEntity<Void> unblockUser(@PathVariable int blockedId,
+                                            @LoginUserId int userId) {
+        blockService.unblockUser(userId, blockedId);
+        return ResponseEntity.noContent().build();
     }
 }
