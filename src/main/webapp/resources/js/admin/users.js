@@ -106,7 +106,36 @@ function createUserRow(user) {
     }
     row.appendChild(nameCell);
 
-    row.appendChild(cell(user.status));
+    const statusCell = cell("");
+    if (!user.admin && user.status !== "WITHDRAWN") {
+        const statusSelect = document.createElement("select");
+        statusSelect.className = "admin-status-select";
+        statusSelect.setAttribute("aria-label", user.email + " 상태");
+
+        ["ACTIVE", "BANNED", "WITHDRAWN"].forEach(function (status) {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            statusSelect.appendChild(option);
+        });
+
+        if (user.status === "PAUSED") {
+            const currentStatus = document.createElement("option");
+            currentStatus.value = user.status;
+            currentStatus.textContent = user.status;
+            currentStatus.hidden = true;
+            statusSelect.insertBefore(currentStatus, statusSelect.firstChild);
+        }
+
+        statusSelect.value = user.status;
+        statusSelect.addEventListener("change", function () {
+            updateUserStatus(user, statusSelect);
+        });
+        statusCell.appendChild(statusSelect);
+    } else {
+        statusCell.textContent = user.status;
+    }
+    row.appendChild(statusCell);
 
     const dateCell = cell(formatDateTime(user.createdAt).slice(0, 10));
     dateCell.appendChild(document.createElement("br"));
@@ -169,6 +198,35 @@ function deleteUser(user, button) {
 
             showResultMessage("userResult", error.message, false);
             button.disabled = false;
+        });
+}
+
+
+function updateUserStatus(user, statusSelect) {
+
+    const previousStatus = user.status;
+    const nextStatus = statusSelect.value;
+
+    const message = nextStatus === "WITHDRAWN"
+        ? user.email + " 회원을 탈퇴 처리할까요? 탈퇴 후 7일이 지나면 개인정보가 마스킹됩니다."
+        : user.email + " 회원 상태를 " + nextStatus + "(으)로 변경할까요?";
+
+    if (!confirm(message)) {
+        statusSelect.value = previousStatus;
+        return;
+    }
+
+    statusSelect.disabled = true;
+
+    sendJson("PUT", ADMIN_USER_API + "/" + user.userId + "/status?status=" + encodeURIComponent(nextStatus))
+        .then(function () {
+            showResultMessage("userResult", user.email + " 회원 상태를 변경했습니다.", true);
+            loadUsers(userState.keyword, userState.page);
+        })
+        .catch(function (error) {
+            statusSelect.value = previousStatus;
+            statusSelect.disabled = false;
+            showResultMessage("userResult", error.message, false);
         });
 }
 

@@ -13,6 +13,9 @@ import com.mingle.mapper.SubscriptionMapper;
 @Service
 public class AdminProductServiceImpl implements AdminProductService {
 
+    /** 상품 설명(혜택 목록) 최대 길이 (mingle_products.description VARCHAR2(1000 CHAR)) */
+    private static final int DESCRIPTION_MAX_LENGTH = 1000;
+
     @Autowired
     private SubscriptionMapper subscriptionMapper;
 
@@ -37,6 +40,9 @@ public class AdminProductServiceImpl implements AdminProductService {
         }
         if (request.getDescription() == null || request.getDescription().trim().isEmpty()) {
             throw new IllegalArgumentException("상품 설명을 입력해 주세요.");
+        }
+        if (request.getDescription().trim().length() > DESCRIPTION_MAX_LENGTH) {
+            throw new IllegalArgumentException("상품 설명은 " + DESCRIPTION_MAX_LENGTH + "자까지 입력할 수 있습니다.");
         }
         if (request.getActive() == null) {
             throw new IllegalArgumentException("판매 상태를 선택해 주세요.");

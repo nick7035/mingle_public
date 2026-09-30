@@ -64,6 +64,16 @@
         WHERE u.id = #{userId}
     </select>
 
+    <update id="updateUserStatus">
+        UPDATE mingle_users
+        SET status = #{status},
+            withdrawn_at = CASE WHEN #{status} = 'WITHDRAWN' THEN SYSDATE ELSE NULL END,
+            suspended_until = NULL,
+            updated_at = SYSDATE
+        WHERE id = #{userId}
+          AND status != 'WITHDRAWN'
+    </update>
+
 
     <!-- ================================================================
          삭제 전에 모아 둘 파일 주소 (DB가 지워지면 알 수 없다)

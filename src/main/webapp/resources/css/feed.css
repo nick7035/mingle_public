@@ -420,7 +420,7 @@
     font-size: 12px;
 }
 
-/* 신고 / 차단 (자리만, 아직 기능 없음) */
+/* 신고 (🚨 사이렌 + 글자, 마우스를 올리면 빨갛게) */
 .feed-flag-actions {
     margin-left: auto;
     flex-shrink: 0;
@@ -430,18 +430,33 @@
 }
 
 .feed-flag-btn {
-    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 
-    border: none;
+    padding: 4px 9px;
+
+    border: 1px solid transparent;
+    border-radius: 999px;
     background: none;
 
-    color: var(--text-dim);
-    font-size: 15px;
+    color: var(--text-muted);
+    font-size: 12px;
     cursor: pointer;
+
+    transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
 }
 
-.feed-flag-btn:hover {
-    color: var(--text-muted);
+.feed-flag-icon {
+    font-size: 15px;
+    line-height: 1;
+}
+
+.feed-flag-btn:hover,
+.feed-flag-btn:focus-visible {
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
 }
 
 

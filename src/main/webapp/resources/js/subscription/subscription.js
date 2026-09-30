@@ -14,23 +14,8 @@ const TIER_BENEFITS = {
     PLATINUM: "골드 혜택 + 우선 좋아요 · 매칭 전 메시지 · 보낸 좋아요 7일 보기"
 };
 
-// 상품 카드에 보여 줄 자세한 혜택 (서버의 type.SubscriptionTier와 같은 값)
-const TIER_BENEFIT_DETAILS = {
-    GOLD: [
-        "좋아요 무제한 — 무료 회원은 12시간마다 20개",
-        "슈퍼 좋아요 7일마다 5개 — 무료 회원은 1개",
-        "받은 좋아요 확인 — 나를 좋아한 사람을 가리지 않고 바로 보기",
-        "되돌리기 — 실수로 넘긴 카드를 다시 보기",
-        "부스트 30일마다 1회 — 30분 동안 내 프로필을 먼저 보여 주기",
-        "접속 상태 숨기기 — 다른 회원에게 접속 중 / 최근 활동을 숨기기"
-    ],
-    PLATINUM: [
-        "골드 혜택 모두 포함",
-        "우선 좋아요 — 내 좋아요가 상대의 받은 좋아요 목록 앞쪽에 표시",
-        "매칭 전 메시지 — 슈퍼 좋아요에 140자까지 메모 첨부",
-        "보낸 좋아요 확인 — 최근 7일 동안 보낸 좋아요 목록 보기"
-    ]
-};
+// 상품 카드의 혜택 목록은 관리자가 상품 관리에서 적은 설명(mingle_products.description)을 쓴다
+// (한 줄 = 혜택 하나, "—" 뒤는 흐린 보조 설명)
 
 // 살 수 있는지, 얼마를 낼지는 서버가 상품마다 계산해서 내려 준다
 // (buyable / payAmount / note — SubscriptionService.getProducts)
@@ -122,19 +107,7 @@ function createProductCard(product) {
     name.classList.add("product-name");
     name.textContent = product.name;
 
-    const description = document.createElement("div");
-    description.classList.add("product-description");
-    description.textContent = product.description || TIER_BENEFITS[product.tier] || "";
-
-    const benefits = document.createElement("ul");
-    benefits.classList.add("product-benefits");
-
-    (TIER_BENEFIT_DETAILS[product.tier] || []).forEach(function (text) {
-
-        const item = document.createElement("li");
-        item.textContent = text;
-        benefits.appendChild(item);
-    });
+    const benefits = createBenefitList(product.description || TIER_BENEFITS[product.tier] || "");
 
     const price = document.createElement("div");
     price.classList.add("product-price");
@@ -169,11 +142,7 @@ function createProductCard(product) {
     }
 
     card.appendChild(name);
-    card.appendChild(description);
-
-    if (benefits.children.length > 0) {
-        card.appendChild(benefits);
-    }
+    card.appendChild(benefits);
     card.appendChild(price);
 
     // 잔여 크레딧과 새 이용 기간 안내
@@ -189,6 +158,49 @@ function createProductCard(product) {
     card.appendChild(button);
 
     return card;
+}
+
+
+/* 상품 설명을 혜택 목록으로 (한 줄 = 혜택 하나, "—" 뒤는 흐린 보조 설명) */
+function createBenefitList(text) {
+
+    const list = document.createElement("ul");
+    list.classList.add("product-benefits");
+
+    text.split("\n").forEach(function (line) {
+
+        line = line.trim();
+
+        if (!line) {
+            return;
+        }
+
+        const item = document.createElement("li");
+
+        // 키보드로 치기 쉬운 " - "도 "—"와 같게 본다
+        let dash = line.indexOf("—");
+
+        if (dash <= 0) {
+            dash = line.indexOf(" - ");
+        }
+
+        if (dash > 0) {
+
+            const detail = document.createElement("span");
+            detail.classList.add("product-benefit-detail");
+            detail.textContent = "— " + line.substring(dash).replace(/^\s*[—-]\s*/, "");
+
+            item.textContent = line.substring(0, dash).trim() + " ";
+            item.appendChild(detail);
+
+        } else {
+            item.textContent = line;
+        }
+
+        list.appendChild(item);
+    });
+
+    return list;
 }
 
 

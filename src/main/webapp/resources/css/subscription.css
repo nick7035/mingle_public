@@ -126,26 +126,40 @@
     font-weight: 700;
 }
 
-.product-description {
-    margin-top: 6px;
-
-    color: var(--text-dim);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-/* 등급별 자세한 혜택 목록 */
+/* 혜택 목록 (관리자가 적은 상품 설명, 한 줄 = 혜택 하나) */
 .product-benefits {
     margin: 10px 0 0;
-    padding-left: 18px;
+    padding: 0;
+
+    list-style: none;
 
     color: var(--text);
     font-size: 13px;
     line-height: 1.6;
 }
 
+.product-benefits li {
+    position: relative;
+    padding-left: 18px;
+}
+
+.product-benefits li::before {
+    content: "✓";
+
+    position: absolute;
+    left: 0;
+
+    color: var(--gold);
+    font-weight: 700;
+}
+
 .product-benefits li + li {
     margin-top: 2px;
+}
+
+/* "—" 뒤의 보조 설명 */
+.product-benefit-detail {
+    color: var(--text-dim);
 }
 
 .product-price {

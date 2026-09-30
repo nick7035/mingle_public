@@ -44,6 +44,39 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     @Transactional
+    public AdminUserResponse updateUserStatus(int adminId, int userId, String status) {
+
+        if (adminId == userId) {
+            throw new IllegalArgumentException("자기 자신의 상태는 변경할 수 없습니다.");
+        }
+
+        if (!"ACTIVE".equals(status) && !"BANNED".equals(status) && !"WITHDRAWN".equals(status)) {
+            throw new IllegalArgumentException("변경할 수 없는 회원 상태입니다.");
+        }
+
+        AdminUserResponse user = adminUserMapper.selectUser(userId);
+
+        if (user == null) {
+            throw new IllegalArgumentException("없는 회원입니다.");
+        }
+
+        if (user.isAdmin()) {
+            throw new IllegalArgumentException("관리자 계정의 상태는 변경할 수 없습니다.");
+        }
+
+        if ("WITHDRAWN".equals(user.getStatus())) {
+            throw new IllegalArgumentException("탈퇴 회원의 상태는 변경할 수 없습니다.");
+        }
+
+        if (adminUserMapper.updateUserStatus(userId, status) == 0) {
+            throw new IllegalArgumentException("탈퇴 회원의 상태는 변경할 수 없습니다.");
+        }
+
+        return adminUserMapper.selectUser(userId);
+    }
+
+    @Override
+    @Transactional
     public AdminUserResponse deleteUser(int adminId, int userId) {
 
         if (adminId == userId) {
