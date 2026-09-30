@@ -26,7 +26,23 @@ document.addEventListener("DOMContentLoaded", function () {
         saveHideActivity(this);
     });
 
+    // 차단 해제 버튼 (목록을 다시 그려도 동작하도록 부모에서 받는다)
+    document.getElementById("blockedList").addEventListener("click", function (event) {
+
+        const button = event.target.closest(".unblock-btn");
+
+        if (!button) {
+            return;
+        }
+
+        const item = button.closest(".blocked-item");
+
+        unblockUser(item.dataset.userId, item.dataset.nickname, button);
+    });
+
     loadAccountStatus();
+    loadActivitySetting();
+    loadBlockedUsers();
 });
 
 
