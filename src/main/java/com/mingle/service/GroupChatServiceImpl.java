@@ -210,14 +210,19 @@ public class GroupChatServiceImpl implements GroupChatService {
         destroyed.setMessageType(GroupChatMessageResponse.DESTROYED);
         destroyed.setContent("방장이 채팅방을 폭파했어요.");
 
+        TransactionUtils.afterCommit(() -> {
+            for (int memberId : memberIds) {
+                if (memberId != userId) {
+                    messagingTemplate.convertAndSendToUser(String.valueOf(memberId), StompDestinations.GROUP_CHAT, destroyed);
+                }
+            }
+        });
+
         for (int memberId : memberIds) {
 
             if (memberId == userId) {
                 continue;
             }
-
-            TransactionUtils.afterCommit(() -> messagingTemplate.convertAndSendToUser(
-                    String.valueOf(memberId), StompDestinations.GROUP_CHAT, destroyed));
 
             notificationService.notifySystem(memberId, "'" + room.getTitle() + "' 모임 채팅방이 폭파됐어요.", null);
         }

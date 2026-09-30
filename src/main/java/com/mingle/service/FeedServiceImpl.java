@@ -179,6 +179,10 @@ public class FeedServiceImpl implements FeedService {
             imageUrl = fileStorageService.moveFromTemp(tempFileName, UploadDir.FEED);
             oldImageUrl = feed.getImageUrl();
 
+            // 수정이 롤백되면 옮겨 둔 새 파일은 아무 글도 가리키지 않으므로 지운다
+            String newImageUrl = imageUrl;
+            TransactionUtils.afterRollback(() -> fileStorageService.delete(newImageUrl));
+
         } else if (request.isRemoveImage()) {
 
             imageUrl = null;

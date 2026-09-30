@@ -169,10 +169,12 @@ function createProductCard(product) {
     }
 
     card.appendChild(name);
-    card.appendChild(description);
 
+    // 자세한 혜택 목록이 있으면 같은 내용의 짧은 설명은 빼고 목록만 보여 준다
     if (benefits.children.length > 0) {
         card.appendChild(benefits);
+    } else {
+        card.appendChild(description);
     }
     card.appendChild(price);
 

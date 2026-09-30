@@ -200,6 +200,10 @@ function loadSidebarGroupChats() {
         .catch(function (error) {
 
             console.error("모임 채팅 조회 오류:", error);
+
+            // 못 불러왔으면 소제목 없이 하나의 목록으로 되돌린다
+            list.textContent = "";
+            showChatSubheaders(false);
         });
 }
 

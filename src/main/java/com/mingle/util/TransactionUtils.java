@@ -36,4 +36,24 @@ public final class TransactionUtils {
             task.run();
         }
     }
+
+    /**
+     * 현재 트랜잭션이 롤백된 뒤 실행 (트랜잭션 밖에서 호출하면 롤백될 일이 없으므로 실행하지 않는다)
+     *
+     * DB보다 먼저 만든 파일처럼 "롤백되면 되돌려야 하는 일"에 사용한다.
+     */
+    public static void afterRollback(Runnable task) {
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_ROLLED_BACK) {
+                        task.run();
+                    }
+                }
+            });
+        }
+    }
 }
