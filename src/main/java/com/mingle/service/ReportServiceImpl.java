@@ -24,7 +24,6 @@ import com.mingle.mapper.UserMapper;
 import com.mingle.type.ReportReason;
 import com.mingle.type.ReportSeverity;
 import com.mingle.util.TransactionUtils;
-import com.mingle.vo.MatchAccessVO;
 
 import lombok.extern.log4j.Log4j;
 
@@ -84,23 +83,18 @@ public class ReportServiceImpl implements ReportService {
     @Autowired
     private NotificationService notificationService;
 
-<<<<<<< HEAD
     /** 채팅 신고 : 참여자 확인 / 상대 찾기 */
     @Autowired
     private MatchService matchService;
 
+    /** 정지와 함께 관리자 삭제한 피드 사진 정리 */
     @Autowired
-    private MatchMapper matchMapper;
+    private FileStorageService fileStorageService;
 
 
     /* ================================================================
        신고하기 (주소가 곧 신고 종류, 신고당한 회원은 서버가 대상에서 찾는다)
        ================================================================ */
-=======
-    /** 정지와 함께 관리자 삭제한 피드 사진 정리 */
-    @Autowired
-    private FileStorageService fileStorageService;
->>>>>>> b45648928463b06ca80aea0975cba264b2fda96f
 
     @Override
     @Transactional
@@ -122,8 +116,9 @@ public class ReportServiceImpl implements ReportService {
 
         int partnerId = matchMapper.selectPartnerId(matchId, reporterId);
 
-        // mingle_reports에는 match_id 컬럼이 없어서, 어느 매칭에서 신고했는지를 내용 앞에 남겨 둔다
-        saveReport(reporterId, partnerId, TARGET_MESSAGE, null, request, "매칭 #" + matchId + "에서 신고");
+        // 채팅방 id를 target_content_id에 남긴다 (관리자가 신고 화면에서 대화 기록을 열어 본다)
+        // 채팅방마다 한 번 신고할 수 있다
+        saveReport(reporterId, partnerId, TARGET_MESSAGE, matchId, request, "매칭 #" + matchId + "에서 신고");
 
         // 채팅에서 신고하면 그 상대를 바로 차단한다 (화면은 채팅방을 읽기 전용으로 바꾼다)
         blockService.blockUser(reporterId, partnerId);
@@ -165,9 +160,9 @@ public class ReportServiceImpl implements ReportService {
     /**
      * 신고 저장 (네 경로 공통)
      *
-     * 중복 기준 : 신고한 사람 + 신고당한 회원 + 종류 + 글 / 댓글 id
-     *            (회원 / 채팅은 회원당 한 번, 피드 글 / 댓글은 글 / 댓글마다 한 번)
-     * @param contentId 피드 글 / 댓글 id (회원 / 채팅은 null)
+     * 중복 기준 : 신고한 사람 + 신고당한 회원 + 종류 + 대상 id
+     *            (회원은 회원당 한 번, 채팅은 채팅방마다, 피드 글 / 댓글은 글 / 댓글마다 한 번)
+     * @param contentId 채팅방 / 피드 글 / 댓글 id (회원 신고는 null)
      * @param note      신고 내용 앞에 붙일 설명 (없으면 null)
      */
     private void saveReport(int reporterId, int targetUserId, String targetType, Integer contentId,
@@ -181,18 +176,8 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("자기 자신은 신고할 수 없습니다.");
         }
 
-<<<<<<< HEAD
         if (reportMapper.countDuplicate(reporterId, targetUserId, targetType, contentId) > 0) {
             throw new IllegalArgumentException(duplicateMessage(targetType));
-=======
-        // 채팅 신고는 어느 채팅방인지 남겨 둔다 (관리자가 신고 화면에서 대화 기록을 열어 본다)
-        if ("MESSAGE".equals(typeString) && request.getMatchId() != null) {
-            contentId = resolveMatchId(request.getMatchId(), reporterId, targetUserId);
-        }
-
-        if (reportMapper.countDuplicate(reporterId, targetUserId, typeString, contentId) > 0) {
-            throw new IllegalArgumentException(duplicateMessage(typeString));
->>>>>>> b45648928463b06ca80aea0975cba264b2fda96f
         }
 
         String detail = (request.getDetail() == null) ? "" : request.getDetail().trim();
@@ -210,18 +195,13 @@ public class ReportServiceImpl implements ReportService {
             }
         }
 
-<<<<<<< HEAD
-        reportMapper.insertReport(reporterId, targetUserId, targetType, contentId,
-                request.getReason(), detail.isEmpty() ? null : detail);
-=======
         // 동시에 두 번 눌러 countDuplicate를 같이 통과한 경우 UK_REPORTS에 걸린다
         try {
-            reportMapper.insertReport(reporterId, targetUserId, typeString, contentId,
+            reportMapper.insertReport(reporterId, targetUserId, targetType, contentId,
                     request.getReason(), detail.isEmpty() ? null : detail);
         } catch (DuplicateKeyException e) {
-            throw new IllegalArgumentException(duplicateMessage(typeString));
+            throw new IllegalArgumentException(duplicateMessage(targetType));
         }
->>>>>>> b45648928463b06ca80aea0975cba264b2fda96f
 
         log.info("신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
                 + ", type: " + targetType + (contentId == null ? "" : " #" + contentId)
@@ -230,72 +210,8 @@ public class ReportServiceImpl implements ReportService {
 
     private String duplicateMessage(String targetType) {
 
-<<<<<<< HEAD
         switch (targetType) {
             case TARGET_FEED:
-=======
-        switch (reportType) {
-            case 1:
-                return "MESSAGE";
-            case 2:
-                return "FEED";
-            case 3:
-                return "COMMENT";
-            default:
-                return "USER";
-        }
-    }
-
-    /**
-     * 피드 글 / 댓글 신고면 그 글 / 댓글이 정말 신고당한 회원의 것인지 확인하고 id를 돌려준다
-     * (남의 글 번호를 붙여 중복 확인을 피하거나 엉뚱한 글을 가리키지 못하게)
-     * 회원 / 채팅 신고는 null (채팅방 id는 createReport에서 따로 넣는다)
-     */
-    private Integer resolveContentId(String type, Integer contentId, int targetUserId) {
-
-        if (!"FEED".equals(type) && !"COMMENT".equals(type)) {
-            return null;
-        }
-
-        if (contentId == null) {
-            throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
-        }
-
-        Integer writerId;
-
-        if ("FEED".equals(type)) {
-            FeedResponse feed = feedMapper.selectFeed(targetUserId, contentId);
-            writerId = (feed == null) ? null : feed.getUserId();
-        } else {
-            CommentResponse comment = feedMapper.selectComment(contentId);
-            writerId = (comment == null || comment.isDeleted()) ? null : comment.getUserId();
-        }
-
-        if (writerId == null || writerId != targetUserId) {
-            throw new IllegalArgumentException("FEED".equals(type)
-                    ? "신고할 글을 찾을 수 없습니다." : "신고할 댓글을 찾을 수 없습니다.");
-        }
-
-        return contentId;
-    }
-
-    /** 신고한 채팅방이 정말 두 사람의 매칭인지 확인 (남의 채팅방 번호를 붙이지 못하게) */
-    private int resolveMatchId(int matchId, int reporterId, int targetUserId) {
-
-        MatchAccessVO access = matchMapper.selectMatchAccess(matchId, reporterId);
-
-        if (access == null || !access.isParticipant() || access.getPartnerId() != targetUserId) {
-            throw new IllegalArgumentException("신고할 채팅방을 찾을 수 없습니다.");
-        }
-
-        return matchId;
-    }
-
-    private String duplicateMessage(String type) {
-
-        switch (type) {
-            case "FEED":
->>>>>>> b45648928463b06ca80aea0975cba264b2fda96f
                 return "이미 신고한 글입니다.";
             case TARGET_COMMENT:
                 return "이미 신고한 댓글입니다.";
