@@ -1,6 +1,7 @@
 package com.mingle.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,8 +99,13 @@ public class ReportServiceImpl implements ReportService {
             }
         }
 
-        reportMapper.insertReport(reporterId, targetUserId, typeString, contentId,
-                request.getReason(), detail.isEmpty() ? null : detail);
+        // 동시에 두 번 눌러 countDuplicate를 같이 통과한 경우 UK_REPORTS에 걸린다
+        try {
+            reportMapper.insertReport(reporterId, targetUserId, typeString, contentId,
+                    request.getReason(), detail.isEmpty() ? null : detail);
+        } catch (DuplicateKeyException e) {
+            throw new IllegalArgumentException(duplicateMessage(typeString));
+        }
 
         // 채팅방에서 신고한 경우(matchId 있음)에는 신고와 동시에 차단
         if (request.getMatchId() != null) {
