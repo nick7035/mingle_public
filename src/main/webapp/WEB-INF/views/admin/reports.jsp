@@ -88,6 +88,26 @@
 </div>
 
 
+<!-- 채팅 신고의 대화 기록 (읽기 전용, GET /api/admin/reports/{id}/messages) -->
+<div class="report-chat-modal" id="reportChatModal" hidden>
+    <div class="report-chat-dialog" role="dialog" aria-modal="true" aria-labelledby="reportChatTitle">
+        <div class="report-chat-head">
+            <div>
+                <h3 id="reportChatTitle"></h3>
+                <small id="reportChatSub"></small>
+            </div>
+            <button type="button" class="report-chat-close" id="reportChatClose" aria-label="닫기">×</button>
+        </div>
+        <div class="report-chat-legend">
+            <span class="legend-target" id="reportChatTargetName"></span>
+            <span class="legend-reporter" id="reportChatReporterName"></span>
+        </div>
+        <div class="report-chat-log" id="reportChatLog"></div>
+        <div class="report-chat-foot">관리자 열람 기록이 남습니다 · 메시지는 수정 / 삭제할 수 없습니다</div>
+    </div>
+</div>
+
+
 <script>
     const contextPath = '${pageContext.request.contextPath}';
 

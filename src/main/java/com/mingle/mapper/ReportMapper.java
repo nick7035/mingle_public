@@ -14,7 +14,7 @@ import com.mingle.dto.ReportResponse;
 @Mapper
 public interface ReportMapper {
 
-	// target_type은 접수 경로, target_id는 신고당한 회원 ID, contentId는 신고한 글 / 댓글 id (없으면 null)
+	// target_type은 접수 경로, target_id는 신고당한 회원 ID, contentId는 신고한 글 / 댓글 id 또는 채팅방(매칭) id (회원 신고는 null)
 	int insertReport(
 			@Param("reporterId") int reporterId,
 			@Param("targetUserId") int targetUserId,
@@ -24,7 +24,7 @@ public interface ReportMapper {
 			@Param("detail") String detail);
 
 	// 이미 같은 대상을 신고했는지 (처리 상태와 무관하게 한 번만)
-	// 회원 / 채팅은 회원당 한 번, 피드 글 / 댓글은 글 / 댓글마다 한 번
+	// 회원은 회원당 한 번, 채팅은 채팅방마다, 피드 글 / 댓글은 글 / 댓글마다 한 번
 	int countDuplicate(
 			@Param("reporterId") int reporterId,
 			@Param("targetUserId") int targetUserId,

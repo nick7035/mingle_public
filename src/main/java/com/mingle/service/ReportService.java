@@ -1,6 +1,7 @@
 package com.mingle.service;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.ReportChatResponse;
 import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportRequest;
 import com.mingle.dto.ReportResponse;
@@ -36,6 +37,13 @@ public interface ReportService {
      *
      * @param contentType FEED / COMMENT
      */
+    /**
+     * 채팅 신고의 대화 기록 (관리자 열람, 읽기 전용)
+     * before가 0이면 최근 메시지부터, 아니면 그 메시지보다 이전 것을 받는다
+     * 채팅 신고가 아니거나 채팅방을 찾을 수 없으면 IllegalArgumentException
+     */
+    ReportChatResponse getReportChat(int adminId, int reportId, int before);
+
     void banForContent(int userId, Integer banDays, String banReason, String contentType, int contentId);
 
     /** 정지 후 3개월간 추가 위반이 없는 회원의 누적 정지일을 초기화한다. */

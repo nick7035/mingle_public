@@ -6,7 +6,7 @@
 
     <!--
         target_type은 신고가 접수된 경로, target_id는 신고당한 회원 ID
-        target_content_id는 피드 글 / 댓글 신고일 때 그 글 / 댓글 id (회원 / 채팅 신고는 NULL)
+        target_content_id는 피드 글 / 댓글 신고일 때 그 글 / 댓글 id, 채팅 신고는 매칭 id (회원 신고와 예전 채팅 신고는 NULL)
     -->
     <insert id="insertReport">
         INSERT INTO mingle_reports (
@@ -27,7 +27,7 @@
     </insert>
 
 
-    <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 / 채팅 신고는 content_id가 NULL끼리 같다고 본다) -->
+    <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 신고는 content_id가 NULL끼리 같다고 본다) -->
     <select id="countDuplicate" resultType="int">
         SELECT COUNT(*)
         FROM mingle_reports
@@ -65,6 +65,12 @@
             END AS targetPreview,
             CASE WHEN r.target_type = 'COMMENT' AND commentFeed.admin_deleted = 0
                  THEN commentFeed.title END AS targetFeedTitle,
+            chatMatch.id         AS targetMatchId,
+            chatMatch.status     AS targetMatchStatus,
+            chatMatch.matched_at AS targetMatchedAt,
+            CASE WHEN chatMatch.id IS NOT NULL THEN (
+                SELECT COUNT(*) FROM mingle_chat_messages cm WHERE cm.match_id = chatMatch.id
+            ) END AS targetMessageCount,
             NVL(targetUser.report_warning_count, 0) AS warningCount,
             NVL(targetUser.report_suspension_days, 0) AS totalSuspensionDays,
             targetUser.status   AS targetStatus,
@@ -92,6 +98,17 @@
               AND targetComment.id = r.target_content_id
         LEFT JOIN mingle_feeds commentFeed
                ON commentFeed.id = targetComment.feed_id
+        <!--
+            채팅 신고면 신고한 채팅방 (관리자 채팅 기록 열람)
+            target_content_id에 매칭 id가 들어 있고, 예전 신고는 내용 앞의 "매칭 #N에서 신고"에서 읽는다
+            두 사람의 매칭이 맞을 때만 잇는다
+        -->
+        LEFT JOIN mingle_matches chatMatch
+               ON r.target_type = 'MESSAGE'
+              AND chatMatch.id = NVL(r.target_content_id,
+                      TO_NUMBER(REGEXP_SUBSTR(r.reason_detail, '^[^#]+#([0-9]+)', 1, 1, NULL, 1)))
+              AND ((chatMatch.user1_id = r.reporter_id AND chatMatch.user2_id = r.target_id)
+                OR (chatMatch.user1_id = r.target_id   AND chatMatch.user2_id = r.reporter_id))
     </sql>
 
 

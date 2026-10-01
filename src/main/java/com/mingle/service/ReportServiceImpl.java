@@ -7,19 +7,24 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mingle.dto.ChatMessageResponse;
 import com.mingle.dto.CommentResponse;
 import com.mingle.dto.FeedResponse;
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.ReportChatResponse;
 import com.mingle.dto.ReportModerationHistory;
 import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportRequest;
 import com.mingle.dto.ReportResponse;
+import com.mingle.mapper.ChatMessageMapper;
 import com.mingle.mapper.FeedMapper;
+import com.mingle.mapper.MatchMapper;
 import com.mingle.mapper.ReportMapper;
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.ReportReason;
 import com.mingle.type.ReportSeverity;
 import com.mingle.util.TransactionUtils;
+import com.mingle.vo.MatchAccessVO;
 
 import lombok.extern.log4j.Log4j;
 
@@ -36,6 +41,9 @@ public class ReportServiceImpl implements ReportService {
     /** 누적 정지 기간이 이 값 이상이면 영구 정지한다. */
     private static final int PERMANENT_BAN_THRESHOLD_DAYS = 50;
 
+    /** 관리자 채팅 기록 열람 한 번에 받는 메시지 수 */
+    private static final int REPORT_CHAT_PAGE_SIZE = 50;
+
     /** 해결 처리 알림 (신고한 회원에게) */
     private static final String RESOLVED_MESSAGE = "신고하신 내용을 확인했습니다. 조치를 완료했어요.";
 
@@ -48,6 +56,13 @@ public class ReportServiceImpl implements ReportService {
 
     @Autowired
     private UserMapper userMapper;
+
+    /** 채팅 신고의 채팅방 확인 / 관리자 대화 기록 열람 */
+    @Autowired
+    private MatchMapper matchMapper;
+
+    @Autowired
+    private ChatMessageMapper chatMessageMapper;
 
     @Autowired
     private UserService userService;
@@ -88,6 +103,11 @@ public class ReportServiceImpl implements ReportService {
 
         String typeString = toTargetType(request.getReportType());
         Integer contentId = resolveContentId(typeString, request.getContentId(), targetUserId);
+
+        // 채팅 신고는 어느 채팅방인지 남겨 둔다 (관리자가 신고 화면에서 대화 기록을 열어 본다)
+        if ("MESSAGE".equals(typeString) && request.getMatchId() != null) {
+            contentId = resolveMatchId(request.getMatchId(), reporterId, targetUserId);
+        }
 
         if (reportMapper.countDuplicate(reporterId, targetUserId, typeString, contentId) > 0) {
             throw new IllegalArgumentException(duplicateMessage(typeString));
@@ -145,7 +165,7 @@ public class ReportServiceImpl implements ReportService {
     /**
      * 피드 글 / 댓글 신고면 그 글 / 댓글이 정말 신고당한 회원의 것인지 확인하고 id를 돌려준다
      * (남의 글 번호를 붙여 중복 확인을 피하거나 엉뚱한 글을 가리키지 못하게)
-     * 회원 / 채팅 신고는 null
+     * 회원 / 채팅 신고는 null (채팅방 id는 createReport에서 따로 넣는다)
      */
     private Integer resolveContentId(String type, Integer contentId, int targetUserId) {
 
@@ -173,6 +193,18 @@ public class ReportServiceImpl implements ReportService {
         }
 
         return contentId;
+    }
+
+    /** 신고한 채팅방이 정말 두 사람의 매칭인지 확인 (남의 채팅방 번호를 붙이지 못하게) */
+    private int resolveMatchId(int matchId, int reporterId, int targetUserId) {
+
+        MatchAccessVO access = matchMapper.selectMatchAccess(matchId, reporterId);
+
+        if (access == null || !access.isParticipant() || access.getPartnerId() != targetUserId) {
+            throw new IllegalArgumentException("신고할 채팅방을 찾을 수 없습니다.");
+        }
+
+        return matchId;
     }
 
     private String duplicateMessage(String type) {
@@ -259,6 +291,35 @@ public class ReportServiceImpl implements ReportService {
         log.info("신고 처리 - reportId: " + reportId + ", status: " + request.getStatus()
                 + ", banTarget: " + request.isBanTarget()
                 + (request.isBanTarget() ? ", banDays: " + (banDays == null ? "영구" : banDays) : ""));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ReportChatResponse getReportChat(int adminId, int reportId, int before) {
+
+        ReportResponse report = reportMapper.selectReport(reportId);
+
+        if (report == null || !"MESSAGE".equals(report.getTargetType()) || report.getTargetMatchId() == null) {
+            throw new IllegalArgumentException("채팅 기록을 볼 수 있는 신고가 아닙니다.");
+        }
+
+        int matchId = report.getTargetMatchId();
+
+        // 한 개 더 받아 보고 넘치면 이전 메시지가 더 있는 것 (오래된 순이라 맨 앞이 남는 한 개)
+        List<ChatMessageResponse> messages = chatMessageMapper.selectMessages(
+                matchId, Math.max(before, 0), REPORT_CHAT_PAGE_SIZE + 1);
+
+        boolean hasMore = messages.size() > REPORT_CHAT_PAGE_SIZE;
+
+        if (hasMore) {
+            messages.remove(0);
+        }
+
+        // 남의 대화를 보는 기능이라 누가 언제 어떤 신고의 채팅을 열었는지 남긴다
+        log.info("관리자 채팅 기록 열람 - adminId: " + adminId + ", reportId: " + reportId
+                + ", matchId: " + matchId + ", before: " + before + ", " + messages.size() + "건");
+
+        return new ReportChatResponse(messages, hasMore);
     }
 
     @Override

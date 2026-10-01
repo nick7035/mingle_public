@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.ReportChatResponse;
 import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportReasonResponse;
 import com.mingle.dto.ReportRequest;
@@ -32,6 +33,7 @@ import com.mingle.type.ReportReason;
  * 관리자 (security-context.xml의 /api/admin/** 는 ROLE_ADMIN만)
  *   GET  /api/admin/reports?status=&page=  신고 목록 (대기 중 먼저)
  *   PUT  /api/admin/reports/{reportId}     처리 (status, banTarget) → 204 (신고한 회원에게 알림)
+ *   GET  /api/admin/reports/{reportId}/messages?before=  채팅 신고의 대화 기록 (50개씩, 열람 로그 남김)
  *
  * 잘못된 입력이면 400 { message } (controller.advice.RestExceptionHandler)
  */
@@ -87,5 +89,15 @@ public class ReportRestController {
         reportService.processReport(reportId, request);
 
         return ResponseEntity.noContent().build();
+    }
+
+    // 채팅 신고의 대화 기록 (읽기 전용, before = 이미 받은 것 중 가장 오래된 메시지 id, 0이면 최근부터)
+    @GetMapping("/api/admin/reports/{reportId:\\d+}/messages")
+    public ResponseEntity<ReportChatResponse> getReportChat(
+            @PathVariable int reportId,
+            @RequestParam(defaultValue = "0") int before,
+            @LoginUserId int adminId) {
+
+        return ResponseEntity.ok(reportService.getReportChat(adminId, reportId, before));
     }
 }

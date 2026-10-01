@@ -32,6 +32,12 @@ public class ReportResponse {
     private String targetContentState;   // VISIBLE / ADMIN_DELETED / DELETED
     private String targetPreview;        // 글 제목 또는 댓글 내용 (삭제됐으면 null)
     private String targetFeedTitle;      // 댓글 신고일 때 댓글이 달린 글 제목
+
+    // 채팅 신고의 채팅방 (관리자 채팅 기록 열람, 매칭을 찾을 수 없으면 모두 null)
+    private Integer targetMatchId;
+    private String targetMatchStatus;    // ACTIVE / CANCELLED / DESTROYED
+    private Date targetMatchedAt;
+    private Integer targetMessageCount;
     private int warningCount;
     private int totalSuspensionDays;
     private String targetStatus;
