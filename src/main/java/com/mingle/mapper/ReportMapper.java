@@ -50,20 +50,6 @@ public interface ReportMapper {
 			@Param("reportId") int reportId,
 			@Param("status") String status);
 	
-	// 피드 글 신고 (target_id는 글 번호, 신고 시점의 제목·내용을 함께 남긴다)
-	int insertFeedReport(
-			@Param("reporterId") int reporterId,
-			@Param("targetUserId") int targetUserId,
-			@Param("reason") String reason,
-			@Param("detail") String detail,
-			@Param("title") String title,
-			@Param("content") String content);
-
-	// 이미 신고한 글인지
-	int countFeedReport(
-			@Param("reporterId") int reporterId,
-			@Param("feedId") int feedId);
-
 	// 같은 피드 글 / 댓글(type은 FEED / COMMENT)에 들어온 대기 중 신고를 한 회원들
 	List<Integer> selectPendingReporterIdsByContent(
 			@Param("type") String type,

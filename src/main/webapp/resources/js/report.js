@@ -13,20 +13,18 @@
 
 let reportPath = null;
 let reportReasonsLoaded = false;
-let reportType = -1;
-let reportFeedId = null;
 
 /* 채팅에서 신고했을 때만: 신고가 끝나면 그 방을 읽기 전용으로 바꾸라고 알린다 (report:blocked) */
 let reportBlockedMatchId = null;
 
-    reportTargetUserId = targetUserId;
-    reportMatchId = matchId || null;
-    reportType = targetType || -1;
-    reportFeedId = null;
+/* 피드 글 신고(openFeedReportModal)일 때만: 신고가 끝나면 그 글 카드를 피드에서 빼라고 알린다 (report:feed) */
+let reportFeedId = null;
+
 function openReportModal(path, blockedMatchId) {
 
     reportPath = path;
     reportBlockedMatchId = blockedMatchId || null;
+    reportFeedId = null;
     document.getElementById("reportForm").reset();
 
     const result = document.getElementById("reportResult");
@@ -39,10 +37,10 @@ function openReportModal(path, blockedMatchId) {
     document.getElementById("reportModal").classList.add("show");
 }
 
-// 피드 글 신고 (서버가 신고한 글을 신고한 사람의 피드에서도 숨긴다)
+// 피드 글 신고 (서버가 신고한 글을 신고한 사람의 피드에서도 숨기고, 화면은 그 카드를 바로 뺀다)
 function openFeedReportModal(feedId) {
 
-    openReportModal(null, null, 2);
+    openReportModal("/api/feeds/" + feedId + "/reports");
     reportFeedId = feedId;
 }
 
@@ -81,7 +79,6 @@ function submitReport(form) {
     const button = document.getElementById("reportSubmitBtn");
     button.disabled = true;
 
-  
     sendJson("POST", reportPath, {
         reason: form.elements["reason"].value,
         detail: form.elements["detail"].value.trim()
@@ -113,7 +110,7 @@ function submitReport(form) {
         .finally(function () {
             button.disabled = false;
         });
-    }
+}
 
 
 function showReportResult(message, success) {

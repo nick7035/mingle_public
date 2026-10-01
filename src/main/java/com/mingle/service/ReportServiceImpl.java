@@ -49,10 +49,6 @@ public class ReportServiceImpl implements ReportService {
     /** 관리자 목록 한 페이지 */
     private static final int ADMIN_PAGE_SIZE = 20;
 
-    /** mingle_reports.title VARCHAR2(100), content VARCHAR2(1000)은 바이트 기준이라 한글이 3바이트여도 넘지 않게 자른다 */
-    private static final int SNAPSHOT_TITLE_LENGTH = 30;
-    private static final int SNAPSHOT_CONTENT_LENGTH = 300;
-
     /** 누적 정지 기간이 이 값 이상이면 영구 정지한다. */
     private static final int PERMANENT_BAN_THRESHOLD_DAYS = 50;
 
@@ -90,30 +86,6 @@ public class ReportServiceImpl implements ReportService {
     @Autowired
     private NotificationService notificationService;
 
-
-    
-    @Autowired
-    private FeedMapper feedMapper;
-
-    @Override
-    @Transactional
-    public void createReport(int reporterId, ReportRequest request) {
-
-        if (request == null) {
-            throw new IllegalArgumentException("신고 내용을 입력해 주세요.");
-        }
-
-        // 피드 글 신고(reportType 2)는 회원 신고와 검증이 달라 따로 처리한다
-        if (request.getReportType() == 2) {
-            createFeedReport(reporterId, request);
-            return;
-        }
-
-        int targetUserId = request.getTargetUserId();
-
-        if (targetUserId == reporterId) {
-            throw new IllegalArgumentException("자기 자신은 신고할 수 없습니다.");
-        }
 
     /** 채팅 신고 : 참여자 확인 / 상대 찾기 */
     @Autowired
@@ -175,6 +147,9 @@ public class ReportServiceImpl implements ReportService {
                 + (feed.getContent() == null || feed.getContent().isEmpty() ? "" : "\n" + feed.getContent());
 
         saveReport(reporterId, feed.getUserId(), TARGET_FEED, feedId, request, null, snapshot);
+
+        // 신고한 글은 신고한 사람의 피드에서 숨긴다 (관심없음과 같은 mingle_feed_hidden)
+        feedMapper.insertFeedHidden(reporterId, feedId);
     }
 
     @Override
@@ -244,69 +219,6 @@ public class ReportServiceImpl implements ReportService {
                 + ", reason: " + request.getReason());
     }
 
-     /** 피드 글 신고: target_id는 글쓴이 회원 ID(관리자 목록·처리가 회원으로 본다), 
-      * 글 번호는 reason_detail 앞머리에 남기고, 신고한 글은 신고한 사람의 피드에서도 숨긴다 */
-    private void createFeedReport(int reporterId, ReportRequest request) {
-
-        Integer feedId = request.getFeedId();
-
-        if (feedId == null || feedId <= 0) {
-            throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
-        }
-
-        if (ReportReason.of(request.getReason()) == null) {
-            throw new IllegalArgumentException("신고 사유를 골라 주세요.");
-        }
-
-        FeedResponse feed = feedMapper.selectFeed(reporterId, feedId);
-
-        if (feed == null) {
-            throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
-        }
-
-        if (feed.getUserId() == reporterId) {
-            throw new IllegalArgumentException("내 글은 신고할 수 없습니다.");
-        }
-
-        if (reportMapper.countFeedReport(reporterId, feedId) > 0) {
-            throw new IllegalArgumentException("이미 신고한 글입니다.");
-        }
-
-            String detail = (request.getDetail() == null) ? "" : request.getDetail().trim();
-
-        if (detail.length() > MAX_DETAIL_LENGTH) {
-            throw new IllegalArgumentException("신고 내용은 " + MAX_DETAIL_LENGTH + "자까지 쓸 수 있습니다.");
-        }
-
-        // mingle_reports에는 글 번호 컬럼이 없어서, 어느 글인지를 내용 앞에 남겨 둔다 (중복 신고 확인에도 쓴다)
-        detail = "피드 #" + feedId + "에서 신고" + (detail.isEmpty() ? "" : " · " + detail);
-
-        if (detail.length() > MAX_DETAIL_LENGTH) {
-            detail = detail.substring(0, MAX_DETAIL_LENGTH);
-        }
-
-        // target_id는 글쓴이 (관리자 목록·처리가 target_id를 회원으로 본다)
-        reportMapper.insertFeedReport(
-                reporterId,
-                feed.getUserId(),
-                request.getReason(),
-                detail,
-                cut(feed.getTitle(), SNAPSHOT_TITLE_LENGTH),
-                cut(feed.getContent(), SNAPSHOT_CONTENT_LENGTH));
-
-        // 신고한 글은 신고한 사람의 피드에서도 숨긴다 (1단계에서 만든 관심없음과 같은 저장소)
-        feedMapper.insertFeedHidden(reporterId, feedId);
-
-        log.info("피드 신고 등록 - reporterId: " + reporterId + ", feedId: " + feedId
-                + ", reason: " + request.getReason());
-    }
-
-    private String cut(String text, int max) {
-
-        if (text == null) {
-            return null;
-        }
-        return (text.length() <= max) ? text : text.substring(0, max);
     private String truncate(String text, int maxLength) {
         return (text == null || text.length() <= maxLength) ? text : text.substring(0, maxLength);
     }

@@ -27,34 +27,6 @@
         )
     </insert>
 
-        <!-- 피드 글 신고: target_id는 글쓴이(신고당한 회원) ID, 어느 글인지는 reason_detail 앞머리("피드 #글번호에서 신고")와 제목·내용에 남긴다 -->
-    <insert id="insertFeedReport">
-        INSERT INTO mingle_reports (
-            id, reporter_id, target_type, target_id, reason_type, reason_detail, status, created_at, title, content
-        )
-        VALUES (
-            seq_mingle_reports.NEXTVAL,
-            #{reporterId},
-            'FEED',
-            #{targetUserId},
-            #{reason},
-            #{detail, jdbcType=VARCHAR},
-            'PENDING',
-            SYSDATE,
-            #{title, jdbcType=VARCHAR},
-            #{content, jdbcType=VARCHAR}
-        )
-    </insert>
-
-    <!-- 이미 신고한 글인지 (reason_detail 앞머리의 글 번호로 확인) -->
-    <select id="countFeedReport" resultType="int">
-        SELECT COUNT(*)
-        FROM mingle_reports
-        WHERE reporter_id = #{reporterId}
-          AND target_type = 'FEED'
-          AND reason_detail LIKE '피드 #' || #{feedId} || '에서 신고%'
-    </select>
-
     <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 신고는 content_id가 NULL끼리 같다고 본다) -->
     <select id="countDuplicate" resultType="int">
         SELECT COUNT(*)
