@@ -473,6 +473,10 @@ function createFeedCard(feed) {
         top.appendChild(actions);
     }
 
+    // 남의 글에는 ⋯ 메뉴 (관심없음)
+    if (!mine) {
+        top.appendChild(createFeedMenu(feed, card));
+    }
 
     /* 제목 / 내용 / 사진 */
 
@@ -534,7 +538,7 @@ function createFeedCard(feed) {
     bottom.appendChild(likeButton);
     bottom.appendChild(commentButton);
     bottom.appendChild(time);
-    bottom.appendChild(createFlagActions(feed.userId));
+    // bottom.appendChild(createFlagActions(feed.userId));
 
     card.appendChild(bottom);
 
@@ -768,8 +772,103 @@ function changeMeetupJoin(feedId, method, card, button) {
         });
 }
 
+/* =========================================================
+   남의 글 ⋯ 메뉴 (관심없음)
+   ========================================================= */
 
-/* 신고 버튼 */
+function createFeedMenu(feed, card) {
+
+    const menu = document.createElement("span");
+    menu.classList.add("feed-menu");
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.classList.add("feed-menu-btn");
+    toggle.title = "더보기";
+    toggle.textContent = "⋯";
+
+    const dropdown = document.createElement("div");
+    dropdown.classList.add("feed-menu-dropdown");
+    dropdown.hidden = true;
+
+    dropdown.appendChild(createFeedMenuItem("관심없음", false, function () {
+        hideFeed(feed.id, card);
+    }));
+
+    dropdown.appendChild(createFeedMenuItem("신고", true, function () {
+        openFeedReportModal(feed.id);
+    }));
+
+    toggle.addEventListener("click", function (event) {
+
+        // 바깥을 누르면 닫는 리스너가 바로 닫지 않게 막는다
+        event.stopPropagation();
+
+        const willOpen = dropdown.hidden;
+
+        closeFeedMenus();
+        dropdown.hidden = !willOpen;
+    });
+
+    menu.appendChild(toggle);
+    menu.appendChild(dropdown);
+
+    return menu;
+}
+
+
+function createFeedMenuItem(label, danger, onClick) {
+
+    const item = document.createElement("button");
+    item.type = "button";
+    item.classList.add("feed-menu-item");
+    item.classList.toggle("danger", danger);
+    item.textContent = label;
+
+    item.addEventListener("click", function () {
+        closeFeedMenus();
+        onClick();
+    });
+
+    return item;
+}
+
+
+function closeFeedMenus() {
+
+    document.querySelectorAll(".feed-menu-dropdown").forEach(function (dropdown) {
+        dropdown.hidden = true;
+    });
+}
+
+
+/* 관심없음 PUT /api/feeds/{feedId}/hidden → 카드를 뺀다 */
+function hideFeed(feedId, card) {
+
+    sendJson("PUT", "/api/feeds/" + feedId + "/hidden")
+        .then(function () {
+            removeFeedCard(card);
+        })
+        .catch(function (error) {
+
+            console.error("관심없음 오류:", error);
+            alert(error.message);
+        });
+}
+
+
+function removeFeedCard(card) {
+
+    card.remove();
+
+    const list = document.getElementById("feedList");
+
+    if (!list.querySelector(".feed-card") && document.getElementById("feedMoreBtn").hidden) {
+        list.textContent = "아직 올라온 글이 없습니다.";
+    }
+}
+
+/* 신고 버튼 
 function createFlagActions(userId) {
 
     const wrap = document.createElement("span");
@@ -794,7 +893,7 @@ function createFlagActions(userId) {
     wrap.appendChild(reportButton);
 
     return wrap;
-}
+} */
 
 
 function setLikeButton(button, feed) {
@@ -1429,5 +1528,25 @@ document.addEventListener("click", function (event) {
         .finally(function () {
 
             button.disabled = false;
-        });
+        });       
+});
+
+    // 메뉴 바깥을 누르거나 Esc를 누르면 닫는다 
+    document.addEventListener("click", closeFeedMenus); 
+            
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {   
+            closeFeedMenus();   
+        }   
+});      
+
+    // 신고가 접수된 글은 내 피드에서 바로 뺀다 (서버도 숨김 처리한다)
+    document.addEventListener("report:feed", function (event) {
+
+    const card = findFeedCard(event.detail.feedId);
+
+        if (card) {
+            removeFeedCard(card);
+        }
 });

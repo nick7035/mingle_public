@@ -1033,3 +1033,83 @@ img.meetup-seat {
     background: var(--border);
     border-radius: 10px;
 }
+
+/* =========================================================
+   남의 글 ⋯ 메뉴 (관심없음 / 신고)
+   ========================================================= */
+
+.feed-menu {
+    position: relative;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* 관리자에게는 삭제 버튼 옆에 붙는다 */
+.feed-actions + .feed-menu {
+    margin-left: 6px;
+}
+
+.feed-menu-btn {
+    width: 30px;
+    height: 30px;
+
+    border: none;
+    border-radius: 50%;
+    background: none;
+
+    color: var(--text-muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.feed-menu-btn:hover,
+.feed-menu-btn:focus-visible {
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+.feed-menu-dropdown {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    z-index: 20;
+
+    min-width: 130px;
+    padding: 6px;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.feed-menu-dropdown[hidden] {
+    display: none;
+}
+
+.feed-menu-item {
+    display: block;
+    width: 100%;
+
+    padding: 10px 12px;
+
+    border: none;
+    border-radius: 10px;
+    background: none;
+
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.feed-menu-item:hover {
+    background: var(--surface-alt);
+}
+
+.feed-menu-item.danger {
+    color: #f87171;
+}

@@ -72,6 +72,13 @@ public interface FeedMapper {
 	boolean existsFeedLike(
 			@Param("feedId") int feedId,
 			@Param("userId") int userId);
+	
+	/* ================= 관심없음 (내 피드에서 숨기기) ================= */
+			
+	// 이 글을 내 피드에서 숨긴다 (이미 숨겼으면 아무것도 하지 않는다)
+	int insertFeedHidden(
+			@Param("userId") int userId,
+			@Param("feedId") int feedId);
 
 
 	/* ================= 모임글 ================= */

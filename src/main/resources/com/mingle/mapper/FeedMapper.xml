@@ -86,9 +86,15 @@
     </insert>
 
 
-    <!-- 탭 필터 (전체 피드 / 내가 쓴 글 / 카테고리별) -->
-    <sql id="feedFilterWhere">
+     <sql id="feedFilterWhere">
         <where>
+            <!-- 관심없음으로 숨긴 글은 내 피드에서 뺀다 -->
+            AND NOT EXISTS (
+                SELECT 1
+                FROM mingle_feed_hidden h
+                WHERE h.user_id = #{userId}
+                  AND h.feed_id = f.id
+            )
             <if test="category != null and category != ''">
                 AND f.category = #{category}
             </if>
@@ -170,6 +176,19 @@
         FROM mingle_feeds
         WHERE image_url = #{imageUrl}
     </select>
+
+    <!-- 관심없음: 내 피드에서 숨김 (이미 숨겼으면 넣지 않는다) -->
+    <insert id="insertFeedHidden">
+        INSERT INTO mingle_feed_hidden (user_id, feed_id, created_at)
+        SELECT #{userId}, #{feedId}, SYSDATE
+        FROM dual
+        WHERE NOT EXISTS (
+        SELECT 1
+        FROM mingle_feed_hidden h
+        WHERE h.user_id = #{userId}
+        AND h.feed_id = #{feedId}
+        )
+    </insert>
 
 
     <!-- ================================================================

@@ -14,4 +14,5 @@ public class ReportRequest {
     private String reason;   // type.ReportReason
     private String detail;   // 선택
     private Integer matchId;
+    private Integer feedId;   // 피드 글 신고(reportType 2)일 때만, 글 번호
 }

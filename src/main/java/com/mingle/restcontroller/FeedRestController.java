@@ -94,6 +94,17 @@ public class FeedRestController {
         return ResponseEntity.noContent().build();
     }
 
+    // 관심없음: 이 글을 내 피드에서 숨긴다 (204)
+    @PutMapping("/{feedId}/hidden")
+    public ResponseEntity<Void> hideFeed(
+            @PathVariable int feedId,
+            @LoginUserId int userId) {
+
+        feedService.hideFeed(userId, feedId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 
     // 좋아요 → 바뀐 피드 (여러 번 보내도 한 번만)
     @PutMapping("/{feedId}/like")

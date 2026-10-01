@@ -234,6 +234,21 @@ public class FeedServiceImpl implements FeedService {
 
     @Override
     @Transactional
+    public void hideFeed(int userId, int feedId) {
+
+        // 없는 글이면 여기서 걸린다
+        FeedResponse feed = getFeed(userId, feedId);
+
+        if (feed.getUserId() == userId) {
+            throw new IllegalArgumentException("내 글은 숨길 수 없습니다.");
+        }
+
+        feedMapper.insertFeedHidden(userId, feedId);
+    }
+
+
+    @Override
+    @Transactional
     public FeedResponse like(int userId, int feedId) {
 
         // 없는 글이면 여기서 걸린다

@@ -11,12 +11,14 @@ let reportTargetUserId = null;
 let reportMatchId = null;
 let reportReasonsLoaded = false;
 let reportType = -1;
+let reportFeedId = null;
 
 function openReportModal(targetUserId, matchId,targetType) {
 
     reportTargetUserId = targetUserId;
     reportMatchId = matchId || null;
     reportType = targetType || -1;
+    reportFeedId = null;
     document.getElementById("reportForm").reset();
 
     const result = document.getElementById("reportResult");
@@ -27,6 +29,13 @@ function openReportModal(targetUserId, matchId,targetType) {
     }
 
     document.getElementById("reportModal").classList.add("show");
+}
+
+// 피드 글 신고 (서버가 신고한 글을 신고한 사람의 피드에서도 숨긴다)
+function openFeedReportModal(feedId) {
+
+    openReportModal(null, null, 2);
+    reportFeedId = feedId;
 }
 
 
@@ -65,7 +74,8 @@ function submitReport(form) {
     button.disabled = true;
 
     sendJson("POST", "/api/reports", {
-        targetUserId: reportTargetUserId,
+        targetUserId: reportTargetUserId || 0,
+        feedId: reportFeedId,
         reportType: reportType,
         reason: form.elements["reason"].value,
         detail: form.elements["detail"].value.trim(),
@@ -81,6 +91,13 @@ function submitReport(form) {
             if (reportMatchId !== null) {
                 document.dispatchEvent(new CustomEvent("report:blocked", {
                     detail: { matchId: reportMatchId }
+                }));
+            }
+
+            // 피드 글을 신고했다면 그 글 카드(피드)를 바로 뺀다
+            if (reportFeedId !== null) {
+                document.dispatchEvent(new CustomEvent("report:feed", {
+                    detail: { feedId: reportFeedId }
                 }));
             }
 

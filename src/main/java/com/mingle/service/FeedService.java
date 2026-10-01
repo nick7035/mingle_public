@@ -51,6 +51,12 @@ public interface FeedService {
      */
     void deleteFeed(int userId, int feedId, boolean admin);
 
+    /**
+     * 관심없음 (이 글을 내 피드에서 숨긴다, 이미 숨겼으면 그대로)
+     * 없는 글이거나 내 글이면 IllegalArgumentException
+     */
+    void hideFeed(int userId, int feedId);
+
     /** 좋아요 (이미 눌렀으면 그대로, 누른 뒤의 피드를 돌려준다) */
     FeedResponse like(int userId, int feedId);
 
