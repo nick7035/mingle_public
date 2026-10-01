@@ -27,6 +27,10 @@
         )
     </insert>
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> d655cdbd1f06a8586c4ffdb1ced233d96693bdcd
     <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 신고는 content_id가 NULL끼리 같다고 본다) -->
     <select id="countDuplicate" resultType="int">
         SELECT COUNT(*)
