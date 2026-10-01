@@ -171,6 +171,10 @@ function createReportCard(report) {
         "접수 경로: " + (REPORT_TARGET_LABEL[report.targetType] || "회원")
         + " · 신고자: " + report.reporterNickname + " · " + formatDateTime(report.createdAt)));
 
+    if (report.targetContentState) {
+        card.appendChild(createReportTarget(report));
+    }
+
     card.appendChild(element("div", "report-guidance", report.severityGuidance || "증빙을 확인한 뒤 운영자가 판단"));
 
     if (report.detail) {
@@ -184,6 +188,54 @@ function createReportCard(report) {
     }
 
     return card;
+}
+
+
+/*
+   피드 글 / 댓글 신고의 신고된 글 미리보기 + 바로가기 (새 탭)
+   /feeds?feedId= 는 그 글을 맨 위에 댓글을 연 채로 보여 주고, &commentId= 가 있으면 그 댓글까지 내려가 강조한다
+*/
+function createReportTarget(report) {
+
+    const isComment = report.targetType === "COMMENT";
+    const state = report.targetContentState;
+
+    const box = element("div", "report-target");
+    const body = element("div", "report-target-body");
+
+    let label = (isComment ? "신고된 댓글" : "신고된 게시물 #" + report.targetContentId);
+
+    if (isComment && report.targetFeedId) {
+        label += " · 게시물 #" + report.targetFeedId
+            + (report.targetFeedTitle ? " \"" + report.targetFeedTitle + "\"" : " (관리자 삭제됨)");
+    }
+
+    body.appendChild(element("span", "report-target-label", label));
+
+    const preview = {
+        VISIBLE: report.targetPreview,
+        ADMIN_DELETED: "관리자 삭제됨",
+        DELETED: isComment ? "작성자가 삭제한 댓글입니다" : "작성자가 삭제한 글입니다"
+    }[state];
+
+    const text = element("span", "report-target-text", preview || "");
+    text.classList.toggle("removed", state !== "VISIBLE");
+    body.appendChild(text);
+
+    box.appendChild(body);
+
+    // 작성자가 지운 글 / 댓글은 갈 곳이 없다 (관리자 삭제는 피드에 "관리자에 의해 삭제" 자리가 남아 있다)
+    if (state !== "DELETED" && report.targetFeedId) {
+
+        const link = element("a", "report-target-link", isComment ? "댓글 보기 ↗" : "피드에서 보기 ↗");
+        link.href = contextPath + "/feeds?feedId=" + report.targetFeedId
+            + (isComment ? "&commentId=" + report.targetContentId : "");
+        link.target = "_blank";
+        link.rel = "noopener";
+        box.appendChild(link);
+    }
+
+    return box;
 }
 
 

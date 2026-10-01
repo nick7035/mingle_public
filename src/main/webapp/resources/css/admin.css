@@ -335,6 +335,65 @@
     line-height: 1.5;
 }
 
+/* 피드 글 / 댓글 신고의 신고된 글 미리보기 + 바로가기 */
+.report-target {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px dashed var(--info);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.report-target-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.report-target-label {
+    color: var(--info);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.report-target-text {
+    color: var(--text);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.report-target-text.removed {
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.report-target-link {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border: 1px solid var(--info);
+    border-radius: 8px;
+    color: var(--info);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.report-target-link:hover,
+.report-target-link:focus-visible {
+    background: var(--info);
+    color: var(--surface);
+    outline: none;
+}
+
 .report-moderation-badge {
     display: inline-block;
     margin: 0 0 8px;

@@ -47,6 +47,24 @@
             targetProfile.nickname   AS targetNickname,
             r.target_type       AS targetType,
             r.target_content_id AS targetContentId,
+            CASE r.target_type
+                WHEN 'FEED'    THEN targetFeed.id
+                WHEN 'COMMENT' THEN commentFeed.id
+            END AS targetFeedId,
+            CASE
+                WHEN r.target_type = 'FEED'    AND targetFeed.id IS NULL THEN 'DELETED'
+                WHEN r.target_type = 'FEED'    AND targetFeed.admin_deleted = 1 THEN 'ADMIN_DELETED'
+                WHEN r.target_type = 'COMMENT' AND (targetComment.id IS NULL OR commentFeed.id IS NULL) THEN 'DELETED'
+                WHEN r.target_type = 'COMMENT' AND targetComment.admin_deleted = 1 THEN 'ADMIN_DELETED'
+                WHEN r.target_type = 'COMMENT' AND targetComment.deleted = 1 THEN 'DELETED'
+                WHEN r.target_type IN ('FEED', 'COMMENT') THEN 'VISIBLE'
+            END AS targetContentState,
+            CASE r.target_type
+                WHEN 'FEED'    THEN CASE WHEN targetFeed.admin_deleted = 0 THEN targetFeed.title END
+                WHEN 'COMMENT' THEN CASE WHEN targetComment.deleted = 0 THEN targetComment.content END
+            END AS targetPreview,
+            CASE WHEN r.target_type = 'COMMENT' AND commentFeed.admin_deleted = 0
+                 THEN commentFeed.title END AS targetFeedTitle,
             NVL(targetUser.report_warning_count, 0) AS warningCount,
             NVL(targetUser.report_suspension_days, 0) AS totalSuspensionDays,
             targetUser.status   AS targetStatus,
@@ -65,6 +83,15 @@
                ON targetProfile.user_id = r.target_id
          LEFT JOIN mingle_users targetUser
              ON targetUser.id = r.target_id
+        <!-- 피드 글 / 댓글 신고면 신고된 글 / 댓글 (관리자 화면에서 미리보기 + 바로가기) -->
+        LEFT JOIN mingle_feeds targetFeed
+               ON r.target_type = 'FEED'
+              AND targetFeed.id = r.target_content_id
+        LEFT JOIN mingle_feed_comments targetComment
+               ON r.target_type = 'COMMENT'
+              AND targetComment.id = r.target_content_id
+        LEFT JOIN mingle_feeds commentFeed
+               ON commentFeed.id = targetComment.feed_id
     </sql>
 
 

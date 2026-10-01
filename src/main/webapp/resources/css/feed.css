@@ -359,6 +359,14 @@
     box-shadow: 0 0 0 1px var(--gold);
 }
 
+/* 관리자 신고 화면의 "댓글 보기"로 들어왔을 때 신고된 댓글을 잠깐 강조 */
+.comment-item.notice-flash {
+    border-radius: 8px;
+    background: var(--gold-soft);
+    box-shadow: 0 0 0 2px var(--gold);
+    transition: background 0.4s, box-shadow 0.4s;
+}
+
 .feed-top {
     display: flex;
     align-items: flex-start;

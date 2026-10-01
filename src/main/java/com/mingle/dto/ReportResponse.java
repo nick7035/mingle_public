@@ -26,6 +26,12 @@ public class ReportResponse {
     private String targetNickname;
     private String targetType;
     private Integer targetContentId;  // 피드 글 / 댓글 신고일 때 그 글 / 댓글 id
+
+    // 피드 글 / 댓글 신고의 바로가기 / 미리보기 (회원 / 채팅 신고는 모두 null)
+    private Integer targetFeedId;        // 이동할 글 id (댓글이면 댓글이 달린 글, 글이 지워졌으면 null)
+    private String targetContentState;   // VISIBLE / ADMIN_DELETED / DELETED
+    private String targetPreview;        // 글 제목 또는 댓글 내용 (삭제됐으면 null)
+    private String targetFeedTitle;      // 댓글 신고일 때 댓글이 달린 글 제목
     private int warningCount;
     private int totalSuspensionDays;
     private String targetStatus;

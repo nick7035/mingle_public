@@ -21,6 +21,9 @@ let myGender = null;
 // 수정 중인 글 (null이면 새 글쓰기)
 let editingFeedId = null;
 
+// 댓글을 다 그린 뒤 강조할 댓글 (/feeds?feedId=&commentId=, 관리자 신고 화면에서 들어올 때)
+let noticeCommentId = null;
+
 // 지금 보고 있는 탭 (feed-tabs 버튼의 data-category / data-mine)
 let currentTabCategory = "";
 let currentTabMine = false;
@@ -56,10 +59,12 @@ document.addEventListener("DOMContentLoaded", function () {
             startFeedTab(document.querySelector(".feed-tab.active"));
 
             // 댓글 알림을 눌러 들어왔으면 그 글을 맨 위에 댓글을 연 채로 보여 준다 (/feeds?feedId=)
-            const noticeFeedId = new URLSearchParams(location.search).get("feedId");
+            // 관리자 신고 화면의 "댓글 보기"는 &commentId= 를 붙여 그 댓글까지 내려가 강조한다
+            const params = new URLSearchParams(location.search);
+            const noticeFeedId = params.get("feedId");
 
             if (noticeFeedId) {
-                openNoticeFeed(noticeFeedId);
+                openNoticeFeed(noticeFeedId, params.get("commentId"));
             }
         });
 
@@ -357,7 +362,7 @@ function startFeedTab(tab) {
    목록에 아직 없으면 맨 위에 끼워 넣고, 댓글을 열고, 그 글의 댓글 / 좋아요 알림을 읽음 처리한다
    (목록을 불러올 때는 이미 있는 카드를 건너뛰므로 두 번 나오지 않는다)
 */
-function openNoticeFeed(feedId) {
+function openNoticeFeed(feedId, commentId) {
 
     fetchJson("/api/feeds/" + feedId)
         .then(function (feed) {
@@ -371,8 +376,13 @@ function openNoticeFeed(feedId) {
 
             card.classList.add("highlight");
 
+            // 댓글은 불러온 뒤에 그려지므로 renderComments가 끝나면 강조한다
+            noticeCommentId = commentId || null;
+
             if (!card.querySelector(".comment-box")) {
                 toggleComments(feed.id, card);
+            } else if (noticeCommentId) {
+                highlightNoticeComment(card);
             }
 
             card.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -397,6 +407,33 @@ function openNoticeFeed(feedId) {
 function findFeedCard(feedId) {
 
     return document.querySelector('.feed-card[data-feed-id="' + feedId + '"]');
+}
+
+
+/* /feeds?feedId=&commentId= 로 들어왔을 때 그 댓글까지 내려가 잠깐 강조 (답글이면 접힌 답글을 편다) */
+function highlightNoticeComment(container) {
+
+    const item = container.querySelector('.comment-item[data-comment-id="' + noticeCommentId + '"]');
+
+    noticeCommentId = null;
+
+    if (!item) {
+        return;
+    }
+
+    const repliesBox = item.closest(".comment-replies");
+
+    if (repliesBox && repliesBox.hidden) {
+        repliesBox.hidden = false;
+        updateReplyToggle(repliesBox.closest(".comment-thread"));
+    }
+
+    item.scrollIntoView({ behavior: "smooth", block: "center" });
+    item.classList.add("notice-flash");
+
+    setTimeout(function () {
+        item.classList.remove("notice-flash");
+    }, 3000);
 }
 
 
@@ -1131,6 +1168,10 @@ function renderComments(comments, feedId, list, card) {
     });
 
     updateCommentCount(list, card);
+
+    if (noticeCommentId) {
+        highlightNoticeComment(list);
+    }
 }
 
 
