@@ -83,10 +83,7 @@ public class ReportServiceImpl implements ReportService {
     @Autowired
     private NotificationService notificationService;
 
-<<<<<<< HEAD
 
-=======
->>>>>>> d655cdbd1f06a8586c4ffdb1ced233d96693bdcd
     /** 채팅 신고 : 참여자 확인 / 상대 찾기 */
     @Autowired
     private MatchService matchService;
@@ -148,11 +145,7 @@ public class ReportServiceImpl implements ReportService {
 
         saveReport(reporterId, feed.getUserId(), TARGET_FEED, feedId, request, null, snapshot);
 
-<<<<<<< HEAD
         // 신고한 글은 신고한 사람의 피드에서 숨긴다 (관심없음과 같은 mingle_feed_hidden)
-=======
-        // 신고한 글은 신고한 사람의 피드에서도 숨긴다 (관심없음과 같은 저장소)
->>>>>>> d655cdbd1f06a8586c4ffdb1ced233d96693bdcd
         feedMapper.insertFeedHidden(reporterId, feedId);
     }
 

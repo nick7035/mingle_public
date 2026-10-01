@@ -17,11 +17,7 @@ let reportReasonsLoaded = false;
 /* 채팅에서 신고했을 때만: 신고가 끝나면 그 방을 읽기 전용으로 바꾸라고 알린다 (report:blocked) */
 let reportBlockedMatchId = null;
 
-<<<<<<< HEAD
 /* 피드 글 신고(openFeedReportModal)일 때만: 신고가 끝나면 그 글 카드를 피드에서 빼라고 알린다 (report:feed) */
-=======
-/* 피드 글을 신고했을 때만: 신고가 끝나면 그 글 카드를 빼라고 알린다 (report:feed) */
->>>>>>> d655cdbd1f06a8586c4ffdb1ced233d96693bdcd
 let reportFeedId = null;
 
 function openReportModal(path, blockedMatchId) {

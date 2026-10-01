@@ -49,11 +49,7 @@ public interface ReportMapper {
 	int updateReportStatus(
 			@Param("reportId") int reportId,
 			@Param("status") String status);
-<<<<<<< HEAD
 	
-=======
-
->>>>>>> d655cdbd1f06a8586c4ffdb1ced233d96693bdcd
 	// 같은 피드 글 / 댓글(type은 FEED / COMMENT)에 들어온 대기 중 신고를 한 회원들
 	List<Integer> selectPendingReporterIdsByContent(
 			@Param("type") String type,
