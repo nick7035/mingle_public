@@ -1,6 +1,7 @@
 package com.mingle.service;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.ReportChatResponse;
 import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportRequest;
 import com.mingle.dto.ReportResponse;
@@ -41,6 +42,23 @@ public interface ReportService {
 
     /** 처리 (다시 처리하면 상태만 바뀐다), 없는 신고거나 상태가 잘못됐으면 IllegalArgumentException */
     void processReport(int reportId, ReportProcessRequest request);
+
+    /**
+     * 피드에서 바로 정지할 때 (AdminUserService.banUser)
+     * 신고 처리와 같은 규칙으로 누적 정지일을 반영해 정지하고 (누적 50일이면 영구),
+     * 그 글 / 댓글에 들어와 있던 대기 중 신고도 함께 해결 처리한다.
+     * 글 / 댓글을 "관리자에 의해 삭제"로 바꾸는 것은 호출하는 쪽에서 한다.
+     *
+     * @param contentType FEED / COMMENT
+     */
+    /**
+     * 채팅 신고의 대화 기록 (관리자 열람, 읽기 전용)
+     * before가 0이면 최근 메시지부터, 아니면 그 메시지보다 이전 것을 받는다
+     * 채팅 신고가 아니거나 채팅방을 찾을 수 없으면 IllegalArgumentException
+     */
+    ReportChatResponse getReportChat(int adminId, int reportId, int before);
+
+    void banForContent(int userId, Integer banDays, String banReason, String contentType, int contentId);
 
     /** 정지 후 3개월간 추가 위반이 없는 회원의 누적 정지일을 초기화한다. */
     int resetExpiredModerationHistory();

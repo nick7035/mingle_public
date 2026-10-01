@@ -171,6 +171,12 @@ function createReportCard(report) {
         "접수 경로: " + (REPORT_TARGET_LABEL[report.targetType] || "회원")
         + " · 신고자: " + report.reporterNickname + " · " + formatDateTime(report.createdAt)));
 
+    if (report.targetContentState) {
+        card.appendChild(createReportTarget(report));
+    } else if (report.targetType === "MESSAGE") {
+        card.appendChild(createChatTarget(report));
+    }
+
     card.appendChild(element("div", "report-guidance", report.severityGuidance || "증빙을 확인한 뒤 운영자가 판단"));
 
     if (report.detail) {
@@ -185,6 +191,337 @@ function createReportCard(report) {
 
     return card;
 }
+
+
+/*
+   피드 글 / 댓글 신고의 신고된 글 미리보기 + 바로가기 (새 탭)
+   /feeds?feedId= 는 그 글을 맨 위에 댓글을 연 채로 보여 주고, &commentId= 가 있으면 그 댓글까지 내려가 강조한다
+*/
+function createReportTarget(report) {
+
+    const isComment = report.targetType === "COMMENT";
+    const state = report.targetContentState;
+
+    const box = element("div", "report-target");
+    const body = element("div", "report-target-body");
+
+    let label = (isComment ? "신고된 댓글" : "신고된 게시물 #" + report.targetContentId);
+
+    if (isComment && report.targetFeedId) {
+        label += " · 게시물 #" + report.targetFeedId
+            + (report.targetFeedTitle ? " \"" + report.targetFeedTitle + "\"" : " (관리자 삭제됨)");
+    }
+
+    body.appendChild(element("span", "report-target-label", label));
+
+    const preview = {
+        VISIBLE: report.targetPreview,
+        ADMIN_DELETED: "관리자 삭제됨",
+        DELETED: isComment ? "작성자가 삭제한 댓글입니다" : "작성자가 삭제한 글입니다"
+    }[state];
+
+    const text = element("span", "report-target-text", preview || "");
+    text.classList.toggle("removed", state !== "VISIBLE");
+    body.appendChild(text);
+
+    box.appendChild(body);
+
+    // 작성자가 지운 글 / 댓글은 갈 곳이 없다 (관리자 삭제는 피드에 "관리자에 의해 삭제" 자리가 남아 있다)
+    if (state !== "DELETED" && report.targetFeedId) {
+
+        const link = element("a", "report-target-link", isComment ? "댓글 보기 ↗" : "피드에서 보기 ↗");
+        link.href = contextPath + "/feeds?feedId=" + report.targetFeedId
+            + (isComment ? "&commentId=" + report.targetContentId : "");
+        link.target = "_blank";
+        link.rel = "noopener";
+        box.appendChild(link);
+    }
+
+    return box;
+}
+
+
+/* =========================================================
+   채팅 신고의 대화 기록 열람 (읽기 전용 모달)
+   GET /api/admin/reports/{id}/messages?before=  → { messages(오래된 순), hasMore }
+   ========================================================= */
+
+const MATCH_STATUS_LABEL = {
+    ACTIVE: "대화 중",
+    CANCELLED: "한 명이 나감",
+    DESTROYED: "대화 종료됨"
+};
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+// 지금 열려 있는 채팅 기록 (sequence: 창을 다시 열면 이전 요청의 응답은 버린다)
+const reportChatState = {
+    report: null,
+    messages: [],
+    hasMore: false,
+    loading: false,
+    sequence: 0
+};
+
+
+function createChatTarget(report) {
+
+    const box = element("div", "report-target");
+    const body = element("div", "report-target-body");
+
+    if (!report.targetMatchId) {
+
+        body.appendChild(element("span", "report-target-label", "신고된 채팅"));
+        body.appendChild(element("span", "report-target-text removed", "어느 채팅방인지 알 수 없는 신고입니다"));
+        box.appendChild(body);
+        return box;
+    }
+
+    body.appendChild(element("span", "report-target-label", "신고된 채팅 · 매칭 #" + report.targetMatchId));
+    body.appendChild(element("span", "report-target-text",
+        "메시지 " + (report.targetMessageCount || 0) + "개 · "
+        + (MATCH_STATUS_LABEL[report.targetMatchStatus] || report.targetMatchStatus)));
+    box.appendChild(body);
+
+    const button = element("button", "report-target-link", "채팅 기록 보기");
+    button.type = "button";
+    button.addEventListener("click", function () {
+        openReportChat(report);
+    });
+    box.appendChild(button);
+
+    return box;
+}
+
+
+function openReportChat(report) {
+
+    reportChatState.report = report;
+    reportChatState.messages = [];
+    reportChatState.hasMore = false;
+    reportChatState.loading = false;
+    reportChatState.sequence++;
+
+    document.getElementById("reportChatTitle").textContent = "채팅 기록 · 매칭 #" + report.targetMatchId;
+    document.getElementById("reportChatSub").textContent =
+        report.reporterNickname + " ↔ " + report.targetNickname
+        + (report.targetMatchedAt ? " · " + formatDay(report.targetMatchedAt) + " 매칭" : "")
+        + " · 읽기 전용";
+    document.getElementById("reportChatTargetName").textContent = report.targetNickname + " (신고 대상)";
+    document.getElementById("reportChatReporterName").textContent = report.reporterNickname + " (신고자)";
+
+    const log = document.getElementById("reportChatLog");
+    log.textContent = "";
+    log.appendChild(element("p", "report-chat-empty", "불러오는 중..."));
+
+    document.getElementById("reportChatModal").hidden = false;
+    document.body.classList.add("report-chat-open");
+
+    loadReportChat(false);
+}
+
+
+function closeReportChat() {
+
+    reportChatState.sequence++;
+    document.getElementById("reportChatModal").hidden = true;
+    document.body.classList.remove("report-chat-open");
+}
+
+
+/* older면 지금 받은 것 중 가장 오래된 메시지보다 이전 50개를 위에 붙인다 */
+function loadReportChat(older) {
+
+    if (reportChatState.loading) {
+        return;
+    }
+
+    reportChatState.loading = true;
+
+    const sequence = reportChatState.sequence;
+    const report = reportChatState.report;
+    const before = older && reportChatState.messages.length ? reportChatState.messages[0].id : 0;
+
+    fetchJson(ADMIN_REPORT_API + "/" + report.id + "/messages?before=" + before)
+        .then(function (data) {
+
+            if (sequence !== reportChatState.sequence) {
+                return;
+            }
+
+            const log = document.getElementById("reportChatLog");
+
+            // 위에 붙인 만큼 스크롤을 내려 보던 자리를 그대로 둔다
+            const fromBottom = log.scrollHeight - log.scrollTop;
+
+            reportChatState.messages = data.messages.concat(reportChatState.messages);
+            reportChatState.hasMore = data.hasMore;
+
+            renderReportChat();
+
+            log.scrollTop = older ? log.scrollHeight - fromBottom : log.scrollHeight;
+        })
+        .catch(function (error) {
+
+            if (sequence !== reportChatState.sequence) {
+                return;
+            }
+
+            const log = document.getElementById("reportChatLog");
+            log.textContent = "";
+            log.appendChild(element("p", "report-chat-empty", error.message || "채팅 기록을 불러오지 못했습니다."));
+        })
+        .then(function () {
+
+            if (sequence === reportChatState.sequence) {
+                reportChatState.loading = false;
+            }
+        });
+}
+
+
+function renderReportChat() {
+
+    const report = reportChatState.report;
+    const messages = reportChatState.messages;
+    const log = document.getElementById("reportChatLog");
+
+    log.textContent = "";
+
+    if (reportChatState.hasMore) {
+
+        const more = element("button", "report-chat-more", "↑ 이전 메시지 더 보기");
+        more.type = "button";
+        more.addEventListener("click", function () {
+            loadReportChat(true);
+        });
+        log.appendChild(more);
+    }
+
+    if (messages.length === 0) {
+        log.appendChild(element("p", "report-chat-empty", "남아 있는 메시지가 없습니다."));
+        return;
+    }
+
+    // 신고 접수 시각 표시: 그 뒤 첫 메시지 앞 (없으면 맨 끝)
+    // 첫 메시지부터 신고 뒤인데 이전 메시지가 더 있으면, 표시할 자리는 아직 안 받은 쪽이다
+    let markerIndex = messages.findIndex(function (message) {
+        return message.createdAt > report.createdAt;
+    });
+
+    if (markerIndex === -1) {
+        markerIndex = messages.length;
+    } else if (markerIndex === 0 && reportChatState.hasMore) {
+        markerIndex = null;
+    }
+
+    let lastDay = null;
+
+    messages.forEach(function (message, index) {
+
+        if (index === markerIndex) {
+            log.appendChild(createReportMarker(report));
+        }
+
+        const day = formatDay(message.createdAt);
+
+        if (day !== lastDay) {
+            log.appendChild(element("div", "report-chat-day", day));
+            lastDay = day;
+        }
+
+        log.appendChild(createReportChatMessage(message, report));
+    });
+
+    if (markerIndex === messages.length) {
+        log.appendChild(createReportMarker(report));
+    }
+}
+
+
+function createReportMarker(report) {
+
+    return element("div", "report-chat-marker", formatTime(report.createdAt) + " 신고 접수");
+}
+
+
+function createReportChatMessage(message, report) {
+
+    const fromTarget = message.senderId === report.targetUserId;
+
+    const item = element("div", "report-chat-msg " + (fromTarget ? "from-target" : "from-reporter"));
+
+    if (fromTarget) {
+        item.appendChild(element("span", "report-chat-who", report.targetNickname));
+    }
+
+    if (message.messageType === "IMAGE" && message.fileUrl) {
+
+        const link = element("a", "report-chat-media");
+        link.href = resolveUrl(message.fileUrl);
+        link.target = "_blank";
+        link.rel = "noopener";
+
+        const image = document.createElement("img");
+        image.src = resolveUrl(message.fileUrl);
+        image.alt = "사진";
+        image.loading = "lazy";
+        link.appendChild(image);
+        item.appendChild(link);
+
+    } else if (message.messageType === "VIDEO" && message.fileUrl) {
+
+        const video = document.createElement("video");
+        video.className = "report-chat-media";
+        video.src = resolveUrl(message.fileUrl);
+        video.controls = true;
+        video.preload = "metadata";
+        item.appendChild(video);
+
+    } else {
+        item.appendChild(element("div", "report-chat-bubble", message.content || ""));
+    }
+
+    item.appendChild(element("span", "report-chat-time", formatTime(message.createdAt)));
+
+    return item;
+}
+
+
+function pad2(n) {
+    return String(n).padStart(2, "0");
+}
+
+/* 2026-10-01 (수) */
+function formatDay(value) {
+
+    const date = new Date(Number(value));
+
+    return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate())
+        + " (" + WEEKDAYS[date.getDay()] + ")";
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modal = document.getElementById("reportChatModal");
+
+    document.getElementById("reportChatClose").addEventListener("click", closeReportChat);
+
+    modal.addEventListener("click", function (event) {
+
+        if (event.target === modal) {
+            closeReportChat();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape" && !modal.hidden) {
+            closeReportChat();
+        }
+    });
+});
 
 
 /* 대기 중인 신고의 처리 버튼 (해결 / 반려, 해결할 때 정지 여부 선택) */
@@ -203,7 +540,11 @@ function createReportActions(report) {
     banCheck.type = "checkbox";
     banCheck.name = "banTarget";
     banLabel.appendChild(banCheck);
-    banLabel.appendChild(document.createTextNode(" 신고당한 회원 정지"));
+    // 피드 글 / 댓글 신고는 정지하면 그 글 / 댓글도 "관리자에 의해 삭제"로 바뀐다
+    const contentReport = report.targetContentId
+        && (report.targetType === "FEED" || report.targetType === "COMMENT");
+    banLabel.appendChild(document.createTextNode(" 신고당한 회원 정지"
+        + (contentReport ? (report.targetType === "FEED" ? " (게시물 삭제)" : " (댓글 삭제)") : "")));
 
     // 정지 기간 (정지에 체크해야 고를 수 있다, 값이 ""이면 영구 정지)
     const banDays = element("select", "report-ban-days");

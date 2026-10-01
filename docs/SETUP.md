@@ -39,6 +39,10 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 
 같은 사무실/네트워크(또는 VPN)에 있어야 `192.168.0.181`로 접속됩니다. 접속이 안 되면 기존 팀원에게 네트워크 연결 방법을 확인하세요.
 
+관리자 정지 시 특정 피드·댓글만 삭제 안내로 보존하려면 `docs/sql/2026-09-30_feed_admin_moderation.sql`을 공유 DB에 한 번 실행해야 합니다.
+
+같은 회원의 다른 글·댓글을 각각 신고할 수 있게 하려면 `docs/sql/2026-10-01_report_unique_content_id.sql`을 공유 DB에 한 번 실행해야 합니다.
+
 ## 3. 설정 파일
 
 `jwt.properties` / `kakao.properties` / `octomo.properties`는 팀 내부에서 키를 공유하기로 해서 **저장소에 실제 값이 그대로 커밋되어 있습니다.** 따로 만들 필요 없이 pull만 하면 됩니다.

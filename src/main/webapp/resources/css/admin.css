@@ -335,6 +335,302 @@
     line-height: 1.5;
 }
 
+/* 피드 글 / 댓글 신고의 신고된 글 미리보기 + 바로가기 */
+.report-target {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px dashed var(--info);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.report-target-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.report-target-label {
+    color: var(--info);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.report-target-text {
+    color: var(--text);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.report-target-text.removed {
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.report-target-link {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border: 1px solid var(--info);
+    border-radius: 8px;
+    color: var(--info);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.report-target-link:hover,
+.report-target-link:focus-visible {
+    background: var(--info);
+    color: var(--surface);
+    outline: none;
+}
+
+/* auth.css의 button { width: 100% } 를 되돌린다 (버튼이 박스를 다 차지해 미리보기가 안 보임) */
+button.report-target-link {
+    width: auto;
+    margin: 0;
+    padding: 7px 12px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* 채팅 신고의 대화 기록 (읽기 전용 모달) */
+body.report-chat-open {
+    overflow: hidden;
+}
+
+.report-chat-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.report-chat-modal[hidden] {
+    display: none;
+}
+
+.report-chat-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 520px;
+    max-width: 100%;
+    max-height: 86vh;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.report-chat-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.report-chat-head h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 15px;
+}
+
+.report-chat-head small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.report-chat-close {
+    width: auto;
+    margin: 0;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.report-chat-close:hover {
+    background: none;
+    color: var(--text);
+}
+
+.report-chat-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.report-chat-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+.report-chat-legend .legend-target::before {
+    background: var(--danger);
+}
+
+.report-chat-legend .legend-reporter::before {
+    background: var(--border);
+}
+
+.report-chat-log {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 200px;
+    padding: 12px 16px;
+    overflow-y: auto;
+}
+
+.report-chat-more {
+    align-self: center;
+    width: auto;
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-alt);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.report-chat-more:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+.report-chat-empty {
+    margin: auto;
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.report-chat-day {
+    align-self: center;
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.report-chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 78%;
+}
+
+.report-chat-msg.from-target {
+    align-self: flex-start;
+}
+
+.report-chat-msg.from-reporter {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.report-chat-who,
+.report-chat-time {
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.report-chat-time {
+    font-size: 10px;
+}
+
+.report-chat-bubble {
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-alt);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.report-chat-msg.from-target .report-chat-bubble {
+    border-color: var(--danger);
+    background: rgba(251, 113, 133, 0.12);
+}
+
+.report-chat-media {
+    display: block;
+    max-width: 220px;
+}
+
+.report-chat-media img,
+video.report-chat-media {
+    display: block;
+    width: 100%;
+    max-height: 240px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.report-chat-msg.from-target .report-chat-media {
+    outline: 1px solid var(--danger);
+    border-radius: 10px;
+}
+
+.report-chat-marker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.report-chat-marker::before,
+.report-chat-marker::after {
+    content: "";
+    flex: 1;
+    border-top: 1px dashed var(--gold);
+}
+
+.report-chat-foot {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
 .report-moderation-badge {
     display: inline-block;
     margin: 0 0 8px;
@@ -363,14 +659,32 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    margin: 0;
 
     color: var(--text-dim);
     font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.report-ban-check:has(input:checked) {
+    color: var(--text);
+}
+
+/* auth.css의 input { width: 100%; padding; margin } 를 되돌린다 */
+.report-ban-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--gold);
+    cursor: pointer;
 }
 
 /* 정지 기간 (정지에 체크해야 고를 수 있다) */
 .report-ban-days {
     width: auto;
+    margin: 0;
     padding: 6px 10px;
 
     border: 1px solid var(--border);

@@ -6,7 +6,7 @@
 
     <!--
         target_type은 신고가 접수된 경로, target_id는 신고당한 회원 ID
-        target_content_id는 피드 글 / 댓글 신고일 때 그 글 / 댓글 id (회원 / 채팅 신고는 NULL)
+        target_content_id는 피드 글 / 댓글 신고일 때 그 글 / 댓글 id, 채팅 신고는 매칭 id (회원 신고와 예전 채팅 신고는 NULL)
     -->
     <insert id="insertReport">
         INSERT INTO mingle_reports (
@@ -27,7 +27,7 @@
     </insert>
 
 
-    <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 / 채팅 신고는 content_id가 NULL끼리 같다고 본다) -->
+    <!-- 같은 사람 + 같은 회원 + 같은 경로 + 같은 글 / 댓글 (회원 신고는 content_id가 NULL끼리 같다고 본다) -->
     <select id="countDuplicate" resultType="int">
         SELECT COUNT(*)
         FROM mingle_reports
@@ -46,6 +46,31 @@
             r.target_id         AS targetUserId,
             targetProfile.nickname   AS targetNickname,
             r.target_type       AS targetType,
+            r.target_content_id AS targetContentId,
+            CASE r.target_type
+                WHEN 'FEED'    THEN targetFeed.id
+                WHEN 'COMMENT' THEN commentFeed.id
+            END AS targetFeedId,
+            CASE
+                WHEN r.target_type = 'FEED'    AND targetFeed.id IS NULL THEN 'DELETED'
+                WHEN r.target_type = 'FEED'    AND targetFeed.admin_deleted = 1 THEN 'ADMIN_DELETED'
+                WHEN r.target_type = 'COMMENT' AND (targetComment.id IS NULL OR commentFeed.id IS NULL) THEN 'DELETED'
+                WHEN r.target_type = 'COMMENT' AND targetComment.admin_deleted = 1 THEN 'ADMIN_DELETED'
+                WHEN r.target_type = 'COMMENT' AND targetComment.deleted = 1 THEN 'DELETED'
+                WHEN r.target_type IN ('FEED', 'COMMENT') THEN 'VISIBLE'
+            END AS targetContentState,
+            CASE r.target_type
+                WHEN 'FEED'    THEN CASE WHEN targetFeed.admin_deleted = 0 THEN targetFeed.title END
+                WHEN 'COMMENT' THEN CASE WHEN targetComment.deleted = 0 THEN targetComment.content END
+            END AS targetPreview,
+            CASE WHEN r.target_type = 'COMMENT' AND commentFeed.admin_deleted = 0
+                 THEN commentFeed.title END AS targetFeedTitle,
+            chatMatch.id         AS targetMatchId,
+            chatMatch.status     AS targetMatchStatus,
+            chatMatch.matched_at AS targetMatchedAt,
+            CASE WHEN chatMatch.id IS NOT NULL THEN (
+                SELECT COUNT(*) FROM mingle_chat_messages cm WHERE cm.match_id = chatMatch.id
+            ) END AS targetMessageCount,
             NVL(targetUser.report_warning_count, 0) AS warningCount,
             NVL(targetUser.report_suspension_days, 0) AS totalSuspensionDays,
             targetUser.status   AS targetStatus,
@@ -64,6 +89,26 @@
                ON targetProfile.user_id = r.target_id
          LEFT JOIN mingle_users targetUser
              ON targetUser.id = r.target_id
+        <!-- 피드 글 / 댓글 신고면 신고된 글 / 댓글 (관리자 화면에서 미리보기 + 바로가기) -->
+        LEFT JOIN mingle_feeds targetFeed
+               ON r.target_type = 'FEED'
+              AND targetFeed.id = r.target_content_id
+        LEFT JOIN mingle_feed_comments targetComment
+               ON r.target_type = 'COMMENT'
+              AND targetComment.id = r.target_content_id
+        LEFT JOIN mingle_feeds commentFeed
+               ON commentFeed.id = targetComment.feed_id
+        <!--
+            채팅 신고면 신고한 채팅방 (관리자 채팅 기록 열람)
+            target_content_id에 매칭 id가 들어 있고, 예전 신고는 내용 앞의 "매칭 #N에서 신고"에서 읽는다
+            두 사람의 매칭이 맞을 때만 잇는다
+        -->
+        LEFT JOIN mingle_matches chatMatch
+               ON r.target_type = 'MESSAGE'
+              AND chatMatch.id = NVL(r.target_content_id,
+                      TO_NUMBER(REGEXP_SUBSTR(r.reason_detail, '^[^#]+#([0-9]+)', 1, 1, NULL, 1)))
+              AND ((chatMatch.user1_id = r.reporter_id AND chatMatch.user2_id = r.target_id)
+                OR (chatMatch.user1_id = r.target_id   AND chatMatch.user2_id = r.reporter_id))
     </sql>
 
 
@@ -137,6 +182,27 @@
         SET status       = #{status},
             processed_at = SYSDATE
         WHERE id = #{reportId}
+    </update>
+
+
+    <!-- 같은 피드 글 / 댓글에 들어온 대기 중 신고를 한 회원들 (한꺼번에 해결 처리하기 전에 알림 대상을 뽑는다) -->
+    <select id="selectPendingReporterIdsByContent" resultType="int">
+        SELECT reporter_id
+        FROM mingle_reports
+        WHERE target_type       = #{type}
+          AND target_content_id = #{contentId}
+          AND status            = 'PENDING'
+    </select>
+
+
+    <!-- 같은 피드 글 / 댓글에 들어온 대기 중 신고를 모두 해결 처리 -->
+    <update id="resolvePendingReportsByContent">
+        UPDATE mingle_reports
+        SET status       = 'RESOLVED',
+            processed_at = SYSDATE
+        WHERE target_type       = #{type}
+          AND target_content_id = #{contentId}
+          AND status            = 'PENDING'
     </update>
 
 </mapper>

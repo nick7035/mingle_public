@@ -55,6 +55,10 @@ public interface FeedMapper {
 			@Param("userId") int userId,
 			@Param("admin") boolean admin);
 
+	int markFeedAdminDeleted(
+			@Param("feedId") int feedId,
+			@Param("userId") int userId);
+
 	// 이 사진을 쓰는 피드가 있는지 (schedule.UploadCleanupTask가 고아 파일을 지울 때)
 	boolean existsImageUrl(String imageUrl);
 
@@ -128,6 +132,10 @@ public interface FeedMapper {
 
 	// 답글이 남아 있는 댓글은 지우지 않고 "삭제된 댓글"로 표시만 한다
 	int markCommentDeleted(int commentId);
+
+	int markCommentAdminDeleted(
+			@Param("commentId") int commentId,
+			@Param("userId") int userId);
 
 	// 댓글에서 언급한 닉네임들의 회원 id (없는 닉네임은 빠진다)
 	List<Integer> selectUserIdsByNicknames(@Param("nicknames") List<String> nicknames);
