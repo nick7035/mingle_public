@@ -12,6 +12,7 @@ import com.mingle.dto.ReportProcessRequest;
 import com.mingle.dto.ReportRequest;
 import com.mingle.dto.ReportResponse;
 import com.mingle.mapper.FeedMapper;
+import com.mingle.mapper.MatchMapper;
 import com.mingle.mapper.ReportMapper;
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.ReportReason;
@@ -25,6 +26,15 @@ public class ReportServiceImpl implements ReportService {
 
     /** mingle_reports.reason_detail VARCHAR2(500 CHAR) */
     private static final int MAX_DETAIL_LENGTH = 500;
+
+    /** mingle_reports.target_type (신고가 접수된 경로) */
+    private static final String TARGET_USER = "USER";
+    private static final String TARGET_MESSAGE = "MESSAGE";
+    private static final String TARGET_FEED = "FEED";
+    private static final String TARGET_COMMENT = "COMMENT";
+
+    /** 댓글 신고 시 신고 내용 앞에 남기는 댓글 앞부분 길이 */
+    private static final int COMMENT_EXCERPT_LENGTH = 40;
 
     /** 관리자 목록 한 페이지 */
     private static final int ADMIN_PAGE_SIZE = 20;
@@ -53,33 +63,99 @@ public class ReportServiceImpl implements ReportService {
     @Autowired
     private NotificationService notificationService;
 
+    /** 채팅 신고 : 참여자 확인 / 상대 찾기 */
+    @Autowired
+    private MatchService matchService;
+
+    @Autowired
+    private MatchMapper matchMapper;
+
+
+    /* ================================================================
+       신고하기 (주소가 곧 신고 종류, 신고당한 회원은 서버가 대상에서 찾는다)
+       ================================================================ */
+
     @Override
     @Transactional
-    public void createReport(int reporterId, ReportRequest request) {
-
-        if (request == null) {
-            throw new IllegalArgumentException("신고 내용을 입력해 주세요.");
-        }
-
-        int targetUserId = request.getTargetUserId();
-
-        if (targetUserId == reporterId) {
-            throw new IllegalArgumentException("자기 자신은 신고할 수 없습니다.");
-        }
+    public void reportUser(int reporterId, int targetUserId, ReportRequest request) {
 
         if (userService.getUser(targetUserId) == null) {
             throw new IllegalArgumentException("신고할 회원을 찾을 수 없습니다.");
         }
 
-        if (ReportReason.of(request.getReason()) == null) {
+        saveReport(reporterId, targetUserId, TARGET_USER, null, request, null);
+    }
+
+    @Override
+    @Transactional
+    public void reportChat(int reporterId, int matchId, ReportRequest request) {
+
+        // 참여 중이거나 상대가 먼저 나간 채팅방만 (아니면 MatchNotFoundException / MatchAlreadyCancelledException)
+        matchService.checkReadableParticipant(matchId, reporterId);
+
+        int partnerId = matchMapper.selectPartnerId(matchId, reporterId);
+
+        // mingle_reports에는 match_id 컬럼이 없어서, 어느 매칭에서 신고했는지를 내용 앞에 남겨 둔다
+        saveReport(reporterId, partnerId, TARGET_MESSAGE, null, request, "매칭 #" + matchId + "에서 신고");
+
+        // 채팅에서 신고하면 그 상대를 바로 차단한다 (화면은 채팅방을 읽기 전용으로 바꾼다)
+        blockService.blockUser(reporterId, partnerId);
+    }
+
+    @Override
+    @Transactional
+    public void reportFeed(int reporterId, int feedId, ReportRequest request) {
+
+        FeedResponse feed = feedMapper.selectFeed(reporterId, feedId);
+
+        if (feed == null) {
+            throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
+        }
+
+        saveReport(reporterId, feed.getUserId(), TARGET_FEED, feedId, request, null);
+    }
+
+    @Override
+    @Transactional
+    public void reportComment(int reporterId, int commentId, ReportRequest request) {
+
+        CommentResponse comment = feedMapper.selectComment(commentId);
+
+        if (comment == null || comment.isDeleted()) {
+            throw new IllegalArgumentException("신고할 댓글을 찾을 수 없습니다.");
+        }
+
+        // 댓글이 나중에 수정 / 삭제돼도 관리자가 무슨 내용이었는지 알 수 있게 앞부분을 남겨 둔다
+        String content = comment.getContent();
+        String excerpt = (content.length() > COMMENT_EXCERPT_LENGTH)
+                ? content.substring(0, COMMENT_EXCERPT_LENGTH) + "…"
+                : content;
+
+        saveReport(reporterId, comment.getUserId(), TARGET_COMMENT, commentId, request, "댓글 \"" + excerpt + "\"");
+    }
+
+
+    /**
+     * 신고 저장 (네 경로 공통)
+     *
+     * 중복 기준 : 신고한 사람 + 신고당한 회원 + 종류 + 글 / 댓글 id
+     *            (회원 / 채팅은 회원당 한 번, 피드 글 / 댓글은 글 / 댓글마다 한 번)
+     * @param contentId 피드 글 / 댓글 id (회원 / 채팅은 null)
+     * @param note      신고 내용 앞에 붙일 설명 (없으면 null)
+     */
+    private void saveReport(int reporterId, int targetUserId, String targetType, Integer contentId,
+                            ReportRequest request, String note) {
+
+        if (request == null || ReportReason.of(request.getReason()) == null) {
             throw new IllegalArgumentException("신고 사유를 골라 주세요.");
         }
 
-        String typeString = toTargetType(request.getReportType());
-        Integer contentId = resolveContentId(typeString, request.getContentId(), targetUserId);
+        if (targetUserId == reporterId) {
+            throw new IllegalArgumentException("자기 자신은 신고할 수 없습니다.");
+        }
 
-        if (reportMapper.countDuplicate(reporterId, targetUserId, typeString, contentId) > 0) {
-            throw new IllegalArgumentException(duplicateMessage(typeString));
+        if (reportMapper.countDuplicate(reporterId, targetUserId, targetType, contentId) > 0) {
+            throw new IllegalArgumentException(duplicateMessage(targetType));
         }
 
         String detail = (request.getDetail() == null) ? "" : request.getDetail().trim();
@@ -88,83 +164,29 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("신고 내용은 " + MAX_DETAIL_LENGTH + "자까지 쓸 수 있습니다.");
         }
 
-        // mingle_reports에는 match_id 컬럼이 없어서, 채팅에서 신고한 경우 어느 매칭인지를 내용 앞에 남겨 둔다
-        if (request.getMatchId() != null) {
+        if (note != null) {
 
-            detail = "매칭 #" + request.getMatchId() + "에서 신고" + (detail.isEmpty() ? "" : " · " + detail);
+            detail = note + (detail.isEmpty() ? "" : " · " + detail);
 
             if (detail.length() > MAX_DETAIL_LENGTH) {
                 detail = detail.substring(0, MAX_DETAIL_LENGTH);
             }
         }
 
-        reportMapper.insertReport(reporterId, targetUserId, typeString, contentId,
+        reportMapper.insertReport(reporterId, targetUserId, targetType, contentId,
                 request.getReason(), detail.isEmpty() ? null : detail);
 
-        // 채팅방에서 신고한 경우(matchId 있음)에는 신고와 동시에 차단
-        if (request.getMatchId() != null) {
-            blockService.blockUser(reporterId, targetUserId);
-        }
-
-        log.info("회원 신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
-                + ", type: " + typeString + (contentId == null ? "" : " #" + contentId)
+        log.info("신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
+                + ", type: " + targetType + (contentId == null ? "" : " #" + contentId)
                 + ", reason: " + request.getReason());
     }
 
-    /** 화면의 신고 종류 번호 → mingle_reports.target_type (0 회원 / 1 채팅 / 2 피드 글 / 3 댓글, 그 외는 회원) */
-    private String toTargetType(int reportType) {
+    private String duplicateMessage(String targetType) {
 
-        switch (reportType) {
-            case 1:
-                return "MESSAGE";
-            case 2:
-                return "FEED";
-            case 3:
-                return "COMMENT";
-            default:
-                return "USER";
-        }
-    }
-
-    /**
-     * 피드 글 / 댓글 신고면 그 글 / 댓글이 정말 신고당한 회원의 것인지 확인하고 id를 돌려준다
-     * (남의 글 번호를 붙여 중복 확인을 피하거나 엉뚱한 글을 가리키지 못하게)
-     * 회원 / 채팅 신고는 null
-     */
-    private Integer resolveContentId(String type, Integer contentId, int targetUserId) {
-
-        if (!"FEED".equals(type) && !"COMMENT".equals(type)) {
-            return null;
-        }
-
-        if (contentId == null) {
-            throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
-        }
-
-        Integer writerId;
-
-        if ("FEED".equals(type)) {
-            FeedResponse feed = feedMapper.selectFeed(targetUserId, contentId);
-            writerId = (feed == null) ? null : feed.getUserId();
-        } else {
-            CommentResponse comment = feedMapper.selectComment(contentId);
-            writerId = (comment == null || comment.isDeleted()) ? null : comment.getUserId();
-        }
-
-        if (writerId == null || writerId != targetUserId) {
-            throw new IllegalArgumentException("FEED".equals(type)
-                    ? "신고할 글을 찾을 수 없습니다." : "신고할 댓글을 찾을 수 없습니다.");
-        }
-
-        return contentId;
-    }
-
-    private String duplicateMessage(String type) {
-
-        switch (type) {
-            case "FEED":
+        switch (targetType) {
+            case TARGET_FEED:
                 return "이미 신고한 글입니다.";
-            case "COMMENT":
+            case TARGET_COMMENT:
                 return "이미 신고한 댓글입니다.";
             default:
                 return "이미 신고한 회원입니다.";

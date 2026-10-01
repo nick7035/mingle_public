@@ -822,7 +822,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("click", function (event) {
         if (event.target && (event.target.id === "reportBtn" || event.target.classList.contains("report-trigger-btn"))) {
             event.preventDefault();
-            openReportModal(discoverPartnerId, activeChatMatchId, 1);   // 1 = MESSAGE (채팅에서 신고)
+            openReportModal("/api/chats/" + activeChatMatchId + "/reports", activeChatMatchId);
         }
     });
 

@@ -16,8 +16,22 @@ public interface ReportService {
     /** 정지 기간 최대값 (일, 이보다 길게 막으려면 영구 정지) */
     int MAX_BAN_DAYS = 365;
 
-    /** 잘못된 입력 / 자기 자신 / 이미 신고한 회원이면 IllegalArgumentException */
-    void createReport(int reporterId, ReportRequest request);
+    /*
+       신고하기 (종류는 부른 메서드로 정해지고, 신고당한 회원은 서버가 대상에서 찾는다)
+       잘못된 사유 / 자기 자신 / 이미 신고한 대상 / 없는 대상이면 IllegalArgumentException
+    */
+
+    /** 회원 신고 (스와이프 카드) → USER, 회원당 한 번 */
+    void reportUser(int reporterId, int targetUserId, ReportRequest request);
+
+    /** 채팅 신고 → MESSAGE, 회원당 한 번, 신고와 함께 상대를 차단한다 (참여자가 아니면 MatchNotFoundException 등) */
+    void reportChat(int reporterId, int matchId, ReportRequest request);
+
+    /** 피드 글 신고 → FEED, 글마다 한 번 */
+    void reportFeed(int reporterId, int feedId, ReportRequest request);
+
+    /** 댓글 신고 → COMMENT, 댓글마다 한 번 (신고 내용 앞에 댓글 앞부분을 남긴다) */
+    void reportComment(int reporterId, int commentId, ReportRequest request);
 
     /**
      * 관리자 목록 (대기 중 먼저)

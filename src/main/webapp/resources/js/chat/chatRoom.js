@@ -898,7 +898,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (reportBtn) {
 
         reportBtn.addEventListener("click", function () {
-            openReportModal(partnerId, matchId, 1);   // 1 = MESSAGE (채팅에서 신고)
+            openReportModal("/api/chats/" + matchId + "/reports", matchId);
         });
     }
 

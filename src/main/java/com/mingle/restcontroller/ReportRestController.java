@@ -28,7 +28,10 @@ import com.mingle.type.ReportReason;
  *
  * 회원
  *   GET  /api/reports/reasons              신고 사유 선택지
- *   POST /api/reports                      신고하기 (채팅 나가기 옆 / 스와이프 프로필 오른쪽 위) → 201
+ *   POST /api/users/{userId}/reports       회원 신고 (스와이프 카드) → 201
+ *   POST /api/chats/{matchId}/reports      채팅 신고 (상대를 함께 차단) → 201
+ *   POST /api/feeds/{feedId}/reports       피드 글 신고 → 201
+ *   POST /api/comments/{commentId}/reports 댓글 신고 → 201
  * 관리자 (security-context.xml의 /api/admin/** 는 ROLE_ADMIN만)
  *   GET  /api/admin/reports?status=&page=  신고 목록 (대기 중 먼저)
  *   PUT  /api/admin/reports/{reportId}     처리 (status, banTarget) → 204 (신고한 회원에게 알림)
@@ -56,12 +59,55 @@ public class ReportRestController {
         return ResponseEntity.ok(reasons);
     }
 
-    @PostMapping("/api/reports")
-    public ResponseEntity<Void> createReport(
+    /*
+       신고하기 : 주소가 곧 신고 종류이고, 신고당한 회원은 서버가 대상에서 찾는다
+       본문 { reason, detail } → 201
+    */
+
+    // 스와이프 카드에서 회원 신고 (USER)
+    @PostMapping("/api/users/{targetUserId:\\d+}/reports")
+    public ResponseEntity<Void> reportUser(
+            @PathVariable int targetUserId,
             @RequestBody ReportRequest request,
             @LoginUserId int userId) {
 
-        reportService.createReport(userId, request);
+        reportService.reportUser(userId, targetUserId, request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    // 채팅방에서 상대 신고 (MESSAGE, 신고와 함께 차단)
+    @PostMapping("/api/chats/{matchId:\\d+}/reports")
+    public ResponseEntity<Void> reportChat(
+            @PathVariable int matchId,
+            @RequestBody ReportRequest request,
+            @LoginUserId int userId) {
+
+        reportService.reportChat(userId, matchId, request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    // 피드 글 신고 (FEED)
+    @PostMapping("/api/feeds/{feedId:\\d+}/reports")
+    public ResponseEntity<Void> reportFeed(
+            @PathVariable int feedId,
+            @RequestBody ReportRequest request,
+            @LoginUserId int userId) {
+
+        reportService.reportFeed(userId, feedId, request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    // 댓글 신고 (COMMENT)
+    @PostMapping("/api/comments/{commentId:\\d+}/reports")
+    public ResponseEntity<Void> reportComment(
+            @PathVariable int commentId,
+            @RequestBody ReportRequest request,
+            @LoginUserId int userId) {
+
+        reportService.reportComment(userId, commentId, request);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
