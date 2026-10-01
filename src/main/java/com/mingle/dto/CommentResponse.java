@@ -21,5 +21,6 @@ public class CommentResponse {
     private String nickname;
     private String content;    // 삭제된 댓글이면 null
     private boolean deleted;   // 답글이 남아 있어 "삭제된 댓글입니다."로 보여 주는 댓글
+    private boolean adminDeleted;
     private Date createdAt;
 }

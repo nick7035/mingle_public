@@ -1,16 +1,20 @@
 package com.mingle.service;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.SupportGuestTicketRequest;
 import com.mingle.dto.SupportTicketRequest;
 import com.mingle.dto.SupportTicketResponse;
 import com.mingle.mapper.SupportTicketMapper;
+import com.mingle.mapper.UserMapper;
 import com.mingle.type.SupportCategory;
+import com.mingle.vo.UserVO;
 
 import lombok.extern.log4j.Log4j;
 
@@ -22,12 +26,19 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     private static final int MAX_TITLE_LENGTH = 100;     // title   VARCHAR2(100 CHAR)
     private static final int MAX_CONTENT_LENGTH = 1000;  // content VARCHAR2(1000 CHAR)
     private static final int MAX_ANSWER_LENGTH = 1000;   // answer  VARCHAR2(1000 CHAR)
+    private static final int MAX_EMAIL_LENGTH = 100;     // contact_email VARCHAR2(100 CHAR)
+
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     /** 관리자 목록 한 페이지 */
     private static final int ADMIN_PAGE_SIZE = 20;
 
     @Autowired
     private SupportTicketMapper supportTicketMapper;
+
+    /** 로그인 전 문의의 이메일로 회원 찾기 */
+    @Autowired
+    private UserMapper userMapper;
 
     /** 답변 알림 */
     @Autowired
@@ -37,7 +48,9 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     @Transactional
     public void createTicket(int userId, SupportTicketRequest request) {
 
-        if (request == null || SupportCategory.of(request.getCategory()) == null) {
+        SupportCategory category = (request == null) ? null : SupportCategory.of(request.getCategory());
+
+        if (category == null || !category.isForMember()) {
             throw new IllegalArgumentException("문의 분류를 골라 주세요.");
         }
 
@@ -47,6 +60,34 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         supportTicketMapper.insertTicket(userId, request.getCategory(), title, content);
 
         log.info("고객 문의 등록 - userId: " + userId + ", category: " + request.getCategory());
+    }
+
+    @Override
+    @Transactional
+    public void createGuestTicket(SupportGuestTicketRequest request) {
+
+        SupportCategory category = (request == null) ? null : SupportCategory.of(request.getCategory());
+
+        if (category == null) {
+            throw new IllegalArgumentException("문의 분류를 골라 주세요.");
+        }
+
+        String email = required(request.getEmail(), MAX_EMAIL_LENGTH, "이메일").toLowerCase();
+
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
+            throw new IllegalArgumentException("이메일 형식이 올바르지 않습니다.");
+        }
+
+        String content = required(request.getContent(), MAX_CONTENT_LENGTH, "내용");
+
+        // 가입한 이메일이면 그 회원의 문의로 묶는다 (가입 여부는 화면에 알리지 않는다)
+        UserVO user = userMapper.selectUserByEmail(email);
+        Integer userId = (user == null) ? null : user.getId();
+
+        supportTicketMapper.insertGuestTicket(userId, email, category.name(),
+                category.getDisplayName() + " (로그인 전 문의)", content);
+
+        log.info("로그인 전 고객 문의 등록 - userId: " + userId + ", category: " + category);
     }
 
     @Override
@@ -85,7 +126,8 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         supportTicketMapper.updateAnswer(ticketId, text);
 
         // 처음 답변할 때만 알린다 (답변을 고쳐 쓸 때마다 알림이 가지 않게)
-        if (!ticket.isResolved()) {
+        // 회원과 연결되지 않은 로그인 전 문의는 알릴 곳이 없다 (관리자가 이메일로 연락)
+        if (!ticket.isResolved() && ticket.getUserId() > 0) {
             notificationService.notifySystem(
                     ticket.getUserId(),
                     "문의하신 \"" + ticket.getTitle() + "\"에 답변이 등록되었어요.",

@@ -717,6 +717,12 @@ function requestApi(method, path, body) {
 
                 if (!response.ok) {
 
+                    // 로그인해 있는 동안 정지 / 탈퇴됨 → 서버가 세션을 끊었다 (security.AccountStatusFilter)
+                    if (response.status === 401 && data && data.code === "ACCOUNT_DISABLED") {
+                        alert(data.message);
+                        location.href = contextPath + "/login?disabled";
+                    }
+
                     const error = new Error(
                         (data && data.message) || "요청을 처리하지 못했습니다. (" + response.status + ")");
 

@@ -2,7 +2,7 @@
    고객 문의 카드 (회원 / 관리자 화면 공용)
 
    createTicketCard(ticket, admin)
-   - ticket : SupportTicketResponse { id, nickname, email, categoryName, title, content,
+   - ticket : SupportTicketResponse { id, nickname, email, guest, categoryName, title, content,
                                       resolved, answer, answeredAt, createdAt }
    - admin  : true면 번호 / 작성자를 보여 주고, 답변칸은 화면(supportAdmin.js)이 붙인다
 
@@ -24,8 +24,12 @@ function createTicketCard(ticket, admin) {
         admin ? "#" + ticket.id + " " + ticket.title : ticket.title));
 
     if (admin) {
-        card.appendChild(element("div", "ticket-writer",
-            ticket.nickname + " (" + ticket.email + ") · " + formatDateTime(ticket.createdAt)));
+        // 로그인 전 문의는 회원과 연결되지 않을 수 있다 (답변은 적힌 이메일로 따로 연락)
+        const writer = ticket.guest
+            ? "로그인 전 문의 · " + (ticket.nickname ? ticket.nickname + " " : "") + "(" + ticket.email + ") · 이메일로 연락"
+            : ticket.nickname + " (" + ticket.email + ")";
+
+        card.appendChild(element("div", "ticket-writer", writer + " · " + formatDateTime(ticket.createdAt)));
     }
 
     card.appendChild(element("div", "ticket-content", ticket.content));

@@ -8,10 +8,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.dto.AdminUserResponse;
+import com.mingle.dto.CommentResponse;
+import com.mingle.dto.FeedResponse;
 import com.mingle.dto.PageResponse;
 import com.mingle.dto.SwipeResetResponse;
 import com.mingle.dto.TestSwipeResetResponse;
 import com.mingle.mapper.AdminUserMapper;
+import com.mingle.mapper.FeedMapper;
 import com.mingle.util.TransactionUtils;
 
 import lombok.extern.log4j.Log4j;
@@ -26,7 +29,14 @@ public class AdminUserServiceImpl implements AdminUserService {
     private AdminUserMapper adminUserMapper;
 
     @Autowired
+    private FeedMapper feedMapper;
+
+    @Autowired
     private FileStorageService fileStorageService;
+
+    /** 피드에서 정지할 때도 신고 처리와 같은 누적 정지 규칙을 쓴다 */
+    @Autowired
+    private ReportService reportService;
 
     @Override
     @Transactional(readOnly = true)
@@ -71,6 +81,67 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (adminUserMapper.updateUserStatus(userId, status) == 0) {
             throw new IllegalArgumentException("탈퇴 회원의 상태는 변경할 수 없습니다.");
         }
+
+        return adminUserMapper.selectUser(userId);
+    }
+
+    @Override
+    @Transactional
+    public AdminUserResponse banUser(int adminId, int userId, String reason, Integer days,
+            Integer feedId, Integer commentId) {
+
+        if (userId <= 0 || adminId == userId) {
+            throw new IllegalArgumentException("정지할 회원을 확인해 주세요.");
+        }
+
+        String normalizedReason = reason == null ? "" : reason.trim();
+        if (normalizedReason.isEmpty() || normalizedReason.length() > 500) {
+            throw new IllegalArgumentException("정지 사유를 1~500자로 입력해 주세요.");
+        }
+
+        if (days != null && days != 1 && days != 7 && days != 30) {
+            throw new IllegalArgumentException("정지 기간은 1일, 7일, 30일 또는 영구 정지만 선택할 수 있습니다.");
+        }
+
+        if (feedId == null && commentId == null) {
+            throw new IllegalArgumentException("정지할 게시물 또는 댓글을 확인해 주세요.");
+        }
+
+        AdminUserResponse user = adminUserMapper.selectUser(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("없는 회원입니다.");
+        }
+        if (user.isAdmin()) {
+            throw new IllegalArgumentException("관리자 계정은 정지할 수 없습니다.");
+        }
+        if ("WITHDRAWN".equals(user.getStatus())) {
+            throw new IllegalArgumentException("탈퇴 회원은 정지할 수 없습니다.");
+        }
+
+        if (commentId != null) {
+            CommentResponse comment = feedMapper.selectComment(commentId);
+            if (comment == null || comment.getUserId() != userId || comment.isDeleted()
+                    || (feedId != null && comment.getFeedId() != feedId)) {
+                throw new IllegalArgumentException("정지 대상 댓글을 확인해 주세요.");
+            }
+            if (feedMapper.markCommentAdminDeleted(commentId, userId) == 0) {
+                throw new IllegalArgumentException("정지 대상 댓글을 변경할 수 없습니다.");
+            }
+        } else {
+            FeedResponse feed = feedMapper.selectFeed(adminId, feedId);
+            if (feed == null || feed.getUserId() != userId || feed.isAdminDeleted()) {
+                throw new IllegalArgumentException("정지 대상 게시물을 확인해 주세요.");
+            }
+            if (feedMapper.markFeedAdminDeleted(feedId, userId) == 0) {
+                throw new IllegalArgumentException("정지 대상 게시물을 변경할 수 없습니다.");
+            }
+            TransactionUtils.afterCommit(() -> fileStorageService.delete(feed.getImageUrl()));
+        }
+
+        // 신고 처리와 같은 규칙으로 정지 (누적 정지일 반영) + 이 글 / 댓글에 들어와 있던 대기 신고도 함께 해결
+        reportService.banForContent(userId, days, normalizedReason,
+                commentId != null ? "COMMENT" : "FEED",
+                commentId != null ? commentId : feedId);
 
         return adminUserMapper.selectUser(userId);
     }

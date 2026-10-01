@@ -2,8 +2,8 @@
 <%--
     신고하기 모달 (공용)
       <%@ include file="/WEB-INF/views/include/reportModal.jsp" %>
-    채팅 나가기 옆 / 스와이프 프로필 오른쪽 위 신고 버튼에서
-    openReportModal(targetUserId, matchId)로 연다. (resources/js/report.js)
+    채팅 나가기 옆 / 스와이프 카드 / 피드 글 / 댓글 오른쪽 클릭 메뉴에서
+    openReportModal(신고 주소, 채팅이면 matchId)로 연다. (resources/js/report.js)
     스타일은 resources/css/report.css
 --%>
 

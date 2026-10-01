@@ -898,7 +898,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (reportBtn) {
 
         reportBtn.addEventListener("click", function () {
-            openReportModal(partnerId, matchId);
+            openReportModal("/api/chats/" + matchId + "/reports", matchId);
         });
     }
 

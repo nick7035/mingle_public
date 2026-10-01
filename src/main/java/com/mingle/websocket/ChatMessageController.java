@@ -15,6 +15,7 @@ import com.mingle.dto.ChatReadRequest;
 import com.mingle.dto.ErrorResponse;
 import com.mingle.exception.MatchAlreadyCancelledException;
 import com.mingle.exception.MatchNotFoundException;
+import com.mingle.security.AccountStatusGuard;
 import com.mingle.service.ChatMessageService;
 
 import lombok.extern.log4j.Log4j;
@@ -33,6 +34,10 @@ public class ChatMessageController {
 
     @Autowired
     private ChatMessageService chatMessageService;
+
+    /** 연결된 동안 정지 / 탈퇴된 회원의 전송을 막는다 */
+    @Autowired
+    private AccountStatusGuard accountStatusGuard;
 
     @MessageMapping("/chat/send")
     public void sendMessage(@Payload ChatMessageSendRequest message,
@@ -85,6 +90,14 @@ public class ChatMessageController {
         if (!(user instanceof ChatUserPrincipal)) {
             throw new IllegalStateException("로그인이 필요합니다.");
         }
-        return ((ChatUserPrincipal) user).getUserId();
+
+        int userId = ((ChatUserPrincipal) user).getUserId();
+
+        // WebSocket은 로그인 때 한 번 연결되고 계속 열려 있으므로, 그 사이 정지 / 탈퇴됐는지 보낼 때마다 확인한다
+        if (!accountStatusGuard.canAct(userId)) {
+            throw new IllegalStateException("정지되었거나 이용할 수 없는 계정입니다.");
+        }
+
+        return userId;
     }
 }

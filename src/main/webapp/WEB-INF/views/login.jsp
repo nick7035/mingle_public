@@ -46,6 +46,8 @@ button:disabled { opacity: 0.6; cursor: default; }
 .auth-links { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
 .auth-links a { color: var(--text-dim); font-size: 12px; text-decoration: none; }
 .auth-links a:hover { color: var(--gold); }
+.auth-links-sub { margin-top: 10px; }
+.auth-links-sub a { color: var(--gold); }
 .auth-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text-dim); font-size: 11px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .inline-field { display: flex; gap: 8px; }
@@ -111,6 +113,11 @@ button:disabled { opacity: 0.6; cursor: default; }
     <div class="auth-links">
         <a href="${pageContext.request.contextPath}/password/find">비밀번호 찾기</a>
         <a href="${pageContext.request.contextPath}/signup">회원가입</a>
+    </div>
+
+    <!-- 로그인 전 고객센터 (정지된 계정 문의 등) -->
+    <div class="auth-links auth-links-sub">
+        <a href="${pageContext.request.contextPath}/support/guest">고객센터</a>
     </div>
 
 </div>

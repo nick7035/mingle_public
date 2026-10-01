@@ -3,6 +3,7 @@ package com.mingle.service;
 import java.util.List;
 
 import com.mingle.dto.PageResponse;
+import com.mingle.dto.SupportGuestTicketRequest;
 import com.mingle.dto.SupportTicketRequest;
 import com.mingle.dto.SupportTicketResponse;
 
@@ -16,6 +17,12 @@ public interface SupportTicketService {
 
     /** 잘못된 입력이면 IllegalArgumentException */
     void createTicket(int userId, SupportTicketRequest request);
+
+    /**
+     * 로그인 전 문의 (정지된 회원 등), 답변은 관리자가 적힌 이메일로 따로 연락한다.
+     * 잘못된 입력이면 IllegalArgumentException
+     */
+    void createGuestTicket(SupportGuestTicketRequest request);
 
     /** 내 문의 (최근 순) */
     List<SupportTicketResponse> getMyTickets(int userId);

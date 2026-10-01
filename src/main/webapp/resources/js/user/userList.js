@@ -662,7 +662,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 event.target.closest(".card-report-btn");
 
             if (reportBtn) {
-                openReportModal(reportBtn.dataset.userId,null,0);
+                openReportModal("/api/users/" + reportBtn.dataset.userId + "/reports");
                 return;
             }
 
