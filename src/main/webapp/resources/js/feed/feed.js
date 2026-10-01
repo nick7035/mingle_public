@@ -668,7 +668,7 @@ function createFeedCard(feed) {
         top.appendChild(actions);
     }
 
-    // 남의 글에는 ⋯ 메뉴 (관심없음)
+    // 남의 글에는 ⋯ 메뉴 (관심없음 / 신고)
     if (!mine) {
         top.appendChild(createFeedMenu(feed, card));
     }
@@ -739,8 +739,6 @@ function createFeedCard(feed) {
     bottom.appendChild(likeButton);
     bottom.appendChild(commentButton);
     bottom.appendChild(time);
-
-    bottom.appendChild(createFlagActions(feed.id));
 
     card.appendChild(bottom);
 
@@ -997,7 +995,7 @@ function createFeedMenu(feed, card) {
         hideFeed(feed.id, card);
     }));
 
-    dropdown.appendChild(createFeedMenuItem("신고", true, function () {
+    dropdown.appendChild(createFeedMenuItem("🚨 신고", true, function () {
         openFeedReportModal(feed.id);
     }));
 
@@ -1069,33 +1067,6 @@ function removeFeedCard(card) {
         list.textContent = "아직 올라온 글이 없습니다.";
     }
 }
-
-/* 신고 버튼 (글마다 따로 신고된다, 글쓴이는 서버가 찾는다) */
-function createFlagActions(feedId) {
-
-    const wrap = document.createElement("span");
-    wrap.classList.add("feed-flag-actions");
-
-    const reportButton = document.createElement("button");
-    reportButton.type = "button";
-    reportButton.classList.add("feed-flag-btn");
-    reportButton.title = "이 글 신고하기";
-
-    const icon = document.createElement("span");
-    icon.classList.add("feed-flag-icon");
-    icon.textContent = "🚨";
-
-    reportButton.appendChild(icon);
-    reportButton.appendChild(document.createTextNode("신고"));
-
-    reportButton.addEventListener("click", function () {
-        openFeedReportModal(feedId);
-    });
-
-    wrap.appendChild(reportButton);
-
-    return wrap;
-} 
 
 
 function setLikeButton(button, feed) {

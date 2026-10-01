@@ -507,45 +507,6 @@ button.feed-writer:hover {
     font-size: 12px;
 }
 
-/* 신고 (🚨 사이렌 + 글자, 마우스를 올리면 빨갛게) */
-.feed-flag-actions {
-    margin-left: auto;
-    flex-shrink: 0;
-
-    display: flex;
-    gap: 10px;
-}
-
-.feed-flag-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-
-    padding: 4px 9px;
-
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: none;
-
-    color: var(--text-muted);
-    font-size: 12px;
-    cursor: pointer;
-
-    transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
-}
-
-.feed-flag-icon {
-    font-size: 15px;
-    line-height: 1;
-}
-
-.feed-flag-btn:hover,
-.feed-flag-btn:focus-visible {
-    border-color: rgba(248, 113, 113, 0.45);
-    background: rgba(248, 113, 113, 0.12);
-    color: #f87171;
-}
-
 
 /* =========================================================
    모임글 (글쓰기 모집 인원 / 카드의 남녀 자리 + 참가 버튼)
