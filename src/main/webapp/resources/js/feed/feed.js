@@ -739,7 +739,7 @@ function createFeedCard(feed) {
     bottom.appendChild(likeButton);
     bottom.appendChild(commentButton);
     bottom.appendChild(time);
-    // bottom.appendChild(createFlagActions(feed.userId));
+
     bottom.appendChild(createFlagActions(feed.id));
 
     card.appendChild(bottom);
@@ -1070,8 +1070,6 @@ function removeFeedCard(card) {
     }
 }
 
-/* 신고 버튼 
-function createFlagActions(userId) {
 /* 신고 버튼 (글마다 따로 신고된다, 글쓴이는 서버가 찾는다) */
 function createFlagActions(feedId) {
 
@@ -1091,7 +1089,7 @@ function createFlagActions(feedId) {
     reportButton.appendChild(document.createTextNode("신고"));
 
     reportButton.addEventListener("click", function () {
-        openReportModal("/api/feeds/" + feedId + "/reports");
+        openFeedReportModal(feedId);
     });
 
     wrap.appendChild(reportButton);
