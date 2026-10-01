@@ -21,7 +21,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
         // 서버 → 클라이언트 메시지는 모두 회원별 큐로 보낸다 (StompDestinations)
         registry.enableSimpleBroker("/queue");
-
+                
         registry.setApplicationDestinationPrefixes("/app");
 
         registry.setUserDestinationPrefix("/user");

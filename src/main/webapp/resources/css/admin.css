@@ -394,9 +394,14 @@
     outline: none;
 }
 
+/* auth.css의 button { width: 100% } 를 되돌린다 (버튼이 박스를 다 차지해 미리보기가 안 보임) */
 button.report-target-link {
+    width: auto;
+    margin: 0;
+    padding: 7px 12px;
     background: transparent;
     font-family: inherit;
+    font-size: 12px;
     cursor: pointer;
 }
 
@@ -456,6 +461,9 @@ body.report-chat-open {
 }
 
 .report-chat-close {
+    width: auto;
+    margin: 0;
+    padding: 0 4px;
     border: none;
     background: none;
     color: var(--text-dim);
@@ -465,6 +473,7 @@ body.report-chat-open {
 }
 
 .report-chat-close:hover {
+    background: none;
     color: var(--text);
 }
 
@@ -508,6 +517,8 @@ body.report-chat-open {
 
 .report-chat-more {
     align-self: center;
+    width: auto;
+    margin: 0;
     padding: 5px 12px;
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -519,6 +530,7 @@ body.report-chat-open {
 }
 
 .report-chat-more:hover {
+    background: var(--surface-alt);
     color: var(--text);
 }
 
@@ -647,14 +659,32 @@ video.report-chat-media {
     display: flex;
     align-items: center;
     gap: 6px;
+    margin: 0;
 
     color: var(--text-dim);
     font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.report-ban-check:has(input:checked) {
+    color: var(--text);
+}
+
+/* auth.css의 input { width: 100%; padding; margin } 를 되돌린다 */
+.report-ban-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--gold);
+    cursor: pointer;
 }
 
 /* 정지 기간 (정지에 체크해야 고를 수 있다) */
 .report-ban-days {
     width: auto;
+    margin: 0;
     padding: 6px 10px;
 
     border: 1px solid var(--border);
