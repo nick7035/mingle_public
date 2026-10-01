@@ -13,6 +13,13 @@
 	<bean id="customUserDetailService"
 	      class="com.mingle.security.CustomUserDetailService"/>
 
+	<!--
+		로그인해 있는 동안 정지 / 탈퇴된 회원을 바로 로그아웃 (요청마다 확인, 회원별 5초 캐시)
+		guard는 STOMP 메시지 처리(websocket.ChatMessageController)에서도 쓴다
+	-->
+	<bean id="accountStatusGuard" class="com.mingle.security.AccountStatusGuard"/>
+	<bean id="accountStatusFilter" class="com.mingle.security.AccountStatusFilter"/>
+
 	<!-- 로그인이 필요할 때: /api/** 는 401 JSON, 화면은 /login 으로 -->
 	<bean id="apiAwareEntryPoint"
 	      class="com.mingle.security.ApiAwareAuthenticationEntryPoint">
@@ -49,6 +56,9 @@
 
 		<!-- 나머지는 로그인 필요 -->
 		<security:intercept-url pattern="/**" access="isAuthenticated()"/>
+
+		<!-- 세션에서 로그인 정보를 꺼낸 직후, 정지 / 탈퇴된 계정이면 세션을 끊는다 -->
+		<security:custom-filter after="SECURITY_CONTEXT_FILTER" ref="accountStatusFilter"/>
 
 		<!-- 화면의 fetch 요청(스와이프 / 업로드 / 매칭 나가기)이 토큰을 보내지 않으므로 끈다 -->
 		<security:csrf disabled="true"/>
