@@ -209,19 +209,28 @@ function createReportTarget(report) {
 
     if (isComment && report.targetFeedId) {
         label += " · 게시물 #" + report.targetFeedId
-            + (report.targetFeedTitle ? " \"" + report.targetFeedTitle + "\"" : " (관리자 삭제됨)");
+            + (report.targetFeedTitle ? " \"" + report.targetFeedTitle + "\"" : "");
+    }
+
+    // 지워진 글 / 댓글이면 누가 지웠는지 라벨에 붙이고, 내용은 원본을 그대로 보여 준다
+    // (관리자 삭제 / 자리만 남은 댓글은 DB 원본, 작성자가 행을 지웠으면 신고 당시 복사본)
+    const stateLabel = {
+        ADMIN_DELETED: "관리자 삭제됨",
+        DELETED: "작성자가 삭제함"
+    }[state];
+
+    if (stateLabel) {
+        label += " · " + stateLabel;
     }
 
     body.appendChild(element("span", "report-target-label", label));
 
-    const preview = {
-        VISIBLE: report.targetPreview,
-        ADMIN_DELETED: "관리자 삭제됨",
-        DELETED: isComment ? "작성자가 삭제한 댓글입니다" : "작성자가 삭제한 글입니다"
-    }[state];
+    const preview = report.targetPreview
+        || (state === "DELETED" ? "원본 기록 없음 (신고 당시 내용을 저장하기 전에 접수된 신고)" : "");
 
-    const text = element("span", "report-target-text", preview || "");
-    text.classList.toggle("removed", state !== "VISIBLE");
+    const text = element("span", "report-target-text", preview);
+    text.title = preview;   // 한 줄로 잘리므로 마우스를 올리면 전체
+    text.classList.toggle("removed", !report.targetPreview);
     body.appendChild(text);
 
     box.appendChild(body);

@@ -11,7 +11,7 @@
     <insert id="insertReport">
         INSERT INTO mingle_reports (
             id, reporter_id, target_type, target_id, target_content_id,
-            reason_type, reason_detail, status, created_at
+            reason_type, reason_detail, target_snapshot, status, created_at
         )
         VALUES (
             seq_mingle_reports.NEXTVAL,
@@ -21,6 +21,7 @@
             #{contentId, jdbcType=INTEGER},
             #{reason},
             #{detail, jdbcType=VARCHAR},
+            #{snapshot, jdbcType=VARCHAR},
             'PENDING',
             SYSDATE
         )
@@ -59,12 +60,19 @@
                 WHEN r.target_type = 'COMMENT' AND targetComment.deleted = 1 THEN 'DELETED'
                 WHEN r.target_type IN ('FEED', 'COMMENT') THEN 'VISIBLE'
             END AS targetContentState,
+            <!--
+                관리자에게는 삭제 여부와 상관없이 원본을 보여 준다
+                (관리자 삭제 / 답글이 있어 자리만 남은 댓글은 DB에 원본이 남아 있다)
+                행 자체가 지워졌으면(작성자 삭제) 신고 당시 복사해 둔 target_snapshot
+            -->
             CASE r.target_type
-                WHEN 'FEED'    THEN CASE WHEN targetFeed.admin_deleted = 0 THEN targetFeed.title END
-                WHEN 'COMMENT' THEN CASE WHEN targetComment.deleted = 0 THEN targetComment.content END
+                WHEN 'FEED' THEN CASE
+                    WHEN targetFeed.id IS NOT NULL
+                    THEN targetFeed.title || NVL2(targetFeed.content, CHR(10) || SUBSTR(targetFeed.content, 1, 500), NULL)
+                    ELSE r.target_snapshot END
+                WHEN 'COMMENT' THEN NVL(targetComment.content, r.target_snapshot)
             END AS targetPreview,
-            CASE WHEN r.target_type = 'COMMENT' AND commentFeed.admin_deleted = 0
-                 THEN commentFeed.title END AS targetFeedTitle,
+            CASE WHEN r.target_type = 'COMMENT' THEN commentFeed.title END AS targetFeedTitle,
             chatMatch.id         AS targetMatchId,
             chatMatch.status     AS targetMatchStatus,
             chatMatch.matched_at AS targetMatchedAt,

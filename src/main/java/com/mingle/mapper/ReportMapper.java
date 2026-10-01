@@ -21,7 +21,8 @@ public interface ReportMapper {
 			@Param("type") String type,
 			@Param("contentId") Integer contentId,
 			@Param("reason") String reason,
-			@Param("detail") String detail);
+			@Param("detail") String detail,
+			@Param("snapshot") String snapshot);
 
 	// 이미 같은 대상을 신고했는지 (처리 상태와 무관하게 한 번만)
 	// 회원은 회원당 한 번, 채팅은 채팅방마다, 피드 글 / 댓글은 글 / 댓글마다 한 번

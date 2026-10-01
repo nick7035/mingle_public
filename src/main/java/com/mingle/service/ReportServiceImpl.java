@@ -40,8 +40,8 @@ public class ReportServiceImpl implements ReportService {
     private static final String TARGET_FEED = "FEED";
     private static final String TARGET_COMMENT = "COMMENT";
 
-    /** 댓글 신고 시 신고 내용 앞에 남기는 댓글 앞부분 길이 */
-    private static final int COMMENT_EXCERPT_LENGTH = 40;
+    /** mingle_reports.target_snapshot VARCHAR2(1000 CHAR) : 신고 당시 글 / 댓글 원본 */
+    private static final int MAX_SNAPSHOT_LENGTH = 1000;
 
     /** 관리자 목록 한 페이지 */
     private static final int ADMIN_PAGE_SIZE = 20;
@@ -104,7 +104,7 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("신고할 회원을 찾을 수 없습니다.");
         }
 
-        saveReport(reporterId, targetUserId, TARGET_USER, null, request, null);
+        saveReport(reporterId, targetUserId, TARGET_USER, null, request, null, null);
     }
 
     @Override
@@ -118,7 +118,7 @@ public class ReportServiceImpl implements ReportService {
 
         // 채팅방 id를 target_content_id에 남긴다 (관리자가 신고 화면에서 대화 기록을 열어 본다)
         // 채팅방마다 한 번 신고할 수 있다
-        saveReport(reporterId, partnerId, TARGET_MESSAGE, matchId, request, "매칭 #" + matchId + "에서 신고");
+        saveReport(reporterId, partnerId, TARGET_MESSAGE, matchId, request, "매칭 #" + matchId + "에서 신고", null);
 
         // 채팅에서 신고하면 그 상대를 바로 차단한다 (화면은 채팅방을 읽기 전용으로 바꾼다)
         blockService.blockUser(reporterId, partnerId);
@@ -133,8 +133,15 @@ public class ReportServiceImpl implements ReportService {
         if (feed == null) {
             throw new IllegalArgumentException("신고할 글을 찾을 수 없습니다.");
         }
+        if (feed.isAdminDeleted()) {
+            throw new IllegalArgumentException("이미 관리자가 삭제한 글입니다.");
+        }
 
-        saveReport(reporterId, feed.getUserId(), TARGET_FEED, feedId, request, null);
+        // 작성자가 글을 지우면 행이 사라지므로 신고 당시의 제목 + 내용을 남겨 둔다
+        String snapshot = feed.getTitle()
+                + (feed.getContent() == null || feed.getContent().isEmpty() ? "" : "\n" + feed.getContent());
+
+        saveReport(reporterId, feed.getUserId(), TARGET_FEED, feedId, request, null, snapshot);
     }
 
     @Override
@@ -147,13 +154,8 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("신고할 댓글을 찾을 수 없습니다.");
         }
 
-        // 댓글이 나중에 수정 / 삭제돼도 관리자가 무슨 내용이었는지 알 수 있게 앞부분을 남겨 둔다
-        String content = comment.getContent();
-        String excerpt = (content.length() > COMMENT_EXCERPT_LENGTH)
-                ? content.substring(0, COMMENT_EXCERPT_LENGTH) + "…"
-                : content;
-
-        saveReport(reporterId, comment.getUserId(), TARGET_COMMENT, commentId, request, "댓글 \"" + excerpt + "\"");
+        // 댓글이 나중에 수정 / 삭제돼도 관리자가 신고 당시 내용을 볼 수 있게 남겨 둔다
+        saveReport(reporterId, comment.getUserId(), TARGET_COMMENT, commentId, request, null, comment.getContent());
     }
 
 
@@ -164,9 +166,10 @@ public class ReportServiceImpl implements ReportService {
      *            (회원은 회원당 한 번, 채팅은 채팅방마다, 피드 글 / 댓글은 글 / 댓글마다 한 번)
      * @param contentId 채팅방 / 피드 글 / 댓글 id (회원 신고는 null)
      * @param note      신고 내용 앞에 붙일 설명 (없으면 null)
+     * @param snapshot  신고 당시 글 / 댓글 원본 (원본이 지워져도 관리자가 본다, 없으면 null)
      */
     private void saveReport(int reporterId, int targetUserId, String targetType, Integer contentId,
-                            ReportRequest request, String note) {
+                            ReportRequest request, String note, String snapshot) {
 
         if (request == null || ReportReason.of(request.getReason()) == null) {
             throw new IllegalArgumentException("신고 사유를 골라 주세요.");
@@ -198,7 +201,7 @@ public class ReportServiceImpl implements ReportService {
         // 동시에 두 번 눌러 countDuplicate를 같이 통과한 경우 UK_REPORTS에 걸린다
         try {
             reportMapper.insertReport(reporterId, targetUserId, targetType, contentId,
-                    request.getReason(), detail.isEmpty() ? null : detail);
+                    request.getReason(), detail.isEmpty() ? null : detail, truncate(snapshot, MAX_SNAPSHOT_LENGTH));
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException(duplicateMessage(targetType));
         }
@@ -206,6 +209,10 @@ public class ReportServiceImpl implements ReportService {
         log.info("신고 등록 - reporterId: " + reporterId + ", targetUserId: " + targetUserId
                 + ", type: " + targetType + (contentId == null ? "" : " #" + contentId)
                 + ", reason: " + request.getReason());
+    }
+
+    private String truncate(String text, int maxLength) {
+        return (text == null || text.length() <= maxLength) ? text : text.substring(0, maxLength);
     }
 
     private String duplicateMessage(String targetType) {
@@ -258,7 +265,7 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("정지 기간은 1일 ~ " + MAX_BAN_DAYS + "일 또는 영구 정지만 고를 수 있습니다.");
         }
 
-        // 피드 글 / 댓글 신고로 정지하면 그 글 / 댓글도 피드에서 정지할 때처럼 "관리자에 의해 삭제"로 바꾼다
+        // 피드 글 / 댓글 신고로 정ㅇ지하면 그 글 / 댓글도 피드에서 정지할 때처럼 "관리자에 의해 삭제"로 바꾼다
         boolean banForContent = report.isPending() && "RESOLVED".equals(request.getStatus())
                 && request.isBanTarget() && isContentReport(report);
 
@@ -278,7 +285,8 @@ public class ReportServiceImpl implements ReportService {
         if ("PENDING".equals(report.getStatus())) {
 
             String message = "RESOLVED".equals(request.getStatus())
-                    ? RESOLVED_MESSAGE
+                    ? RESOLVED_MESSAGE        // 피드 글 / 댓글 신고로 정지하면 그 글 / 댓글도 피드에서 정지할 때처럼 "관리자에 의해 삭제"로 바꾼다
+
                     : "신고하신 내용을 확인했지만, 별도 조치는 없었어요.";
 
             notificationService.notifySystem(report.getReporterId(), message, null);
