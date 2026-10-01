@@ -25,6 +25,7 @@ public class ReportResponse {
     private int targetUserId;
     private String targetNickname;
     private String targetType;
+    private Integer targetContentId;  // 피드 글 / 댓글 신고일 때 그 글 / 댓글 id
     private int warningCount;
     private int totalSuspensionDays;
     private String targetStatus;

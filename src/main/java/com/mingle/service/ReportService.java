@@ -28,6 +28,16 @@ public interface ReportService {
     /** 처리 (다시 처리하면 상태만 바뀐다), 없는 신고거나 상태가 잘못됐으면 IllegalArgumentException */
     void processReport(int reportId, ReportProcessRequest request);
 
+    /**
+     * 피드에서 바로 정지할 때 (AdminUserService.banUser)
+     * 신고 처리와 같은 규칙으로 누적 정지일을 반영해 정지하고 (누적 50일이면 영구),
+     * 그 글 / 댓글에 들어와 있던 대기 중 신고도 함께 해결 처리한다.
+     * 글 / 댓글을 "관리자에 의해 삭제"로 바꾸는 것은 호출하는 쪽에서 한다.
+     *
+     * @param contentType FEED / COMMENT
+     */
+    void banForContent(int userId, Integer banDays, String banReason, String contentType, int contentId);
+
     /** 정지 후 3개월간 추가 위반이 없는 회원의 누적 정지일을 초기화한다. */
     int resetExpiredModerationHistory();
 }

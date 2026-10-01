@@ -15,7 +15,6 @@ import com.mingle.dto.SwipeResetResponse;
 import com.mingle.dto.TestSwipeResetResponse;
 import com.mingle.mapper.AdminUserMapper;
 import com.mingle.mapper.FeedMapper;
-import com.mingle.mapper.UserMapper;
 import com.mingle.util.TransactionUtils;
 
 import lombok.extern.log4j.Log4j;
@@ -30,13 +29,14 @@ public class AdminUserServiceImpl implements AdminUserService {
     private AdminUserMapper adminUserMapper;
 
     @Autowired
-    private UserMapper userMapper;
-
-    @Autowired
     private FeedMapper feedMapper;
 
     @Autowired
     private FileStorageService fileStorageService;
+
+    /** 피드에서 정지할 때도 신고 처리와 같은 누적 정지 규칙을 쓴다 */
+    @Autowired
+    private ReportService reportService;
 
     @Override
     @Transactional(readOnly = true)
@@ -138,9 +138,10 @@ public class AdminUserServiceImpl implements AdminUserService {
             TransactionUtils.afterCommit(() -> fileStorageService.delete(feed.getImageUrl()));
         }
 
-        if (userMapper.banUser(userId, days, normalizedReason) == 0) {
-            throw new IllegalArgumentException("정지할 수 없는 회원입니다.");
-        }
+        // 신고 처리와 같은 규칙으로 정지 (누적 정지일 반영) + 이 글 / 댓글에 들어와 있던 대기 신고도 함께 해결
+        reportService.banForContent(userId, days, normalizedReason,
+                commentId != null ? "COMMENT" : "FEED",
+                commentId != null ? commentId : feedId);
 
         return adminUserMapper.selectUser(userId);
     }

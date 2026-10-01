@@ -1,5 +1,7 @@
 package com.mingle.service;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import com.mingle.mapper.ReportMapper;
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.ReportReason;
 import com.mingle.type.ReportSeverity;
+import com.mingle.util.TransactionUtils;
 
 import lombok.extern.log4j.Log4j;
 
@@ -32,6 +35,9 @@ public class ReportServiceImpl implements ReportService {
 
     /** 누적 정지 기간이 이 값 이상이면 영구 정지한다. */
     private static final int PERMANENT_BAN_THRESHOLD_DAYS = 50;
+
+    /** 해결 처리 알림 (신고한 회원에게) */
+    private static final String RESOLVED_MESSAGE = "신고하신 내용을 확인했습니다. 조치를 완료했어요.";
 
     @Autowired
     private ReportMapper reportMapper;
@@ -53,6 +59,10 @@ public class ReportServiceImpl implements ReportService {
     /** 처리 결과 알림 */
     @Autowired
     private NotificationService notificationService;
+
+    /** 정지와 함께 관리자 삭제한 피드 사진 정리 */
+    @Autowired
+    private FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -215,27 +225,17 @@ public class ReportServiceImpl implements ReportService {
             throw new IllegalArgumentException("정지 기간은 1일 ~ " + MAX_BAN_DAYS + "일 또는 영구 정지만 고를 수 있습니다.");
         }
 
+        // 피드 글 / 댓글 신고로 정지하면 그 글 / 댓글도 피드에서 정지할 때처럼 "관리자에 의해 삭제"로 바꾼다
+        boolean banForContent = report.isPending() && "RESOLVED".equals(request.getStatus())
+                && request.isBanTarget() && isContentReport(report);
+
         // 처음 처리할 때만 누적 경고/정지 이력을 갱신한다.
         if (report.isPending() && "RESOLVED".equals(request.getStatus())) {
-            ReportModerationHistory history = userMapper
-                    .selectReportModerationHistoryForUpdate(report.getTargetUserId());
 
-            if (history == null) {
-                throw new IllegalArgumentException("신고 대상 회원을 찾을 수 없습니다.");
-            }
+            applyModeration(report.getTargetUserId(), request.isBanTarget(), banDays, report.getReasonName());
 
-            int addedSuspensionDays = request.isBanTarget() && banDays != null ? banDays : 0;
-            boolean thresholdReached = request.isBanTarget()
-                    && (banDays == null
-                    || history.getSuspensionDays() + banDays >= PERMANENT_BAN_THRESHOLD_DAYS);
-
-                userMapper.incrementReportModerationHistory(report.getTargetUserId(), addedSuspensionDays,
-                    request.isBanTarget() ? 1 : 0);
-
-            // 기간이 있으면 만료 후 풀리고, 누적 50일 도달 또는 수동 영구 선택은 만료일 없이 정지한다.
-            if (request.isBanTarget()) {
-                userMapper.banUser(report.getTargetUserId(), thresholdReached ? null : banDays,
-                        report.getReasonName());
+            if (banForContent) {
+                hideContent(report.getTargetType(), report.getTargetContentId(), report.getTargetUserId());
             }
         }
 
@@ -245,15 +245,98 @@ public class ReportServiceImpl implements ReportService {
         if ("PENDING".equals(report.getStatus())) {
 
             String message = "RESOLVED".equals(request.getStatus())
-                    ? "신고하신 내용을 확인했습니다. 조치를 완료했어요."
+                    ? RESOLVED_MESSAGE
                     : "신고하신 내용을 확인했지만, 별도 조치는 없었어요.";
 
             notificationService.notifySystem(report.getReporterId(), message, null);
         }
 
+        // 같은 글 / 댓글에 들어온 다른 대기 중 신고도 이미 조치가 끝났으므로 함께 해결 처리한다
+        if (banForContent) {
+            resolveContentReports(report.getTargetType(), report.getTargetContentId());
+        }
+
         log.info("신고 처리 - reportId: " + reportId + ", status: " + request.getStatus()
                 + ", banTarget: " + request.isBanTarget()
                 + (request.isBanTarget() ? ", banDays: " + (banDays == null ? "영구" : banDays) : ""));
+    }
+
+    @Override
+    @Transactional
+    public void banForContent(int userId, Integer banDays, String banReason, String contentType, int contentId) {
+
+        if (!"FEED".equals(contentType) && !"COMMENT".equals(contentType)) {
+            throw new IllegalArgumentException("정지할 게시물 또는 댓글을 확인해 주세요.");
+        }
+
+        applyModeration(userId, true, banDays, banReason);
+        resolveContentReports(contentType, contentId);
+
+        log.info("피드 제재 - userId: " + userId + ", " + contentType + " #" + contentId
+                + ", banDays: " + (banDays == null ? "영구" : banDays));
+    }
+
+    /**
+     * 누적 경고 / 정지 이력을 갱신하고, ban이면 정지한다
+     * 기간이 있으면 만료 후 풀리고, 누적 50일 도달 또는 영구 선택(banDays null)은 만료일 없이 정지한다.
+     */
+    private void applyModeration(int userId, boolean ban, Integer banDays, String banReason) {
+
+        ReportModerationHistory history = userMapper.selectReportModerationHistoryForUpdate(userId);
+
+        if (history == null) {
+            throw new IllegalArgumentException("신고 대상 회원을 찾을 수 없습니다.");
+        }
+
+        int addedSuspensionDays = ban && banDays != null ? banDays : 0;
+        boolean thresholdReached = ban
+                && (banDays == null
+                || history.getSuspensionDays() + banDays >= PERMANENT_BAN_THRESHOLD_DAYS);
+
+        userMapper.incrementReportModerationHistory(userId, addedSuspensionDays, ban ? 1 : 0);
+
+        if (ban && userMapper.banUser(userId, thresholdReached ? null : banDays, banReason) == 0) {
+            throw new IllegalArgumentException("정지할 수 없는 회원입니다.");
+        }
+    }
+
+    private boolean isContentReport(ReportResponse report) {
+        return ("FEED".equals(report.getTargetType()) || "COMMENT".equals(report.getTargetType()))
+                && report.getTargetContentId() != null;
+    }
+
+    /**
+     * 신고된 글 / 댓글을 "관리자에 의해 삭제"로 바꾼다
+     * 이미 지워졌거나 관리자 삭제된 글 / 댓글이면 그냥 넘어간다 (정지는 그대로 진행)
+     */
+    private void hideContent(String type, int contentId, int userId) {
+
+        if ("COMMENT".equals(type)) {
+            feedMapper.markCommentAdminDeleted(contentId, userId);
+            return;
+        }
+
+        FeedResponse feed = feedMapper.selectFeed(userId, contentId);
+
+        if (feed != null && feedMapper.markFeedAdminDeleted(contentId, userId) > 0) {
+            TransactionUtils.afterCommit(() -> fileStorageService.delete(feed.getImageUrl()));
+        }
+    }
+
+    /** 같은 글 / 댓글에 들어온 대기 중 신고를 모두 해결 처리하고 신고한 회원들에게 알린다 */
+    private void resolveContentReports(String type, int contentId) {
+
+        List<Integer> reporterIds = reportMapper.selectPendingReporterIdsByContent(type, contentId);
+
+        if (reporterIds.isEmpty()) {
+            return;
+        }
+
+        reportMapper.resolvePendingReportsByContent(type, contentId);
+
+        reporterIds.forEach(reporterId -> notificationService.notifySystem(reporterId, RESOLVED_MESSAGE, null));
+
+        log.info("같은 " + type + " #" + contentId + " 대기 신고 " + reporterIds.size() + "건 함께 해결 처리");
     }
 
     @Override

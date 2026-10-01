@@ -46,6 +46,7 @@
             r.target_id         AS targetUserId,
             targetProfile.nickname   AS targetNickname,
             r.target_type       AS targetType,
+            r.target_content_id AS targetContentId,
             NVL(targetUser.report_warning_count, 0) AS warningCount,
             NVL(targetUser.report_suspension_days, 0) AS totalSuspensionDays,
             targetUser.status   AS targetStatus,
@@ -137,6 +138,27 @@
         SET status       = #{status},
             processed_at = SYSDATE
         WHERE id = #{reportId}
+    </update>
+
+
+    <!-- 같은 피드 글 / 댓글에 들어온 대기 중 신고를 한 회원들 (한꺼번에 해결 처리하기 전에 알림 대상을 뽑는다) -->
+    <select id="selectPendingReporterIdsByContent" resultType="int">
+        SELECT reporter_id
+        FROM mingle_reports
+        WHERE target_type       = #{type}
+          AND target_content_id = #{contentId}
+          AND status            = 'PENDING'
+    </select>
+
+
+    <!-- 같은 피드 글 / 댓글에 들어온 대기 중 신고를 모두 해결 처리 -->
+    <update id="resolvePendingReportsByContent">
+        UPDATE mingle_reports
+        SET status       = 'RESOLVED',
+            processed_at = SYSDATE
+        WHERE target_type       = #{type}
+          AND target_content_id = #{contentId}
+          AND status            = 'PENDING'
     </update>
 
 </mapper>

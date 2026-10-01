@@ -203,7 +203,11 @@ function createReportActions(report) {
     banCheck.type = "checkbox";
     banCheck.name = "banTarget";
     banLabel.appendChild(banCheck);
-    banLabel.appendChild(document.createTextNode(" 신고당한 회원 정지"));
+    // 피드 글 / 댓글 신고는 정지하면 그 글 / 댓글도 "관리자에 의해 삭제"로 바뀐다
+    const contentReport = report.targetContentId
+        && (report.targetType === "FEED" || report.targetType === "COMMENT");
+    banLabel.appendChild(document.createTextNode(" 신고당한 회원 정지"
+        + (contentReport ? (report.targetType === "FEED" ? " (게시물 삭제)" : " (댓글 삭제)") : "")));
 
     // 정지 기간 (정지에 체크해야 고를 수 있다, 값이 ""이면 영구 정지)
     const banDays = element("select", "report-ban-days");
