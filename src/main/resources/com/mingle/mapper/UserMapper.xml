@@ -758,7 +758,16 @@
                       FROM mingle_swipes s
                       WHERE s.swiper_id = #{userId}
                         AND s.target_id = u.id
-                  )    
+                  )
+
+              <!-- 오늘의 추천에 뽑힌 회원은 스와이프 카드에 다시 넣지 않는다 -->
+              AND NOT EXISTS (
+                      SELECT 1
+                      FROM mingle_top_picks tp
+                      WHERE tp.user_id   = #{userId}
+                        AND tp.pick_date = TRUNC(SYSDATE)
+                        AND tp.target_id = u.id
+                  )
 
             ORDER BY super_like DESC, boosted DESC, platinum DESC,
                      u.last_login_at DESC NULLS LAST, u.id

@@ -48,8 +48,11 @@ public class UserServiceImpl implements UserService {
 	private TopPickMapper topPickMapper;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<UserResponse> getRecommendedUsers(int userId) {
+
+        // 오늘의 추천을 먼저 뽑아 두어야 그 회원들을 스와이프 후보에서 뺄 수 있다
+        pickTodayIfNeeded(userId);
 
         List<UserResponse> users = recommendScorer.rank(
                 userId,
