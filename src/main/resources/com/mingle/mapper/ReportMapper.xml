@@ -53,6 +53,7 @@
             END AS targetFeedId,
             CASE
                 WHEN r.target_type = 'FEED'    AND targetFeed.id IS NULL THEN 'DELETED'
+                WHEN r.target_type = 'FEED'    AND targetFeed.report_hidden = 1 THEN 'REPORT_HIDDEN'
                 WHEN r.target_type = 'FEED'    AND targetFeed.admin_deleted = 1 THEN 'ADMIN_DELETED'
                 WHEN r.target_type = 'COMMENT' AND (targetComment.id IS NULL OR commentFeed.id IS NULL) THEN 'DELETED'
                 WHEN r.target_type = 'COMMENT' AND targetComment.admin_deleted = 1 THEN 'ADMIN_DELETED'

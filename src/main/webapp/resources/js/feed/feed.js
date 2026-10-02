@@ -34,6 +34,7 @@ let feedBanReasonsPromise = null;
 let feedBanTarget = null;
 
 const ADMIN_DELETED_FEED_MESSAGE = "관리자에 의해 삭제된 게시물입니다";
+const REPORT_HIDDEN_FEED_MESSAGE = "커뮤니티 운영 기준 위반으로 신고되어 숨겨진 게시물입니다.";
 const ADMIN_DELETED_COMMENT_MESSAGE = "관리자에 의해 삭제된 댓글입니다";
 
 
@@ -647,14 +648,15 @@ function createFeedCard(feed) {
     top.appendChild(category);
 
     const mine = Number(feed.userId) === Number(userId);
+    const canDeleteReportHidden = isAdmin && feed.reportHidden;
 
     // 내 글이면 수정 / 삭제, 관리자는 남의 글도 삭제만 (수정은 작성자만)
-    if (!feed.adminDeleted && (mine || isAdmin)) {
+    if ((!feed.adminDeleted && (mine || isAdmin)) || canDeleteReportHidden) {
 
         const actions = document.createElement("span");
         actions.classList.add("feed-actions");
 
-        if (mine) {
+        if (mine && !feed.adminDeleted) {
 
             const editButton = document.createElement("button");
             editButton.type = "button";
@@ -671,10 +673,10 @@ function createFeedCard(feed) {
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.classList.add("feed-delete-btn");
-        deleteButton.textContent = mine ? "삭제" : "삭제(관리자)";
+        deleteButton.textContent = canDeleteReportHidden || !mine ? "삭제(관리자)" : "삭제";
 
         deleteButton.addEventListener("click", function () {
-            deleteFeed(feed.id, card, !mine);
+            deleteFeed(feed.id, card, canDeleteReportHidden || !mine);
         });
 
         actions.appendChild(deleteButton);
@@ -694,7 +696,9 @@ function createFeedCard(feed) {
     if (feed.adminDeleted) {
         const removed = document.createElement("div");
         removed.classList.add("feed-admin-deleted");
-        removed.textContent = ADMIN_DELETED_FEED_MESSAGE;
+        removed.textContent = feed.reportHidden
+            ? REPORT_HIDDEN_FEED_MESSAGE
+            : ADMIN_DELETED_FEED_MESSAGE;
         card.appendChild(removed);
     } else {
         const title = document.createElement("div");
@@ -1322,7 +1326,7 @@ function updateCommentCount(list, card) {
 
     const count = list.querySelectorAll(".comment-item:not(.deleted)").length;
 
-    if (!list.querySelector(".comment-thread")) {
+    if (!list.querySelector(".comment-thread") && card.dataset.adminDeleted !== "true") {
         list.textContent = "첫 댓글을 남겨보세요.";
     }
 

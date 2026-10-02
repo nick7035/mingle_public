@@ -22,6 +22,7 @@ public class FeedResponse {
 	private String content;
 	private String imageUrl;
 	private boolean adminDeleted;
+	private boolean reportHidden;
 	private Date createdAt;
 	private Date updatedAt;
 

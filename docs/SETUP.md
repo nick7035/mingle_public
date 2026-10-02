@@ -41,6 +41,8 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 
 관리자 정지 시 특정 피드·댓글만 삭제 안내로 보존하려면 `docs/sql/2026-09-30_feed_admin_moderation.sql`을 공유 DB에 한 번 실행해야 합니다.
 
+신고 처리로 숨긴 피드를 일반 관리자 삭제와 구분하려면 `docs/sql/2026-10-02_report_hidden_feed.sql`도 공유 DB에 한 번 실행해야 합니다.
+
 같은 회원의 다른 글·댓글을 각각 신고할 수 있게 하려면 `docs/sql/2026-10-01_report_unique_content_id.sql`을 공유 DB에 한 번 실행해야 합니다.
 
 ## 3. 설정 파일

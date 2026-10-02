@@ -59,6 +59,10 @@ public interface FeedMapper {
 			@Param("feedId") int feedId,
 			@Param("userId") int userId);
 
+	int markFeedReportHidden(
+			@Param("feedId") int feedId,
+			@Param("userId") int userId);
+
 	// 이 사진을 쓰는 피드가 있는지 (schedule.UploadCleanupTask가 고아 파일을 지울 때)
 	boolean existsImageUrl(String imageUrl);
 

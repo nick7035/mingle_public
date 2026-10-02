@@ -387,6 +387,13 @@
     text-decoration: none;
 }
 
+.report-target-actions {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .report-target-link:hover,
 .report-target-link:focus-visible {
     background: var(--info);
@@ -403,6 +410,11 @@ button.report-target-link {
     font-family: inherit;
     font-size: 12px;
     cursor: pointer;
+}
+
+button.report-target-link:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 /* 채팅 신고의 대화 기록 (읽기 전용 모달) */

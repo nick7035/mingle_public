@@ -381,7 +381,7 @@ public class ReportServiceImpl implements ReportService {
     }
 
     /**
-     * 신고된 글 / 댓글을 "관리자에 의해 삭제"로 바꾼다
+     * 신고된 글 / 댓글을 운영 기준 위반으로 숨긴다
      * 이미 지워졌거나 관리자 삭제된 글 / 댓글이면 그냥 넘어간다 (정지는 그대로 진행)
      */
     private void hideContent(String type, int contentId, int userId) {
@@ -393,7 +393,7 @@ public class ReportServiceImpl implements ReportService {
 
         FeedResponse feed = feedMapper.selectFeed(userId, contentId);
 
-        if (feed != null && feedMapper.markFeedAdminDeleted(contentId, userId) > 0) {
+        if (feed != null && feedMapper.markFeedReportHidden(contentId, userId) > 0) {
             TransactionUtils.afterCommit(() -> fileStorageService.delete(feed.getImageUrl()));
         }
     }

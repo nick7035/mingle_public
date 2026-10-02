@@ -215,6 +215,7 @@ function createReportTarget(report) {
     // 지워진 글 / 댓글이면 누가 지웠는지 라벨에 붙이고, 내용은 원본을 그대로 보여 준다
     // (관리자 삭제 / 자리만 남은 댓글은 DB 원본, 작성자가 행을 지웠으면 신고 당시 복사본)
     const stateLabel = {
+        REPORT_HIDDEN: "신고 조치로 숨김",
         ADMIN_DELETED: "관리자 삭제됨",
         DELETED: "작성자가 삭제함"
     }[state];
@@ -243,7 +244,29 @@ function createReportTarget(report) {
             + (isComment ? "&commentId=" + report.targetContentId : "");
         link.target = "_blank";
         link.rel = "noopener";
-        box.appendChild(link);
+        const actions = element("div", "report-target-actions");
+        actions.appendChild(link);
+
+        const deleteButton = element("button", "report-target-link report-target-delete", "피드 완전 삭제");
+        deleteButton.type = "button";
+        deleteButton.addEventListener("click", function () {
+            if (!confirm("이 피드를 완전히 삭제할까요? 댓글과 좋아요도 함께 삭제되며 복구할 수 없습니다.")) {
+                return;
+            }
+
+            deleteButton.disabled = true;
+            sendJson("DELETE", "/api/feeds/" + report.targetFeedId)
+                .then(function () {
+                    showResultMessage("reportResult", "피드를 완전히 삭제했습니다.", true);
+                    loadReports(reportState.status, reportState.severity, reportState.page);
+                })
+                .catch(function (error) {
+                    showResultMessage("reportResult", error.message, false);
+                    deleteButton.disabled = false;
+                });
+        });
+        actions.appendChild(deleteButton);
+        box.appendChild(actions);
     }
 
     return box;
