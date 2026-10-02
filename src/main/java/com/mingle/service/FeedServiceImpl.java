@@ -254,6 +254,10 @@ public class FeedServiceImpl implements FeedService {
         // 없는 글이면 여기서 걸린다
         FeedResponse feed = getFeed(userId, feedId);
 
+        if (feed.isAdminDeleted()) {
+            throw new IllegalArgumentException("삭제된 게시물에는 좋아요를 누를 수 없습니다.");
+        }
+
         // 여러 번 눌러도 한 번만 (알림도 다시 보내지 않는다)
         if (feedMapper.existsFeedLike(feedId, userId)) {
             return feed;
@@ -374,6 +378,10 @@ public class FeedServiceImpl implements FeedService {
 
         // 없는 글에는 댓글을 달 수 없다 (FK 위반 대신 안내 문구로)
         FeedResponse feed = getFeed(userId, feedId);
+
+        if (feed.isAdminDeleted()) {
+            throw new IllegalArgumentException("댓글을 작성할 수 없습니다.");
+        }
 
         // 답글이면 답글을 받는 댓글 (일반 댓글이면 null)
         CommentResponse target = (request.getParentId() == null) ? null : findReplyTarget(feedId, request.getParentId());

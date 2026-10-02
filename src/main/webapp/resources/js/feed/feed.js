@@ -272,6 +272,19 @@ function applyFeedBanContent(target) {
         return;
     }
 
+    card.dataset.adminDeleted = "true";
+
+    const likeButton = card.querySelector(".feed-like-btn");
+    if (likeButton && likeButton.dataset.liked !== "true") {
+        likeButton.disabled = true;
+    }
+
+    [".comment-form", ".comment-reply-bar", ".comment-reply-btn"].forEach(function (selector) {
+        card.querySelectorAll(selector).forEach(function (element) {
+            element.remove();
+        });
+    });
+
     const title = card.querySelector(".feed-title");
     const content = card.querySelector(".feed-content");
     if (title) {
@@ -606,6 +619,7 @@ function createFeedCard(feed) {
     const card = document.createElement("div");
     card.classList.add("feed-card");
     card.dataset.feedId = feed.id;
+    card.dataset.adminDeleted = String(feed.adminDeleted);
 
 
     /* 윗줄: 작성자 / 카테고리 / 삭제 */
@@ -718,6 +732,7 @@ function createFeedCard(feed) {
     likeButton.type = "button";
     likeButton.classList.add("feed-like-btn");
     setLikeButton(likeButton, feed);
+    likeButton.disabled = feed.adminDeleted && !feed.liked;
 
     likeButton.addEventListener("click", function () {
         toggleLike(feed.id, likeButton);
@@ -1142,6 +1157,13 @@ function toggleComments(feedId, card) {
 
     const list = document.createElement("div");
     list.classList.add("comment-list");
+    box.appendChild(list);
+
+    if (card.dataset.adminDeleted === "true") {
+        card.appendChild(box);
+        loadComments(feedId, list, card);
+        return;
+    }
 
     const input = document.createElement("input");
     input.type = "text";
@@ -1192,7 +1214,6 @@ function toggleComments(feedId, card) {
     replyBar.appendChild(replyTarget);
     replyBar.appendChild(replyCancel);
 
-    box.appendChild(list);
     box.appendChild(replyBar);
     box.appendChild(form);
 
@@ -1364,7 +1385,7 @@ function createCommentItem(comment, feedId, list, card) {
     item.appendChild(content);
 
     // 답글은 원 댓글에만 (답글에 답글은 닉네임을 눌러 언급한다)
-    if (!comment.parentId) {
+    if (!comment.parentId && card.dataset.adminDeleted !== "true") {
 
         const replyButton = document.createElement("button");
         replyButton.type = "button";
