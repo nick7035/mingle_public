@@ -143,10 +143,8 @@ public class ReportServiceImpl implements ReportService {
         String snapshot = feed.getTitle()
                 + (feed.getContent() == null || feed.getContent().isEmpty() ? "" : "\n" + feed.getContent());
 
+        // 신고해도 글은 피드에 그대로 둔다 (숨기려면 관심없음, 관리자가 처리하면 숨김 문구로 바뀐다)
         saveReport(reporterId, feed.getUserId(), TARGET_FEED, feedId, request, null, snapshot);
-
-        // 신고한 글은 신고한 사람의 피드에서 숨긴다 (관심없음과 같은 mingle_feed_hidden)
-        feedMapper.insertFeedHidden(reporterId, feedId);
     }
 
     @Override

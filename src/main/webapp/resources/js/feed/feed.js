@@ -1923,14 +1923,4 @@ document.addEventListener("click", function (event) {
         if (event.key === "Escape") {   
             closeFeedMenus();   
         }   
-});      
-
-    // 신고가 접수된 글은 내 피드에서 바로 뺀다 (서버도 숨김 처리한다)
-    document.addEventListener("report:feed", function (event) {
-
-    const card = findFeedCard(event.detail.feedId);
-
-        if (card) {
-            removeFeedCard(card);
-        }
 });
