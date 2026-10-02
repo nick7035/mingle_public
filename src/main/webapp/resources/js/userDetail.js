@@ -39,6 +39,12 @@ function openUserDetail(targetUserId, badges) {
         })
         .catch(function (error) {
 
+            // 404: 정지 / 탈퇴한 회원 (UserMapper.selectUser는 ACTIVE 회원만 돌려준다)
+            if (error.status === 404) {
+                alert("이용이 정지되었거나 탈퇴한 회원이라 프로필을 볼 수 없습니다.");
+                return;
+            }
+
             console.error(error);
             alert("유저 정보를 불러오는 중 오류가 발생했습니다.");
         });
