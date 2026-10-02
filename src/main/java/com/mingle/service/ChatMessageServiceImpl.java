@@ -53,6 +53,9 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 	@Autowired
 	private BlockMapper blockMapper;
 
+	@Autowired
+	private UserService userService;
+
 	@Override
     @Transactional(readOnly = true)
     public List<ChatMessageResponse> getMessages(int userId, int matchId, int lastMessageId) {
@@ -77,8 +80,14 @@ public class ChatMessageServiceImpl implements ChatMessageService{
 		// 참여 중인 ACTIVE 채팅방만 (아니면 MatchNotFoundException / MatchAlreadyCancelledException)
 		matchService.checkActiveParticipant(matchId, senderId);
 
-		// 상대가 나를 차단했으면 전송 불가
 		int partnerId = matchMapper.selectPartnerId(matchId, senderId);
+
+		// 정지된 상대에게는 전송 불가
+		if (userService.isSuspended(partnerId)) {
+			throw new IllegalArgumentException("정지된 유저입니다.");
+		}
+
+		// 상대가 나를 차단했으면 전송 불가
 
 		if (blockMapper.existsBlock(partnerId, senderId) > 0) {
 			throw new IllegalArgumentException("상대방의 설정에 의해 메시지를 보낼 수 없습니다.");

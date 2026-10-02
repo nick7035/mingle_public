@@ -71,7 +71,7 @@ public class MatchServiceImpl implements MatchService {
 
 		UserResponse partner = userService.getUser(partnerId);
 
-		// 차단 관계면 접속 상태를 보여 주지 않는다
+		// 차단 관계 / 정지된 상대면 접속 상태를 보여 주지 않는다
 		boolean showPresence = partner != null && readOnlyReason == null;
 
 		if (showPresence) {
@@ -106,8 +106,12 @@ public class MatchServiceImpl implements MatchService {
 		return access.getPartnerId();
 	}
 
-	/** 내가 차단했으면 BLOCKED_BY_ME, 상대가 나를 차단했으면 BLOCKED_ME, 아니면 null */
+	/** 상대가 정지 중이면 SUSPENDED, 내가 차단했으면 BLOCKED_BY_ME, 상대가 나를 차단했으면 BLOCKED_ME, 아니면 null */
 	private String findBlockReason(int userId, int partnerId) {
+
+		if (userService.isSuspended(partnerId)) {
+			return "SUSPENDED";
+		}
 
 		if (blockMapper.existsBlock(userId, partnerId) > 0) {
 			return "BLOCKED_BY_ME";

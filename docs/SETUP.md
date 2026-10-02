@@ -29,7 +29,7 @@
    - 안 뜬다면: (1) 정말 새 창인지, (2) 2번에서 폴더가 이중으로 중첩된 건 아닌지, (3) `echo $env:Path`(PowerShell)에 그 경로가 실제로 포함돼 있는지 확인
 
 ## 2. DB
-
+z
 팀 공유 DB(Oracle)를 함께 씁니다. 접속 정보는 `src/main/webapp/WEB-INF/spring/root-context.xml`에 이미 들어 있어서 별도로 로컬에 DB를 설치할 필요는 없습니다.
 
 ```

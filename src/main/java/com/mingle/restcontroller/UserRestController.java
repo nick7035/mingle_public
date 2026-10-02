@@ -1,5 +1,6 @@
 package com.mingle.restcontroller;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,16 +75,21 @@ public class UserRestController {
         return ResponseEntity.ok(userService.getSentLikes(userId, page));
     }
 
-    // 회원 상세
+    // 회원 상세 (정지 / 탈퇴 등으로 볼 수 없으면 404 + { message })
     @GetMapping("/{userId:\\d+}")
-    public ResponseEntity<UserResponse> getUser(
+    public ResponseEntity<?> getUser(
             @PathVariable int userId) {
 
         UserResponse user =
                 userService.getUser(userId);
 
         if (user == null) {
-            return ResponseEntity.notFound().build();
+
+            String message = userService.isSuspended(userId)
+                    ? "정지된 유저의 프로필입니다."
+                    : "탈퇴했거나 볼 수 없는 유저입니다.";
+
+            return ResponseEntity.status(404).body(Collections.singletonMap("message", message));
         }
 
         return ResponseEntity.ok(user);
