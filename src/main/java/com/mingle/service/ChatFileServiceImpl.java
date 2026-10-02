@@ -29,14 +29,23 @@ public class ChatFileServiceImpl implements ChatFileService {
     @Autowired
     private BlockMapper blockMapper;
 
+    @Autowired
+    private UserService userService;
+
     @Override
     public ChatFileUploadResponse upload(int userId, int matchId, MultipartFile file) {
 
         // 참여 중인 ACTIVE 채팅방만 (아니면 404 / 409)
         matchService.checkActiveParticipant(matchId, userId);
 
-        // 상대가 나를 차단했으면 업로드 불가
         int partnerId = matchMapper.selectPartnerId(matchId, userId);
+
+        // 정지된 상대에게는 업로드 불가
+        if (userService.isSuspended(partnerId)) {
+            throw new IllegalArgumentException("정지된 유저입니다.");
+        }
+
+        // 상대가 나를 차단했으면 업로드 불가
 
         if (blockMapper.existsBlock(partnerId, userId) > 0) {
             throw new IllegalArgumentException("상대방의 설정에 의해 메시지를 보낼 수 없습니다.");

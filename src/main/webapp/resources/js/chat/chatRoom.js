@@ -207,7 +207,9 @@ function switchToReadOnly(notify, reason) {
     const notice = document.getElementById("readOnlyNotice");
 
     // 이유별 안내 문구 (이미 읽기 전용이어도 차단 문구로는 덮어쓴다)
-    if (notice && reason === "BLOCKED_BY_ME") {
+    if (notice && reason === "SUSPENDED") {
+        notice.textContent = "정지된 유저입니다.";
+    } else if (notice && reason === "BLOCKED_BY_ME") {
         notice.textContent = "차단한 계정이기에 메시지를 보낼 수 없습니다.";
     } else if (notice && reason === "BLOCKED_ME") {
         notice.textContent = "상대방의 설정에 의해 메시지를 보낼 수 없습니다.";

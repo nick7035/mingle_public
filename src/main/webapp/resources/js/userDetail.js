@@ -40,7 +40,11 @@ function openUserDetail(targetUserId, badges) {
         .catch(function (error) {
 
             console.error(error);
-            alert("유저 정보를 불러오는 중 오류가 발생했습니다.");
+
+            // 404는 서버가 이유를 알려 준다 ("정지된 유저의 프로필입니다." 등)
+            alert(error.status === 404
+                ? error.message
+                : "유저 정보를 불러오는 중 오류가 발생했습니다.");
         });
 }
 

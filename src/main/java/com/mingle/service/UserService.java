@@ -39,6 +39,9 @@ public interface UserService {
 	// 회원 한 명 (없거나 ACTIVE가 아니면 null)
 	UserResponse getUser(int userId);
 
+	// 지금 정지 중인 회원인지 (채팅 전송 / 프로필 조회를 막을 때 쓴다)
+	boolean isSuspended(int userId);
+
 	// 받은 좋아요 목록 (슈퍼 좋아요 먼저, page는 1부터)
 	PageResponse<UserResponse> getReceivedLikes(int userId, int page);
 

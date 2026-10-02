@@ -7,9 +7,11 @@ import com.mingle.dto.UserResponse;
 import com.mingle.exception.SubscriptionRequiredException;
 import com.mingle.mapper.TopPickMapper;
 import com.mingle.mapper.UserMapper;
+import com.mingle.type.AccountStatus;
 import com.mingle.type.SubscriptionTier;
 import com.mingle.vo.RecommendCandidateVO;
 import com.mingle.vo.UserProfileVO;
+import com.mingle.vo.UserVO;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -168,6 +170,15 @@ public class UserServiceImpl implements UserService {
 	@Transactional(readOnly = true)
 	public UserResponse getUser(int userId) {
 		return userMapper.selectUser(userId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean isSuspended(int userId) {
+
+		UserVO user = userMapper.selectUserById(userId);
+
+		return user != null && AccountStatus.isSuspended(user.getStatus(), user.getSuspendedUntil());
 	}
 
 	@Override

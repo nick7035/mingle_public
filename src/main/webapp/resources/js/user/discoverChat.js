@@ -243,7 +243,9 @@ function switchDiscoverToReadOnly(notify, reason) {
 
     // 다른 대화의 문구가 남지 않도록 매번 문구를 정한다
     if (notice) {
-        notice.textContent = (reason === "BLOCKED_BY_ME")
+        notice.textContent = (reason === "SUSPENDED")
+            ? "정지된 유저입니다."
+            : (reason === "BLOCKED_BY_ME")
             ? "차단한 계정이기에 메시지를 보낼 수 없습니다."
             : "상대방의 설정에 의해 메시지를 보낼 수 없습니다.";
     }
