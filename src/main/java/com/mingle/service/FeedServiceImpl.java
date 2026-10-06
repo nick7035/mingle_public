@@ -115,19 +115,25 @@ public class FeedServiceImpl implements FeedService {
         feed.setCategory(category);
         feed.setContent(content);
 
-        // 사진을 올렸으면 temp에서 feed 폴더로 옮긴다 (이름 검사도 저장소가 한다)
-        String tempFileName = trim(request.getTempFileName());
-
-        if (!tempFileName.isEmpty()) {
-            feed.setImageUrl(fileStorageService.moveFromTemp(tempFileName, UploadDir.FEED));
-        }
-
-        // 모임글이면 모집 인원이 맞는지 글을 저장하기 전에 확인한다
+        // 모임글이면 모집 인원이 맞는지 사진을 옮기기 전에 확인한다
+        // (사진을 먼저 옮기면 검사에 걸렸을 때 temp 파일이 없어져 다시 올려야 한다)
         String writerGender = null;
 
         if (MEETUP.equals(category)) {
             writerGender = genderOf(userId);
             validateMeetupCapacity(request.getMaleCapacity(), request.getFemaleCapacity(), writerGender);
+        }
+
+        // 사진을 올렸으면 temp에서 feed 폴더로 옮긴다 (이름 검사도 저장소가 한다)
+        String tempFileName = trim(request.getTempFileName());
+
+        if (!tempFileName.isEmpty()) {
+
+            String imageUrl = fileStorageService.moveFromTemp(tempFileName, UploadDir.FEED);
+            feed.setImageUrl(imageUrl);
+
+            // 저장이 롤백되면 옮겨 둔 파일은 아무 글도 가리키지 않으므로 지운다
+            TransactionUtils.afterRollback(() -> fileStorageService.delete(imageUrl));
         }
 
         feedMapper.insertFeed(feed);   // selectKey로 feed.id가 채워진다

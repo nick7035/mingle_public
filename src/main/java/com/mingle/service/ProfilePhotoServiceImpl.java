@@ -1,6 +1,7 @@
 package com.mingle.service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -8,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mingle.mapper.UserMapper;
 import com.mingle.type.UploadDir;
+import com.mingle.util.TransactionUtils;
 import com.mingle.vo.UserPhotoVO;
 
 import lombok.extern.log4j.Log4j;
@@ -33,21 +35,27 @@ public class ProfilePhotoServiceImpl implements ProfilePhotoService {
             return;
         }
 
+        // 화면에서 지운 자리(빈 값)는 건너뛴다
+        List<String> names = tempFileNames.stream()
+                .filter(name -> name != null && !name.trim().isEmpty())
+                .collect(Collectors.toList());
+
         int count = userMapper.countPhotos(userId);
         int displayOrder = userMapper.selectMaxDisplayOrder(userId);
 
-        for (String tempFileName : tempFileNames) {
+        // 장수는 파일을 옮기기 전에 확인한다
+        // (몇 장 옮긴 뒤에 걸리면 옮긴 temp 파일이 없어져 다시 올려야 한다)
+        if (count + names.size() > MAX_PHOTOS) {
+            throw new IllegalArgumentException("사진은 " + MAX_PHOTOS + "장까지 등록할 수 있습니다.");
+        }
 
-            if (tempFileName == null || tempFileName.trim().isEmpty()) {
-                continue;   // 화면에서 지운 자리
-            }
-
-            if (count >= MAX_PHOTOS) {
-                throw new IllegalArgumentException("사진은 " + MAX_PHOTOS + "장까지 등록할 수 있습니다.");
-            }
+        for (String tempFileName : names) {
 
             // 이름 검사와 파일 이동은 공용 저장소가 한다
             String photoUrl = fileStorageService.moveFromTemp(tempFileName, UploadDir.PROFILE);
+
+            // 등록이 롤백되면 (다음 사진 이동 실패, 가입 실패 등) 옮겨 둔 파일은 가리키는 곳이 없으므로 지운다
+            TransactionUtils.afterRollback(() -> fileStorageService.delete(photoUrl));
 
             count++;
             displayOrder++;

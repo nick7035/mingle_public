@@ -15,12 +15,16 @@ import com.mingle.dto.SwipeResult;
 import com.mingle.exception.LikeLimitExceededException;
 import com.mingle.exception.SubscriptionRequiredException;
 import com.mingle.exception.SuperLikeLimitExceededException;
+import com.mingle.mapper.BlockMapper;
 import com.mingle.mapper.MatchMapper;
 import com.mingle.mapper.SwipeMapper;
+import com.mingle.mapper.UserMapper;
+import com.mingle.type.AccountStatus;
 import com.mingle.type.SubscriptionTier;
 import com.mingle.util.TransactionUtils;
 import com.mingle.vo.MatchVO;
 import com.mingle.vo.SwipeVO;
+import com.mingle.vo.UserVO;
 
 import lombok.extern.log4j.Log4j;
 
@@ -43,6 +47,12 @@ public class SwipeServiceImpl implements SwipeService {
 	@Autowired
 	private NotificationService notificationService;
 
+	/** 상대 계정 상태 / 차단 관계 확인 */
+	@Autowired
+	private UserMapper userMapper;
+	@Autowired
+	private BlockMapper blockMapper;
+
 	/** 개수 제한과 유료 기능이 구독 등급에 따라 달라진다 */
 	@Autowired
 	private SubscriptionService subscriptionService;
@@ -60,6 +70,9 @@ public class SwipeServiceImpl implements SwipeService {
 		if (targetId == swiperId) {
 			throw new IllegalArgumentException("자기 자신에게는 스와이프할 수 없습니다.");
 		}
+
+		// 카드 목록에서는 빠지지만 API를 직접 부르면 들어올 수 있으므로 여기서도 막는다
+		checkSwipeable(swiperId, targetId);
 
 	    // 이미 스와이프한 회원이면 아무것도 하지 않음 (알림도 보내지 않음)
 	    if (swipeMapper.existsSwipe(swiperId, targetId)) {
@@ -136,6 +149,25 @@ public class SwipeServiceImpl implements SwipeService {
 	    		notificationService.notifyLike(swiperId, targetId, superLike, message));
 
 	    return SwipeResult.LIKED;
+	}
+
+	/**
+	 * 스와이프할 수 있는 상대인지 (없는 회원 / 탈퇴 / 정지 / 차단 관계면 IllegalArgumentException)
+	 * 차단 전에 서로 좋아요가 있었어도 여기서 막히므로 차단한 상대와 매칭이 생기지 않는다
+	 */
+	private void checkSwipeable(int swiperId, int targetId) {
+
+		UserVO target = userMapper.selectUserById(targetId);
+
+		if (target == null
+				|| AccountStatus.of(target.getStatus()) == AccountStatus.WITHDRAWN
+				|| AccountStatus.isSuspended(target.getStatus(), target.getSuspendedUntil())) {
+			throw new IllegalArgumentException("스와이프할 수 없는 회원입니다.");
+		}
+
+		if (blockMapper.existsBlock(swiperId, targetId) > 0 || blockMapper.existsBlock(targetId, swiperId) > 0) {
+			throw new IllegalArgumentException("스와이프할 수 없는 회원입니다.");
+		}
 	}
 
 	/**

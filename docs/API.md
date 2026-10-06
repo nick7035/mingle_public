@@ -20,7 +20,7 @@ Mingle REST API
 │   ├── GET  /nickname-check?nickname=                                         → { available, message }
 │   ├── POST /signup                req SignupRequest                          → 201
 │   ├── POST /signup/kakao          req SignupRequest (email·password 제외)     → 201 (가입 + 로그인)
-│   └── POST /password/temp         req { email, nickname }                    → { tempPassword }
+│   └── POST /password/temp         req { email, phone } (휴대폰 인증 후)      → { tempPassword }
 │
 ├── 🔓 GET  /api/interests                                                     → [ { id, name } ]
 ├── 🔓 POST /api/uploads/temp       multipart file                             → { tempFileName, tempUrl }

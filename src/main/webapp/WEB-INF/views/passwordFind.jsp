@@ -65,7 +65,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 
 <div class="auth-brand">
     <div class="auth-brand-name">MINGLE</div>
-    <p class="auth-brand-tagline">가입하신 이메일과 닉네임으로 비밀번호를 확인하세요</p>
+    <p class="auth-brand-tagline">가입하신 이메일과 휴대폰 본인인증으로 비밀번호를 찾으세요</p>
 </div>
 
 <div class="auth-container">
@@ -83,12 +83,27 @@ button:disabled { opacity: 0.6; cursor: default; }
                    required
                    autofocus>
 
-            <label for="nickname">닉네임</label>
-            <input type="text"
-                   id="nickname"
-                   name="nickname"
-                   placeholder="가입 시 등록한 닉네임"
-                   required>
+            <!-- 휴대폰 본인인증 (회원가입과 같은 방식, identityVerify.js) -->
+            <label for="phone">휴대폰 본인인증</label>
+            <div class="inline-field">
+                <input type="text"
+                       id="phone"
+                       name="phone"
+                       placeholder="가입 시 등록한 번호 (- 없이)"
+                       required>
+                <button type="button" id="phoneStartBtn" class="secondary-btn">인증 시작</button>
+            </div>
+
+            <div id="phoneVerifyBox" class="auth-guide" hidden>
+                아래 인증문구를 <strong id="phoneTargetNumber"></strong> 번호로 문자로 그대로 보내 주세요.<br>
+                인증문구: <strong id="phoneVerifyCode"></strong>
+                (남은 시간 <span id="phoneVerifyTimer"></span>)
+                <div style="margin-top: 8px;">
+                    <button type="button" id="phoneConfirmBtn" class="secondary-btn">문자 보냈어요, 확인하기</button>
+                </div>
+            </div>
+
+            <p id="phoneVerifyResult" class="field-result"></p>
 
             <div id="passwordFindResult" hidden></div>
 
@@ -126,6 +141,7 @@ button:disabled { opacity: 0.6; cursor: default; }
     const contextPath = '${pageContext.request.contextPath}';
 </script>
 
+<script src="${pageContext.request.contextPath}/resources/js/auth/identityVerify.js"></script>
 <script src="${pageContext.request.contextPath}/resources/js/auth/passwordFind.js"></script>
 
 </body>

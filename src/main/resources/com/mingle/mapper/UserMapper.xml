@@ -515,16 +515,15 @@
 
 
     <!-- ================================================================
-         비밀번호 찾기 (이메일 + 닉네임으로 본인 확인 후 임시 비밀번호 발급)
+         비밀번호 찾기 (이메일 + 휴대폰 본인인증으로 확인 후 임시 비밀번호 발급)
+         phone은 숫자만 받는다 (저장된 번호에 하이픈이 있어도 맞도록 숫자만 비교)
          ================================================================ -->
 
-    <select id="selectUserIdByEmailAndNickname" resultType="java.lang.Integer">
+    <select id="selectUserIdByEmailAndPhone" resultType="java.lang.Integer">
         SELECT u.id
         FROM mingle_users u
-        JOIN mingle_user_profiles p
-          ON p.user_id = u.id
         WHERE u.email    = #{email}
-          AND p.nickname = #{nickname}
+          AND REGEXP_REPLACE(u.phone, '[^0-9]', '') = #{phone}
           AND u.status   IN ('ACTIVE', 'PAUSED')
           AND u.kakao_id IS NULL
     </select>

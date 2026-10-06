@@ -163,10 +163,10 @@ public interface UserMapper {
 
 	/* ================= 비밀번호 찾기 ================= */
 
-	// 본인 확인 (이메일 + 닉네임, 없으면 null)
-	Integer selectUserIdByEmailAndNickname(
+	// 본인 확인 (이메일 + 인증한 휴대폰 번호(숫자만), 없으면 null)
+	Integer selectUserIdByEmailAndPhone(
 			@Param("email") String email,
-			@Param("nickname") String nickname);
+			@Param("phone") String phone);
 
 	// 비밀번호 변경 (임시 비밀번호 발급 / 내 계정에서 변경)
 	int updatePassword(

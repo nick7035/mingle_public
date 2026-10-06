@@ -54,7 +54,8 @@ public interface AuthService {
     int authenticate(LoginRequest request);
 
     /**
-     * 비밀번호 찾기 (이메일 + 닉네임으로 본인 확인 후 임시 비밀번호 발급)
+     * 비밀번호 찾기 (이메일 + 휴대폰 본인인증으로 확인 후 임시 비밀번호 발급)
+     * 휴대폰 인증 여부는 호출하는 쪽(AuthRestController)이 먼저 확인한다
      * 일치하는 회원이 없으면 IllegalArgumentException (카카오 계정은 대상이 아니다)
      *
      * @return 발급된 임시 비밀번호 (화면에 한 번만 보여 준다)

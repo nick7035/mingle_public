@@ -282,13 +282,15 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String email = normalizeEmail(request.getEmail());
-        String nickname = ProfileValidator.trim(request.getNickname());
 
-        if (nickname.isEmpty()) {
-            throw new IllegalArgumentException("닉네임을 입력해 주세요.");
+        // 휴대폰 인증은 컨트롤러가 먼저 확인했다 (PhoneVerificationService.requireVerified)
+        String phone = (request.getPhone() == null) ? "" : request.getPhone().replaceAll("[^0-9]", "");
+
+        if (phone.isEmpty()) {
+            throw new IllegalArgumentException("휴대폰 본인인증을 완료해 주세요.");
         }
 
-        Integer userId = userMapper.selectUserIdByEmailAndNickname(email, nickname);
+        Integer userId = userMapper.selectUserIdByEmailAndPhone(email, phone);
 
         if (userId == null) {
             throw new IllegalArgumentException("일치하는 회원 정보를 찾을 수 없습니다.");

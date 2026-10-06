@@ -187,13 +187,27 @@ public class AuthRestController {
         return ResponseEntity.noContent().build();
     }
 
-    // 비밀번호 찾기 { email, nickname } → { tempPassword }
+    // 비밀번호 찾기 { email, phone } → { tempPassword }
+    // phone은 이 세션에서 휴대폰 본인인증(/phone/start → /phone/confirm)을 마친 번호여야 한다
     // 저장된 비밀번호는 BCrypt 해시라 되돌릴 수 없어 임시 비밀번호를 새로 발급한다 (화면에 한 번만 보여 줌)
-    // 일치하는 회원이 없으면 400 { message }
+    // 인증하지 않았거나 이메일 + 번호가 맞는 회원이 없으면 400 { message }
     @PostMapping("/password/temp")
-    public ResponseEntity<PasswordFindResponse> issueTempPassword(@RequestBody PasswordFindRequest request) {
+    public ResponseEntity<PasswordFindResponse> issueTempPassword(
+            @RequestBody PasswordFindRequest request,
+            HttpSession session) {
 
-        return ResponseEntity.ok(new PasswordFindResponse(authService.findPassword(request)));
+        if (request == null) {
+            throw new IllegalArgumentException("정보를 입력해 주세요.");
+        }
+
+        phoneVerificationService.requireVerified(request.getPhone(), session);
+
+        String tempPassword = authService.findPassword(request);
+
+        // 같은 인증으로 다시 발급받지 못하게 (발급에 성공했을 때만 지운다)
+        phoneVerificationService.consumeVerified(session);
+
+        return ResponseEntity.ok(new PasswordFindResponse(tempPassword));
     }
 
     /** 로그인하지 않았으면 null (가입 화면) */
