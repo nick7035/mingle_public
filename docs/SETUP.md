@@ -47,7 +47,7 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 
 ## 3. 설정 파일
 
-`jwt.properties` / `kakao.properties` / `octomo.properties`는 팀 내부에서 키를 공유하기로 해서 **저장소에 실제 값이 그대로 커밋되어 있습니다.** 따로 만들 필요 없이 pull만 하면 됩니다.
+`kakao.properties` / `octomo.properties`는 팀 내부에서 키를 공유하기로 해서 **저장소에 실제 값이 그대로 커밋되어 있습니다.** 따로 만들 필요 없이 pull만 하면 됩니다.
 
 > 이 키들은 비공개 저장소 + 팀 공유를 전제로 커밋한 것입니다. 저장소가 외부에 공개되거나 유출되면 카카오/옥토모/JWT 키를 전부 재발급해야 합니다.
 >

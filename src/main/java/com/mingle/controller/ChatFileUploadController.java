@@ -24,7 +24,7 @@ import lombok.extern.log4j.Log4j;
  * 채팅 사진 / 동영상 업로드
  * temp 폴더에 올려 두고, 받은 tempFileName, messageType으로 STOMP /app/chat/send를 보내야
  * 실제로 전송되며 그때 chat 폴더로 옮겨진다
- * (용량 초과는 advice.FileUploadExceptionHandler에서 처리)
+ * (용량 초과는 advice.ApiExceptionHandler에서 처리)
  */
 @RestController
 @RequestMapping("/chat/upload")
@@ -52,7 +52,7 @@ public class ChatFileUploadController {
         return ResponseEntity.badRequest().body(errorBody(e.getMessage()));
     }
 
-    // 참여하지 않았거나(404) 종료된(409) 채팅방은 controller.advice.MatchExceptionHandler가 응답
+    // 참여하지 않았거나(404) 종료된(409) 채팅방은 controller.advice.ApiExceptionHandler가 응답
 
     /** 저장 실패 (내부 경로는 로그에만 남김) */
     @ExceptionHandler(UncheckedIOException.class)
