@@ -49,11 +49,23 @@ public class MapperTests {
 
 	@Test
 	@Transactional
-	public void InsertTest() {
+	public void InsertTest() throws SQLException {
+		// mingle_feeds.user_id에 FK(fk_feeds_user)가 있어 실제 있는 회원으로 넣는다 (트랜잭션이라 롤백된다)
+		Integer userId = null;
+		try (Connection connection = dataSource.getConnection();
+				PreparedStatement statement = connection.prepareStatement(
+						"SELECT MIN(id) FROM mingle_users");
+				ResultSet result = statement.executeQuery()) {
+			if (result.next()) {
+				userId = result.getInt(1);
+			}
+		}
+		assertNotNull(userId);
+
 		FeedVO vo = new FeedVO();
 		vo.setTitle("테스트제목");
 		vo.setCategory("NORMAL");
-		vo.setUserId(1);
+		vo.setUserId(userId);
 		vo.setContent("11");
 		feedMapper.insertFeed(vo);
 	}
