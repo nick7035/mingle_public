@@ -4,6 +4,18 @@
 
 <mapper namespace="com.mingle.mapper.SwipeMapper">
 
+    <!--
+        두 회원 중 id가 작은 쪽의 행을 잠근다 (SwipeServiceImpl.swipe)
+        서로 거의 동시에 좋아요를 눌러도 한쪽이 끝난 뒤에 다른 쪽이 상대의 좋아요를 보므로 매칭이 빠지지 않는다
+    -->
+    <select id="lockUser" resultType="java.lang.Integer">
+        SELECT id
+        FROM mingle_users
+        WHERE id = #{userId}
+        FOR UPDATE
+    </select>
+
+
     <!-- 스와이프 저장 (LIKE / PASS / SUPER_LIKE, message는 플래티넘 슈퍼 좋아요에만) -->
     <insert id="insertSwipe" parameterType="com.mingle.vo.SwipeVO">
         INSERT INTO mingle_swipes (id, swiper_id, target_id, action, message, created_at)

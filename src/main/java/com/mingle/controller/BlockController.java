@@ -30,14 +30,8 @@ public class BlockController {
     public ResponseEntity<Map<String, Object>> blockUser(@RequestBody BlockRequest request,
                                                          @LoginUserId int userId) {
                                                             
-        int blockedId = request.getBlockedId();
-
-        if (userId == blockedId) {
-            return ResponseEntity.badRequest().body(Collections.singletonMap("message", "자기 자신은 차단할 수 없습니다."));
-        }
-
-        // 서비스 실행 (DB 인서트 작동)
-        blockService.blockUser(userId, blockedId);
+        // 자기 자신 / 없는 회원이면 서비스가 IllegalArgumentException → 400 { message }
+        blockService.blockUser(userId, request.getBlockedId());
 
         return ResponseEntity.ok(Collections.singletonMap("success", true));
     }

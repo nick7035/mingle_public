@@ -10,6 +10,9 @@ import com.mingle.vo.SwipeVO;
 @Mapper
 public interface SwipeMapper {
 
+    // 두 회원 사이의 스와이프를 한 번에 하나씩 처리하려고 회원 행을 잠근다 (트랜잭션이 끝나면 풀린다)
+    Integer lockUser(@Param("userId") int userId);
+
     // 스와이프 저장 (슈퍼 좋아요면 매칭 전 메시지 포함)
     int insertSwipe(SwipeVO swipe);
 

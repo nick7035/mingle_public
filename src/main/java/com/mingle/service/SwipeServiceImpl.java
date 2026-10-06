@@ -5,6 +5,7 @@ import java.util.Date;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +75,9 @@ public class SwipeServiceImpl implements SwipeService {
 		// 카드 목록에서는 빠지지만 API를 직접 부르면 들어올 수 있으므로 여기서도 막는다
 		checkSwipeable(swiperId, targetId);
 
+		// 같은 두 회원 사이의 스와이프는 한 번에 하나씩 (동시에 서로 좋아요를 눌러도 매칭이 생기도록)
+		swipeMapper.lockUser(Math.min(swiperId, targetId));
+
 	    // 이미 스와이프한 회원이면 아무것도 하지 않음 (알림도 보내지 않음)
 	    if (swipeMapper.existsSwipe(swiperId, targetId)) {
 	        return SwipeResult.DUPLICATE;
@@ -128,7 +132,13 @@ public class SwipeServiceImpl implements SwipeService {
 	            match.setUser2Id(user2Id);
 	            match.setStatus("ACTIVE");
 
-	            matchMapper.insertMatch(match);
+	            try {
+	            	matchMapper.insertMatch(match);
+
+	            } catch (DuplicateKeyException e) {
+	            	// 다른 요청이 먼저 매칭을 만들었다 (uk_matches_pair)
+	            	return SwipeResult.MATCHED;
+	            }
 
 	            int matchId = match.getId();
 

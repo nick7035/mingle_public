@@ -91,10 +91,14 @@ public class ProfilePhotoServiceImpl implements ProfilePhotoService {
             }
         }
 
-        fileStorageService.delete(photo.getPhotoUrl());
-
+        // 파일은 삭제가 커밋된 뒤에 지운다 (롤백되면 DB가 사진을 계속 가리키므로 남겨야 한다)
         // 이 사진으로 만들어 둔 흐린 복사본도 함께 지운다
-        imageBlurService.delete(photo.getPhotoUrl());
+        String photoUrl = photo.getPhotoUrl();
+
+        TransactionUtils.afterCommit(() -> {
+            fileStorageService.delete(photoUrl);
+            imageBlurService.delete(photoUrl);
+        });
 
         log.info("프로필 사진 삭제 - userId: " + userId + ", photoId: " + photoId);
     }
