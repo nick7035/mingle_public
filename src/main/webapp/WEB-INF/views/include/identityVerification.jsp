@@ -20,9 +20,12 @@
     </div>
 
     <div id="phoneVerifyBox" class="auth-guide" hidden>
-        아래 인증문구를 <strong id="phoneTargetNumber"></strong> 번호로 문자로 그대로 보내 주세요.<br>
-        인증문구: <strong id="phoneVerifyCode"></strong>
-        (남은 시간 <span id="phoneVerifyTimer"></span>)
+        아래 인증문구를 <strong id="phoneTargetNumber" class="verify-target"></strong> 번호로 문자로 그대로 보내 주세요.
+        <div class="verify-code-box">
+            <span class="verify-code-label">인증문구</span>
+            <strong id="phoneVerifyCode" class="verify-code"></strong>
+        </div>
+        남은 시간 <span id="phoneVerifyTimer" class="verify-timer"></span>
         <div style="margin-top: 8px;">
             <button type="button" id="phoneConfirmBtn" class="secondary-btn">문자 보냈어요, 확인하기</button>
         </div>

@@ -43,6 +43,11 @@ button:disabled { opacity: 0.6; cursor: default; }
 .auth-error { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(251, 113, 133, 0.1); color: var(--danger); font-size: 12px; text-align: center; }
 .auth-message { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(52, 211, 153, 0.1); color: var(--online); font-size: 12px; text-align: center; line-height: 1.6; }
 .auth-guide { margin: -4px 0 14px; font-size: 11px; line-height: 1.6; color: var(--text-dim); }
+.verify-code-box { margin: 10px 0; padding: 14px; border: 1px dashed var(--gold); border-radius: 14px; background: var(--gold-soft); text-align: center; }
+.verify-code-label { display: block; font-size: 11px; color: var(--text-muted); }
+.verify-code { display: block; margin-top: 4px; font-family: Consolas, 'JetBrains Mono', monospace; font-size: 24px; font-weight: 800; letter-spacing: 3px; color: var(--gold); user-select: all; }
+.verify-target { color: var(--text); font-size: 13px; font-weight: 700; }
+.verify-timer { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
 .temp-password { margin-bottom: 20px; padding: 16px; border: 1px dashed var(--gold); border-radius: 14px; color: var(--gold); font-size: 20px; font-weight: 700; letter-spacing: 2px; text-align: center; }
 .auth-links { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
 .auth-links a { color: var(--text-dim); font-size: 12px; text-decoration: none; }
