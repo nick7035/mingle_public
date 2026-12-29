@@ -29,12 +29,11 @@
    - 안 뜬다면: (1) 정말 새 창인지, (2) 2번에서 폴더가 이중으로 중첩된 건 아닌지, (3) `echo $env:Path`(PowerShell)에 그 경로가 실제로 포함돼 있는지 확인
 
 ## 2. DB
-z
+
 팀 공유 DB(Oracle)를 함께 씁니다. 접속 정보는 `src/main/webapp/WEB-INF/spring/root-context.xml`에 이미 들어 있어서 별도로 로컬에 DB를 설치할 필요는 없습니다.
 
 ```
 jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
-계정: mingle / 1234
 ```
 
 같은 사무실/네트워크(또는 VPN)에 있어야 `192.168.0.181`로 접속됩니다. 접속이 안 되면 기존 팀원에게 네트워크 연결 방법을 확인하세요.
@@ -47,11 +46,24 @@ jdbc:log4jdbc:oracle:thin:@192.168.0.181:1521:XE
 
 ## 3. 설정 파일
 
-`kakao.properties` / `octomo.properties`는 팀 내부에서 키를 공유하기로 해서 **저장소에 실제 값이 그대로 커밋되어 있습니다.** 따로 만들 필요 없이 pull만 하면 됩니다.
+외부 API 키는 저장소에 올리지 않습니다. `src/main/resources`의 예시 파일을 복사한 뒤 직접 발급받은 값을 채우세요.
 
-> 이 키들은 비공개 저장소 + 팀 공유를 전제로 커밋한 것입니다. 저장소가 외부에 공개되거나 유출되면 카카오/옥토모/JWT 키를 전부 재발급해야 합니다.
->
-> 참고용으로 `src/main/resources/*.properties.example`도 남겨뒀습니다 (어떤 키가 필요한지 확인용, 실제 사용 안 함)..
+```powershell
+cd src/main/resources
+Copy-Item kakao.properties.example kakao.properties
+Copy-Item octomo.properties.example octomo.properties
+Copy-Item portone.properties.example portone.properties
+```
+
+| 파일 | 용도 |
+|---|---|
+| `kakao.properties` | 카카오 로그인 |
+| `octomo.properties` | 휴대폰 본인인증 |
+| `portone.properties` | 결제 (PortOne V2) |
+
+값을 비워 둬도 서버는 뜨고 해당 기능만 동작하지 않습니다. 단, `kakao.properties`와 `octomo.properties`는 파일이 없으면 서버가 뜨지 않으니 꼭 만들어 두세요. 발급 위치는 각 예시 파일의 주석을 참고하세요.
+
+> 실제 값이 들어간 `*.properties` 파일은 `.gitignore`에 등록되어 있습니다. 커밋하지 마세요.
 
 ## 4. VS Code에서 실행
 

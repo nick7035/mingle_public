@@ -1,4 +1,8 @@
 
 target/
 
-
+# API keys (copy from *.properties.example)
+src/main/resources/kakao.properties
+src/main/resources/octomo.properties
+src/main/resources/portone.properties
+src/main/resources/jwt.properties
